@@ -128,6 +128,7 @@ export default function LandingPage({ onNavigate, isDark = true, onToggleTheme }
     'ARCADE CORE READY. CLICK "RUN PIPELINE" TO EXECUTE COGNITIVE PATHWAYS.',
   ]);
   const [earnedXP, setEarnedXP] = useState(false);
+  const [activeWorld, setActiveWorld] = useState(2);
 
   const runPipeline = useCallback(() => {
     setIsRunning(true);
@@ -259,7 +260,7 @@ export default function LandingPage({ onNavigate, isDark = true, onToggleTheme }
 
   const leaderboardPlayers = [
     { rank: '#1', username: 'PROMPT_WIZARD_99', level: 'AI Architect', xp: '12,450 XP', coins: '1,450 🪙', avatar: 'AGENT-BOSS', color: 'text-hot-pink' },
-    { rank: '#2', username: 'NEURAL_NINJA', level: 'Memory Engineer', xp: '9,820 XP', coins: '890 🪙', avatar: 'BOT-X11', color: 'text-blue dark:text-cyber-cyan font-bold' },
+    { rank: '#2', username: 'MADHAV_NINJA', level: 'Memory Engineer', xp: '9,820 XP', coins: '890 🪙', avatar: 'BOT-X11', color: 'text-blue dark:text-cyber-cyan font-bold' },
     { rank: '#3', username: 'MCP_RUNNER', level: 'Tool Wizard', xp: '8,150 XP', coins: '620 🪙', avatar: 'PROMPT-COMPILER', color: 'text-success dark:text-lime-green' },
     { rank: '#4', username: 'KID_COGNITIVE', level: 'Prompt Wizard', xp: '6,400 XP', coins: '510 🪙', avatar: 'NEURAL-SHIELD', color: 'text-black dark:text-white' },
     { rank: '#5', username: 'ALGO_EXPLORER', level: 'AI Explorer', xp: '4,200 XP', coins: '300 🪙', avatar: 'BOT-X11', color: 'text-black dark:text-white' },
@@ -340,7 +341,7 @@ export default function LandingPage({ onNavigate, isDark = true, onToggleTheme }
             <div className="absolute -top-3 left-6 border-3 border-black bg-hot-pink px-2 py-0.5 font-mono text-[9px] text-white uppercase font-bold">
               SCREEN_01: ROADMAP_GRID
             </div>
-            <RetroWorldMap activeWorld={2} isDark={isDark} />
+            <RetroWorldMap activeWorld={activeWorld} isDark={isDark} onSelectWorld={setActiveWorld} />
           </div>
         </div>
       </section>
@@ -468,13 +469,22 @@ export default function LandingPage({ onNavigate, isDark = true, onToggleTheme }
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-sp-4 pt-sp-2">
             {worlds.map((world, idx) => {
               const styles = getWorldStyles(world.id);
+              const isActiveCard = world.id === 'WORLD ' + activeWorld;
               return (
                 <div 
                   key={idx} 
-                  className={`border-5 bg-white dark:bg-black p-sp-4 hover:-translate-y-1 hover:translate-x-1 active:translate-y-0 active:translate-x-0 transition-all duration-100 cursor-pointer ${styles.card}`}
+                  onClick={() => setActiveWorld(idx + 1)}
+                  className={`border-5 p-sp-4 hover:-translate-y-1 hover:translate-x-1 active:translate-y-0 active:translate-x-0 transition-all duration-100 cursor-pointer ${
+                    isActiveCard 
+                      ? 'border-hot-pink dark:border-cyber-cyan bg-pink-50/10 dark:bg-sky-950/10 scale-[1.03] ring-3 ring-black/10 dark:ring-white/10' 
+                      : `bg-white dark:bg-black ${styles.card}`
+                  }`}
                 >
                   <div className="flex justify-between items-start border-b-2 border-black pb-sp-2 mb-sp-3">
-                    <div className="font-mono font-bold text-xs uppercase text-black dark:text-white">{world.id}</div>
+                    <div className="font-mono font-bold text-xs uppercase text-black dark:text-white flex items-center gap-2">
+                      <span>{world.id}</span>
+                      {isActiveCard && <span className="bg-hot-pink text-white text-[9px] px-1.5 py-0.5 animate-pulse font-bold">ACTIVE</span>}
+                    </div>
                     <span className="border-1 border-black dark:border-white px-2 py-0.5 font-mono text-[10px] uppercase font-bold bg-black dark:bg-white text-cyber-cyan dark:text-black">
                       {world.level}
                     </span>
