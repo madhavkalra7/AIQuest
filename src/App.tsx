@@ -33,12 +33,26 @@ export default function App() {
     setCurrentPage('landing');
   };
 
+  const [isGlitching, setIsGlitching] = useState(false);
+
   const toggleTheme = () => {
-    setIsDark(!isDark);
+    if (isGlitching) return; // Prevent spamming toggles during transition
+    setIsGlitching(true);
+    // Switch the theme colors exactly at the peak of the 2s glitch (1 second mark)
+    setTimeout(() => {
+      setIsDark(prev => !prev);
+    }, 1000);
+
+    setTimeout(() => {
+      setIsGlitching(false);
+    }, 2000);
   };
 
   return (
-    <div className={isDark ? 'dark bg-dark-slate text-white min-h-screen crt-effect' : 'bg-white text-black min-h-screen'}>
+    <div className={`
+      ${isDark ? 'dark bg-dark-slate text-white min-h-screen crt-effect' : 'bg-white text-black min-h-screen'} 
+      ${isGlitching ? 'glitch-active' : ''}
+    `}>
       {/* Retro Arcade Status HUD (Heads-Up Display) */}
       {user && (
         <div className="bg-black text-white px-sp-4 py-sp-2 flex flex-col md:flex-row justify-between items-center text-xs font-mono border-b-5 border-black gap-sp-2 relative z-50">
