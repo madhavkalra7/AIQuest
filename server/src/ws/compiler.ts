@@ -1,6 +1,6 @@
 import WebSocket from 'ws';
 import { GoogleGenAI } from '@google/genai';
-import prisma from '../db';
+import User from '../models/User';
 
 interface PipelineNode {
   id: string;
@@ -18,14 +18,13 @@ interface PipelineEdge {
 }
 
 interface RunPayload {
-  userId: number;
+  clerkId: string;
   nodes: PipelineNode[];
   edges: PipelineEdge[];
 }
 
 export const handleCompilerConnection = (socket: WebSocket) => {
   // Initialize the Gemini AI SDK client
-  // We read the key from the environment. If missing, we warn but allow running simulated chains.
   const apiKey = process.env.GEMINI_API_KEY || '';
   let ai: GoogleGenAI | null = null;
   if (apiKey) {
@@ -35,7 +34,7 @@ export const handleCompilerConnection = (socket: WebSocket) => {
   socket.on('message', async (message: string) => {
     try {
       const data = JSON.parse(message) as RunPayload;
-      const { userId, nodes, edges } = data;
+      const { clerkId, nodes, edges } = data;
 
       if (!nodes || !edges) {
         socket.send(JSON.stringify({ type: 'error', content: 'INVALID GRAPH DATA' }));
@@ -109,40 +108,39 @@ export const handleCompilerConnection = (socket: WebSocket) => {
         await runSimulation(socket, startTime);
       }
 
-      // Update student profile in the database: Increment XP and Coins on successful compiler run
-      if (userId) {
+      // Update student profile in Mongoose database: Increment XP and Coins on successful run
+      if (clerkId) {
         try {
-          const updatedUser = await prisma.user.update({
-            where: { id: Number(userId) },
-            data: {
-              xp: { increment: 10 },
-              coins: { increment: 5 }
+          const updatedUser = await User.findOneAndUpdate(
+            { clerkId },
+            { 
+              $inc: { xp: 10, coins: 5 } 
+            },
+            { new: true }
+          );
+
+          if (updatedUser) {
+            // Check if level milestones are unlocked
+            let newLevel = updatedUser.level;
+            if (updatedUser.xp >= 300) {
+              newLevel = 'AI Architect';
+            } else if (updatedUser.xp >= 150) {
+              newLevel = 'Agent Builder';
+            } else if (updatedUser.xp >= 50) {
+              newLevel = 'Prompt Wizard';
             }
-          });
 
-          // Check if level milestones are unlocked
-          let newLevel = updatedUser.level;
-          if (updatedUser.xp >= 300) {
-            newLevel = 'AI Architect';
-          } else if (updatedUser.xp >= 150) {
-            newLevel = 'Agent Builder';
-          } else if (updatedUser.xp >= 50) {
-            newLevel = 'Prompt Wizard';
+            if (newLevel !== updatedUser.level) {
+              await User.findOneAndUpdate({ _id: updatedUser._id }, { level: newLevel });
+            }
+
+            socket.send(JSON.stringify({
+              type: 'profile_update',
+              xp: updatedUser.xp,
+              coins: updatedUser.coins,
+              level: newLevel
+            }));
           }
-
-          if (newLevel !== updatedUser.level) {
-            await prisma.user.update({
-              where: { id: updatedUser.id },
-              data: { level: newLevel }
-            });
-          }
-
-          socket.send(JSON.stringify({
-            type: 'profile_update',
-            xp: updatedUser.xp,
-            coins: updatedUser.coins,
-            level: newLevel
-          }));
         } catch (dbError) {
           // Silent catch if user ID does not exist in DB (guest mode)
         }

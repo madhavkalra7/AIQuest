@@ -9,43 +9,55 @@
 - **Design System**: Brutalist RawBlock Design System (as detailed in [Design.md](file:///Users/pampi/Workstation/kids%20learning/Design.md)).
   - Strictly 0px border-radii.
   - No shadows; hierarchy is border weight (1px, 3px, 5px).
-  - High contrast black-on-white.
+  - High contrast black-on-white / cyberpunk dark mode.
   - Core Google Fonts: Archivo Black, Work Sans, Space Mono.
 
 ---
 
 ## Directory Layout
-- `src/`
-  - [pages/](file:///Users/pampi/Workstation/kids%20learning/src/pages/)
-    - [LandingPage.tsx](file:///Users/pampi/Workstation/kids%20learning/src/pages/LandingPage.tsx): High-fidelity landing page with a live interactive React Flow canvas builder simulation, worlds roadmap, administrative panel insights, and safety boards.
-    - [LoginPage.tsx](file:///Users/pampi/Workstation/kids%20learning/src/pages/LoginPage.tsx): Custom form with portal selection chips (Student vs Parent/Teacher) and RawBlock input states.
-    - [SignupPage.tsx](file:///Users/pampi/Workstation/kids%20learning/src/pages/SignupPage.tsx): Multi-step enrollment flow configuring user credentials, companion bots, and initial level roadmap paths.
-  - [App.tsx](file:///Users/pampi/Workstation/kids%20learning/src/App.tsx): Main router managing routing state and active user session variables.
-  - [index.css](file:///Users/pampi/Workstation/kids%20learning/src/index.css): Google Font configuration and brutalist element styles.
-  - [main.tsx](file:///Users/pampi/Workstation/kids%20learning/src/main.tsx): App entry point.
-- [index.html](file:///Users/pampi/Workstation/kids%20learning/index.html): Document head carrying viewport configuration and SEO tags.
-- [tailwind.config.js](file:///Users/pampi/Workstation/kids%20learning/tailwind.config.js): Custom utility map detailing colors, border sizes, spacing, and fonts matching RawBlock specifications.
-- [postcss.config.js](file:///Users/pampi/Workstation/kids%20learning/postcss.config.js): PostCSS processors.
-- [PRD.md](file:///Users/pampi/Workstation/kids%20learning/PRD.md): Product requirements document.
+
+### [frontend/](file:///Users/pampi/Workstation/kids%20learning/frontend/)
+- [src/pages/](file:///Users/pampi/Workstation/kids%20learning/frontend/src/pages/)
+  - [LandingPage.tsx](file:///Users/pampi/Workstation/kids%20learning/frontend/src/pages/LandingPage.tsx): High-fidelity landing page with a live interactive React Flow canvas builder simulation, worlds roadmap, theme toggle button, and administrative deck.
+  - [LoginPage.tsx](file:///Users/pampi/Workstation/kids%20learning/frontend/src/pages/LoginPage.tsx): Custom form with portal selection chips (Student vs Supervisor) and RawBlock input states.
+  - [SignupPage.tsx](file:///Users/pampi/Workstation/kids%20learning/frontend/src/pages/SignupPage.tsx): Multi-step enrollment flow configuring user credentials, companion bots, and initial level roadmap paths.
+- [src/components/](file:///Users/pampi/Workstation/kids%20learning/frontend/src/components/)
+  - [RobotCompanion.tsx](file:///Users/pampi/Workstation/kids%20learning/frontend/src/components/RobotCompanion.tsx): SVG-based interactive robot avatar.
+  - [RetroWorldMap.tsx](file:///Users/pampi/Workstation/kids%20learning/frontend/src/components/RetroWorldMap.tsx): Dynamic SVG map.
+- [App.tsx](file:///Users/pampi/Workstation/kids%20learning/frontend/src/App.tsx): Main router managing routing and user sessions.
+- [index.css](file:///Users/pampi/Workstation/kids%20learning/frontend/src/index.css): Google Font configuration and brutalist element styles.
+- [index.html](file:///Users/pampi/Workstation/kids%20learning/frontend/index.html): Document head carrying viewport configuration and SEO tags.
+- [tailwind.config.js](file:///Users/pampi/Workstation/kids%20learning/frontend/tailwind.config.js): Custom utility color map for light and dark themes.
+
+### [server/](file:///Users/pampi/Workstation/kids%20learning/server/)
+- [.env](file:///Users/pampi/Workstation/kids%20learning/server/.env): Environment variables containing MongoDB connection URI and secrets.
+- [src/models/](file:///Users/pampi/Workstation/kids%20learning/server/src/models/): Mongoose document models mapping users, projects, and parent permissions.
+  - [User.ts](file:///Users/pampi/Workstation/kids%20learning/server/src/models/User.ts)
+  - [Project.ts](file:///Users/pampi/Workstation/kids%20learning/server/src/models/Project.ts)
+  - [ParentPermission.ts](file:///Users/pampi/Workstation/kids%20learning/server/src/models/ParentPermission.ts)
+  - [Badge.ts](file:///Users/pampi/Workstation/kids%20learning/server/src/models/Badge.ts)
+- [src/routes/](file:///Users/pampi/Workstation/kids%20learning/server/src/routes/)
+  - [auth.ts](file:///Users/pampi/Workstation/kids%20learning/server/src/routes/auth.ts): signup, login and session token routes using Mongoose.
+  - [projects.ts](file:///Users/pampi/Workstation/kids%20learning/server/src/routes/projects.ts): visual canvas CRUD routes using Mongoose.
+- [src/ws/compiler.ts](file:///Users/pampi/Workstation/kids%20learning/server/src/ws/compiler.ts): WebSockets execution compiler using Gemini stream calls.
+- [src/index.ts](file:///Users/pampi/Workstation/kids%20learning/server/src/index.ts): Main Express entry point triggering database connection on startup.
 
 ---
 
 ## Project Control Commands
 
-### Dependencies Configuration
-To verify and clean setup, execute:
+### Frontend Console
+To start the React development client:
 ```bash
+cd frontend
 npm install
-```
-
-### Hot-reloading Web Sandbox
-To run the local preview server:
-```bash
 npm run dev
 ```
 
-### Static Asset compilation
-To execute production build validations:
+### Backend Console
+To start the Node.js Express service:
 ```bash
-npm run build
+cd server
+npm install
+npm run dev
 ```

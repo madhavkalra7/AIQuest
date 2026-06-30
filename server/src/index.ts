@@ -11,9 +11,13 @@ dotenv.config();
 import authRoutes from './routes/auth';
 import projectRoutes from './routes/projects';
 import { handleCompilerConnection } from './ws/compiler';
+import { connectDB } from './db';
 
 const app = express();
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 5001;
+
+// Establish database connection with MongoDB
+connectDB();
 
 // Set up CORS with support for cookie sessions
 app.use(cors({
