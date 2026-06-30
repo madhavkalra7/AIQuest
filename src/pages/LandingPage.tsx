@@ -257,6 +257,14 @@ export default function LandingPage({ onNavigate, isDark = true, onToggleTheme }
     },
   ];
 
+  const leaderboardPlayers = [
+    { rank: '#1', username: 'PROMPT_WIZARD_99', level: 'AI Architect', xp: '12,450 XP', coins: '1,450 🪙', avatar: 'AGENT-BOSS', color: 'text-hot-pink' },
+    { rank: '#2', username: 'NEURAL_NINJA', level: 'Memory Engineer', xp: '9,820 XP', coins: '890 🪙', avatar: 'BOT-X11', color: 'text-blue dark:text-cyber-cyan font-bold' },
+    { rank: '#3', username: 'MCP_RUNNER', level: 'Tool Wizard', xp: '8,150 XP', coins: '620 🪙', avatar: 'PROMPT-COMPILER', color: 'text-success dark:text-lime-green' },
+    { rank: '#4', username: 'KID_COGNITIVE', level: 'Prompt Wizard', xp: '6,400 XP', coins: '510 🪙', avatar: 'NEURAL-SHIELD', color: 'text-black dark:text-white' },
+    { rank: '#5', username: 'ALGO_EXPLORER', level: 'AI Explorer', xp: '4,200 XP', coins: '300 🪙', avatar: 'BOT-X11', color: 'text-black dark:text-white' },
+  ];
+
   return (
     <div className="min-h-screen bg-white dark:bg-dark-slate text-black dark:text-white font-body select-none">
       {/* Navigation Header */}
@@ -268,6 +276,7 @@ export default function LandingPage({ onNavigate, isDark = true, onToggleTheme }
           <a href="#curriculum" className="hover:text-blue dark:hover:text-cyber-cyan transition-colors text-black dark:text-white">THE_MAP</a>
           <a href="#workspace" className="hover:text-blue dark:hover:text-cyber-cyan transition-colors text-black dark:text-white">VISUAL_BUILDER</a>
           <a href="#dashboards" className="hover:text-blue dark:hover:text-cyber-cyan transition-colors text-black dark:text-white">PORTALS</a>
+          <a href="#leaderboard" className="hover:text-blue dark:hover:text-cyber-cyan transition-colors text-black dark:text-white">LEADERBOARD</a>
         </nav>
         <div className="flex items-center space-x-sp-2">
           {/* Theme Toggle Button */}
@@ -543,6 +552,55 @@ export default function LandingPage({ onNavigate, isDark = true, onToggleTheme }
                 <li className="flex justify-between"><span>Quest Competition:</span> <span className="font-bold text-rose-600 dark:text-hot-pink">HACKATHON ACTIVE</span></li>
               </ul>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Leaderboard Section */}
+      <section id="leaderboard" className="border-b-5 border-black py-sp-6 px-sp-4 bg-white dark:bg-dark-slate">
+        <div className="max-w-6xl mx-auto space-y-sp-4">
+          <div className="border-b-3 border-black pb-sp-2">
+            <h2 className="text-3xl font-headline uppercase leading-none">Leaderboard</h2>
+            <p className="font-mono text-sm uppercase text-blue dark:text-cyber-cyan mt-1">TOP COGNITIVE PIPELINE BUILDERS IN THE REALM</p>
+          </div>
+
+          <div className="border-5 border-black bg-white dark:bg-black overflow-x-auto">
+            <table className="w-full font-mono text-xs text-left text-black dark:text-white border-collapse">
+              <thead>
+                <tr className="border-b-5 border-black bg-gray-100 dark:bg-dark-slate text-[11px] font-bold uppercase">
+                  <th className="p-sp-3 border-r-3 border-black">RANK</th>
+                  <th className="p-sp-3 border-r-3 border-black">PLAYER</th>
+                  <th className="p-sp-3 border-r-3 border-black">TIER LEVEL</th>
+                  <th className="p-sp-3 border-r-3 border-black">TOTAL SCORE</th>
+                  <th className="p-sp-3">BOUNTY COINS</th>
+                </tr>
+              </thead>
+              <tbody>
+                {leaderboardPlayers.map((player, idx) => (
+                  <tr 
+                    key={idx} 
+                    className="border-b-3 border-black hover:bg-slate-50 dark:hover:bg-dark-slate transition-colors"
+                  >
+                    <td className={`p-sp-3 border-r-3 border-black font-headline text-sm ${player.color}`}>
+                      {player.rank}
+                    </td>
+                    <td className="p-sp-3 border-r-3 border-black font-bold flex items-center gap-sp-2">
+                      <span className="text-[10px] text-gray-400 bg-gray-200 dark:bg-gray-800 px-1">{player.avatar}</span>
+                      <span>{player.username}</span>
+                    </td>
+                    <td className="p-sp-3 border-r-3 border-black">
+                      {player.level.toUpperCase()}
+                    </td>
+                    <td className="p-sp-3 border-r-3 border-black font-bold text-success dark:text-lime-green">
+                      {player.xp}
+                    </td>
+                    <td className="p-sp-3 font-bold text-warning">
+                      {player.coins}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       </section>
