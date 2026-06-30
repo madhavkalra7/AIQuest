@@ -32,8 +32,17 @@ export default function App() {
     }
   }, [isLoaded, isSignedIn]);
 
+  const [isGlitching, setIsGlitching] = useState(false);
+
   const toggleTheme = () => {
-    setIsDark(!isDark);
+    if (isGlitching) return;
+    setIsGlitching(true);
+    setTimeout(() => {
+      setIsDark(prev => !prev);
+    }, 1000);
+    setTimeout(() => {
+      setIsGlitching(false);
+    }, 2000);
   };
 
   if (!isLoaded) {
@@ -45,7 +54,10 @@ export default function App() {
   }
 
   return (
-    <div className={isDark ? 'dark bg-dark-slate text-white min-h-screen' : 'bg-white text-black min-h-screen'}>
+    <div className={`
+      ${isDark ? 'dark bg-dark-slate text-white min-h-screen' : 'bg-white text-black min-h-screen'} 
+      ${isGlitching ? 'glitch-active' : ''}
+    `}>
       {currentPage === 'landing' && (
         <LandingPage 
           onNavigate={setCurrentPage} 

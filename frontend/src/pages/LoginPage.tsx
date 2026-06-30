@@ -80,7 +80,7 @@ export default function LoginPage({ onNavigate, onLoginSuccess, isDark = true, o
           onClick={() => onNavigate('landing')}
           className="font-headline text-3xl uppercase tracking-tight cursor-pointer select-none text-black dark:text-white"
         >
-          AIQuest<span className="text-cyber-cyan">_</span>
+          AIQuest<span className="text-blue dark:text-cyber-cyan">_</span>
         </div>
         <div className="flex items-center space-x-sp-3">
           <button 
@@ -91,7 +91,7 @@ export default function LoginPage({ onNavigate, onLoginSuccess, isDark = true, o
           </button>
           <button 
             onClick={() => onNavigate('landing')}
-            className="font-mono font-bold text-xs uppercase underline hover:text-cyber-cyan text-black dark:text-white"
+            className="font-mono font-bold text-xs uppercase underline hover:text-blue dark:hover:text-cyber-cyan text-black dark:text-white"
           >
             &lt;&lt; RETURN_TO_DECK
           </button>
@@ -149,7 +149,7 @@ export default function LoginPage({ onNavigate, onLoginSuccess, isDark = true, o
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="STUDENT@AIQUEST.COM"
                 required
-                className="w-full bg-gray-100 dark:bg-dark-slate hover:bg-gray-200 dark:hover:bg-gray-900 text-black dark:text-cyber-cyan placeholder-gray-500 dark:placeholder-gray-600 border-3 border-black px-sp-3 py-sp-2 font-mono text-[15px] outline-none focus:border-cyber-cyan focus:border-5 transition-all"
+                className="w-full bg-gray-100 dark:bg-dark-slate hover:bg-gray-200 dark:hover:bg-gray-900 text-black dark:text-cyber-cyan placeholder-gray-500 dark:placeholder-gray-600 border-3 border-black px-sp-3 py-sp-2 font-mono text-[15px] outline-none focus:border-blue dark:focus:border-cyber-cyan focus:border-5 transition-all"
               />
             </div>
 
@@ -163,7 +163,7 @@ export default function LoginPage({ onNavigate, onLoginSuccess, isDark = true, o
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••••"
                 required
-                className="w-full bg-gray-100 dark:bg-dark-slate hover:bg-gray-200 dark:hover:bg-gray-900 text-black dark:text-cyber-cyan placeholder-gray-500 dark:placeholder-gray-600 border-3 border-black px-sp-3 py-sp-2 font-mono text-[15px] outline-none focus:border-cyber-cyan focus:border-5 transition-all"
+                className="w-full bg-gray-100 dark:bg-dark-slate hover:bg-gray-200 dark:hover:bg-gray-900 text-black dark:text-cyber-cyan placeholder-gray-500 dark:placeholder-gray-600 border-3 border-black px-sp-3 py-sp-2 font-mono text-[15px] outline-none focus:border-blue dark:focus:border-cyber-cyan focus:border-5 transition-all"
               />
             </div>
 
@@ -178,12 +178,17 @@ export default function LoginPage({ onNavigate, onLoginSuccess, isDark = true, o
               <button
                 type="button"
                 onClick={() => onNavigate('signup')}
-                className="w-full bg-white dark:bg-black text-hot-pink border-3 border-hot-pink font-headline text-sm uppercase tracking-widest py-sp-2 hover:bg-hot-pink hover:text-black transition-all"
+                className="w-full bg-white dark:bg-black text-rose-600 dark:text-hot-pink border-3 border-rose-600 dark:border-hot-pink font-headline text-sm uppercase tracking-widest py-sp-2 hover:bg-rose-600 dark:hover:bg-hot-pink hover:text-white dark:hover:text-black transition-all"
               >
                 GENERATE NEW ACCESS
               </button>
             </div>
           </form>
+          <div className="mt-sp-4 text-center">
+            <a href="#reset" className="font-mono text-xs text-blue dark:text-cyber-cyan underline uppercase hover:text-rose-600 dark:hover:text-hot-pink">
+              Lost credentials decryption key?
+            </a>
+          </div>
         </div>
       </main>
 
