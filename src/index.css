@@ -1,0 +1,153 @@
+@import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&family=Work+Sans:ital,wght@0,100..900;1,100..900&display=swap');
+
+@import "tailwindcss";
+@config "../tailwind.config.js";
+
+@layer base {
+  * {
+    border-radius: 0px !important;
+    box-shadow: none !important;
+    transition-property: color, background-color, border-color;
+    transition-duration: 150ms;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  body {
+    @apply font-body bg-white text-black;
+    font-size: 16px;
+    line-height: 1.6;
+    margin: 0;
+    padding: 0;
+  }
+
+  h1 {
+    @apply font-headline uppercase text-black dark:text-white;
+    font-size: 64px;
+    line-height: 1.0;
+    text-shadow: 3px 3px 0px #ff007f;
+  }
+
+  h2 {
+    @apply font-headline uppercase text-black dark:text-white;
+    font-size: 48px;
+    line-height: 1.05;
+    text-shadow: 2px 2px 0px #9d4edd;
+  }
+
+  h3 {
+    @apply font-headline uppercase text-black dark:text-white;
+    font-size: 32px;
+    line-height: 1.1;
+    text-shadow: 2px 2px 0px #00f0ff;
+  }
+
+  h4 {
+    @apply font-body font-semibold text-black dark:text-white;
+    font-size: 22px;
+    line-height: 1.2;
+  }
+
+  small {
+    @apply font-body;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  code, pre, .font-mono {
+    @apply font-mono;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  a, .link-blue {
+    @apply text-blue dark:text-cyber-cyan underline cursor-pointer;
+  }
+  a:hover, .link-blue:hover {
+    @apply text-hot-pink underline;
+  }
+}
+
+/* Custom Brutalist Cyberpunk Scrollbar */
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-track {
+  background: #ffffff;
+  border-left: 3px solid #000000;
+}
+.dark ::-webkit-scrollbar-track {
+  background: #0b0f19;
+}
+::-webkit-scrollbar-thumb {
+  background: #000000;
+  border: 2px solid #ffffff;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: #9d4edd;
+  border: 2px solid #0b0f19;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #0000ff;
+}
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #00f0ff;
+}
+
+/* React Flow custom styling overrides to match cyberpunk arcade */
+.react-flow__node {
+  border-radius: 0px !important;
+  box-shadow: none !important;
+}
+.react-flow__handle {
+  border-radius: 0px !important;
+  background: #00f0ff !important;
+  border: 1.5px solid #000000 !important;
+  width: 10px !important;
+  height: 10px !important;
+}
+.react-flow__edge-path {
+  stroke: #39ff14 !important; /* Neon green data tracks */
+  stroke-width: 4px !important;
+}
+.react-flow__background {
+  background-color: #ffffff !important;
+}
+.dark .react-flow__background {
+  background-color: #0b0f19 !important;
+}
+.react-flow__attribution {
+  display: none !important;
+}
+
+/* Infinite Marquee Animation */
+@keyframes marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee 25s linear infinite;
+}
+
+/* Retro CRT Screen Scanline Effect overlay */
+.crt-effect {
+  position: relative;
+  overflow: hidden;
+}
+.crt-effect::after {
+  content: " ";
+  display: block;
+  position: absolute;
+  top: 0; left: 0; bottom: 0; right: 0;
+  background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.15) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.04), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.04));
+  z-index: 20;
+  background-size: 100% 4px, 3px 100%;
+  pointer-events: none;
+}

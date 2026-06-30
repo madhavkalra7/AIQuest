@@ -1,0 +1,115 @@
+/* Global Styles & Design System Tokens */
+
+:root {
+  /* HSL Color Palette definitions */
+  --bg-dark: 224 25% 6%;
+  --bg-card: 224 25% 10%;
+  
+  --brand-primary: 263 90% 50%;
+  --brand-secondary: 297 85% 45%;
+  --accent-cyan: 188 86% 53%;
+  
+  --text-white: 0 0% 100%;
+  --text-gray-muted: 215 15% 65%;
+  --border-glass: 0 0% 100% / 0.08;
+}
+
+/* Smooth Scrolling setup */
+html {
+  scroll-behavior: smooth;
+  background-color: hsl(var(--bg-dark));
+  color: hsl(var(--text-white));
+}
+
+/* Custom modern scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: hsl(var(--bg-dark));
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+/* Premium Glassmorphism */
+.glass-panel-blur {
+  background: rgba(15, 20, 36, 0.65);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.glass-card-hover {
+  background: rgba(27, 35, 61, 0.35);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.glass-card-hover:hover {
+  background: rgba(27, 35, 61, 0.5);
+  border-color: rgba(139, 92, 246, 0.3);
+  transform: translateY(-4px);
+  box-shadow: 0 12px 40px rgba(139, 92, 246, 0.15);
+}
+
+/* Smooth animated background gradient glows */
+.glow-blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(120px);
+  opacity: 0.15;
+  pointer-events: none;
+  z-index: 0;
+  transition: all 1s ease-in-out;
+}
+
+/* Shimmering Loading state */
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.shimmer-element::after {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  transform: translateX(-100%);
+  background-image: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.03) 20%,
+    rgba(255, 255, 255, 0.08) 60%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: shimmer 2s infinite;
+  content: '';
+}
+
+/* Form input styling utilities */
+.input-field-dark {
+  background-color: rgba(7, 10, 19, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  color: #fff;
+  transition: all 0.3s ease;
+}
+
+.input-field-dark:focus {
+  outline: none;
+  border-color: rgb(139, 92, 246);
+  box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.15);
+  background-color: rgba(7, 10, 19, 0.85);
+}
