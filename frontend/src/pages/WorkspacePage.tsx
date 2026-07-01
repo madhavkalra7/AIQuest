@@ -209,6 +209,7 @@ export default function WorkspacePage({
   const [tokenOutput, setTokenOutput] = useState('');
   const [metrics, setMetrics] = useState<{ latency: string; tokens: string; status: string } | null>(null);
   const [saveStatus, setSaveStatus] = useState('');
+  const [sidebarOpen, setSidebarOpen] = useState(true); // Open by default for guided tasks
 
   // Quest UI States
   const [activeSidebarTab, setActiveSidebarTab] = useState<'mentor' | 'properties' | 'concepts'>(questId ? 'mentor' : 'properties');
@@ -236,6 +237,7 @@ export default function WorkspacePage({
     if (questId) {
       setActiveSidebarTab('properties');
     }
+    setSidebarOpen(true); // Automatically open tools panel when editing a node
   };
 
   // Deselect on canvas click to return to Mentor Guide
@@ -735,11 +737,21 @@ export default function WorkspacePage({
       </header>
 
       {/* Main Workspace Layout */}
-      <main className="flex-grow grid grid-cols-1 lg:grid-cols-4 relative z-10 h-[calc(100vh-140px)]">
+      <main className="flex-grow flex relative z-10 h-[calc(100vh-140px)] overflow-hidden">
         
         {/* React Flow Visual Canvas */}
-        <section className="lg:col-span-3 border-r border-border-color relative h-full bg-dark-bg min-h-[400px]">
+        <section className="flex-grow relative h-full bg-dark-bg min-h-[400px]">
           <div className="w-full h-full min-h-[400px] relative">
+            {/* Floating button when sidebar panel is hidden */}
+            {!sidebarOpen && (
+              <button
+                onClick={() => { synthAudio.playClick(); setSidebarOpen(true); }}
+                className="absolute top-4 right-4 z-20 bg-primary hover:bg-primary-hover text-white border-2 border-border-color px-4 py-2 font-headline font-bold text-[10px] uppercase rounded-[4px] shadow-lg animate-pulse"
+              >
+                🤖 SHOW AI MENTOR & TOOLS
+              </button>
+            )}
+
             <ReactFlow
               nodes={nodes}
               edges={edges}
@@ -768,8 +780,21 @@ export default function WorkspacePage({
           </div>
         </section>
 
-        {/* Sidebar Panel */}
-        <section className="lg:col-span-1 p-sp-4 bg-dark-surface flex flex-col justify-between h-full overflow-y-auto border-t lg:border-t-0 lg:border-l border-border-color text-text-primary">
+        {/* Sidebar Panel - Rendered as absolute overlay slide drawer */}
+        {sidebarOpen && (
+          <section className="absolute top-0 right-0 h-full w-[360px] md:w-[400px] p-sp-4 bg-dark-surface flex flex-col justify-between overflow-y-auto border-l border-border-color text-text-primary z-30 shadow-2xl transition-all duration-300">
+            {/* Header with Close action button */}
+            <div className="flex justify-between items-center border-b border-border-color pb-3 mb-3 shrink-0">
+              <span className="font-headline text-[10px] font-bold text-secondary uppercase tracking-widest">
+                ⚙️ WORKSPACE PANEL
+              </span>
+              <button
+                onClick={() => { synthAudio.playClick(); setSidebarOpen(false); }}
+                className="border border-error hover:bg-error hover:text-white text-error px-2 py-0.5 font-mono text-[9px] uppercase rounded-[4px] transition-colors"
+              >
+                [❌ COLLAPSE]
+              </button>
+            </div>
           
           <div className="space-y-sp-4 flex-grow flex flex-col justify-between">
             {/* Sidebar Tabs */}
@@ -1020,6 +1045,7 @@ export default function WorkspacePage({
             </button>
           </div>
         </section>
+      )}
       </main>
 
       {/* Footer */}
