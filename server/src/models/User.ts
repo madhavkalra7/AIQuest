@@ -9,6 +9,7 @@ export interface IUser extends Document {
   coins: number;
   avatar: string;
   level: string;
+  completedQuests: string[];
   createdAt: Date;
 }
 
@@ -21,7 +22,8 @@ const UserSchema = new Schema<IUser>(
     xp: { type: Number, default: 0 },
     coins: { type: Number, default: 120 },
     avatar: { type: String, default: 'BOT-X11' },
-    level: { type: String, default: 'AI Explorer' }
+    level: { type: String, default: 'AI Explorer' },
+    completedQuests: { type: [String], default: [] }
   },
   { timestamps: true }
 );

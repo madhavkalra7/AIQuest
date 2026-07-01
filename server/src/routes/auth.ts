@@ -8,7 +8,7 @@ const router = Router();
 // Sync Clerk user with local MongoDB database profile
 router.post('/sync', async (req: Request, res: Response) => {
   try {
-    const { clerkId, email, username, role, parentEmail, avatar } = req.body;
+    const { clerkId, email, username, role, parentEmail, avatar, completedQuests } = req.body;
     if (!clerkId || !email || !username) {
       res.status(400).json({ error: 'MISSING PARAMETERS: CLERKID, EMAIL AND USERNAME REQUIRED' });
       return;
@@ -27,6 +27,13 @@ router.post('/sync', async (req: Request, res: Response) => {
         user.email = email;
         changed = true;
       }
+      if (completedQuests && Array.isArray(completedQuests)) {
+        const mergedQuests = Array.from(new Set([...(user.completedQuests || []), ...completedQuests]));
+        if (mergedQuests.length !== (user.completedQuests || []).length) {
+          user.completedQuests = mergedQuests;
+          changed = true;
+        }
+      }
       if (changed) {
         await user.save();
       }
@@ -40,7 +47,8 @@ router.post('/sync', async (req: Request, res: Response) => {
         xp: 0,
         coins: 120,
         avatar: avatar || 'BOT-X11',
-        level: 'AI Explorer'
+        level: 'AI Explorer',
+        completedQuests: completedQuests && Array.isArray(completedQuests) ? completedQuests : []
       });
 
       // If parent permission verification is needed
@@ -66,7 +74,8 @@ router.post('/sync', async (req: Request, res: Response) => {
         xp: user.xp,
         coins: user.coins,
         avatar: user.avatar,
-        level: user.level
+        level: user.level,
+        completedQuests: user.completedQuests || []
       }
     });
   } catch (error: any) {
@@ -93,7 +102,8 @@ router.get('/me', authenticateClerkToken, async (req: ClerkAuthRequest, res: Res
         xp: user.xp,
         coins: user.coins,
         avatar: user.avatar,
-        level: user.level
+        level: user.level,
+        completedQuests: user.completedQuests || []
       }
     });
   } catch (error) {

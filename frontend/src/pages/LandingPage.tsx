@@ -136,7 +136,7 @@ export default function LandingPage({ onNavigate, isDark = true, onToggleTheme }
     setTerminalLogs(['INITIALIZING COGNITIVE DATA LINK...', '> INJECTING VARIABLES: { theme: "outer space" }']);
 
     setTimeout(() => {
-      setTerminalLogs(prev => [...prev, '> COMILING PROMPT CHUNKS... OK.']);
+      setTerminalLogs(prev => [...prev, '> COMPILING PROMPT CHUNKS... OK.']);
     }, 600);
 
     setTimeout(() => {

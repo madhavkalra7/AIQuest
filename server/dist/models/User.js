@@ -9,6 +9,7 @@ const UserSchema = new mongoose_1.Schema({
     xp: { type: Number, default: 0 },
     coins: { type: Number, default: 120 },
     avatar: { type: String, default: 'BOT-X11' },
-    level: { type: String, default: 'AI Explorer' }
+    level: { type: String, default: 'AI Explorer' },
+    completedQuests: { type: [String], default: [] }
 }, { timestamps: true });
 exports.default = (0, mongoose_1.model)('User', UserSchema);

@@ -21,6 +21,78 @@ interface RunPayload {
   clerkId: string;
   nodes: PipelineNode[];
   edges: PipelineEdge[];
+  questId?: string;
+}
+
+export function validateQuestGraph(questId: string, nodes: PipelineNode[], edges: PipelineEdge[]): { success: boolean; error?: string } {
+  const inputNode = nodes.find(n => n.type === 'input');
+  const promptNode = nodes.find(n => n.data?.label?.includes('PROMPT') || n.type === 'prompt');
+  const llmNode = nodes.find(n => n.data?.label?.includes('LLM') || n.type === 'llm');
+
+  if (!inputNode) return { success: false, error: 'MISSING INPUT NODE: Drag and drop an Input node onto the canvas.' };
+  if (!promptNode) return { success: false, error: 'MISSING PROMPT NODE: Drag and drop a Prompt node onto the canvas.' };
+  if (!llmNode) return { success: false, error: 'MISSING LLM NODE: Drag and drop an LLM node to perform inference.' };
+
+  const promptText = promptNode.data?.label || '';
+
+  if (questId === 'w1-m1') {
+    const hasInputToPrompt = edges.some(e => e.source === inputNode.id && e.target === promptNode.id);
+    const hasPromptToLlm = edges.some(e => e.source === promptNode.id && e.target === llmNode.id);
+    if (!hasInputToPrompt || !hasPromptToLlm) {
+      return { success: false, error: 'CONNECTION ERROR: Connect Input Node -> Prompt Node -> LLM Node.' };
+    }
+
+    const hasRole = /writer|story\s*teller|author|creator|narrator|poet/i.test(promptText);
+    if (!hasRole) {
+      return { success: false, error: 'VALIDATION FAILED: Assign a ROLE to the AI in the Prompt template (e.g., words like "writer", "storyteller", or "author").' };
+    }
+  }
+
+  if (questId === 'w1-m2') {
+    const hasInputToPrompt = edges.some(e => e.source === inputNode.id && e.target === promptNode.id);
+    const hasPromptToLlm = edges.some(e => e.source === promptNode.id && e.target === llmNode.id);
+    if (!hasInputToPrompt || !hasPromptToLlm) {
+      return { success: false, error: 'CONNECTION ERROR: Connect Input Node -> Prompt Node -> LLM Node.' };
+    }
+
+    const hasVariable = /\{topic\}|\{subject\}/i.test(promptText);
+    if (!hasVariable) {
+      return { success: false, error: 'VALIDATION FAILED: Your prompt must contain the `{topic}` variable in curly braces to inject input.' };
+    }
+
+    const hasInstructions = /joke|funny|laugh|comedy/i.test(promptText);
+    if (!hasInstructions) {
+      return { success: false, error: 'VALIDATION FAILED: Your prompt must instruct the AI to write a joke (e.g. include "joke", "funny").' };
+    }
+  }
+
+  if (questId === 'w1-m3') {
+    const contextNode = nodes.find(n => n.type === 'context' || (n.type === 'input' && n.id !== inputNode.id));
+    if (!contextNode) {
+      return { success: false, error: 'MISSING CONTEXT NODE: Add a Context node containing fact sheets or notes to guide the tutor.' };
+    }
+
+    const hasInputToPrompt = edges.some(e => e.source === inputNode.id && e.target === promptNode.id);
+    const hasContextToPrompt = edges.some(e => e.source === contextNode.id && e.target === promptNode.id);
+    const hasPromptToLlm = edges.some(e => e.source === promptNode.id && e.target === llmNode.id);
+
+    if (!hasInputToPrompt || !hasContextToPrompt || !hasPromptToLlm) {
+      return { success: false, error: 'CONNECTION ERROR: Connect BOTH Homework Input AND Facts Context nodes to the Prompt node, and connect the Prompt to the LLM.' };
+    }
+
+    const hasContextVar = /\{context\}/i.test(promptText);
+    const hasQuestionVar = /\{question\}|\{input\}/i.test(promptText);
+    if (!hasContextVar || !hasQuestionVar) {
+      return { success: false, error: 'VALIDATION FAILED: Prompt template must contain both `{context}` and `{question}` variables.' };
+    }
+
+    const hasTutorRole = /tutor|teacher|instructor|helper|assistant/i.test(promptText);
+    if (!hasTutorRole) {
+      return { success: false, error: 'VALIDATION FAILED: Assign a tutor or teacher ROLE in the Prompt template.' };
+    }
+  }
+
+  return { success: true };
 }
 
 export const handleCompilerConnection = (socket: WebSocket) => {
@@ -34,7 +106,7 @@ export const handleCompilerConnection = (socket: WebSocket) => {
   socket.on('message', async (message: string) => {
     try {
       const data = JSON.parse(message) as RunPayload;
-      const { clerkId, nodes, edges } = data;
+      const { clerkId, nodes, edges, questId } = data;
 
       if (!nodes || !edges) {
         socket.send(JSON.stringify({ type: 'error', content: 'INVALID GRAPH DATA' }));
@@ -43,10 +115,21 @@ export const handleCompilerConnection = (socket: WebSocket) => {
 
       socket.send(JSON.stringify({ type: 'log', content: 'INITIALIZING COMPILER...' }));
 
+      // If quest, validate graph structure and prompts first
+      if (questId) {
+        socket.send(JSON.stringify({ type: 'log', content: '> PERFORMING PEDAGOGICAL COMPILE CHECKS...' }));
+        const validation = validateQuestGraph(questId, nodes, edges);
+        if (!validation.success) {
+          socket.send(JSON.stringify({ type: 'error', content: validation.error }));
+          return;
+        }
+        socket.send(JSON.stringify({ type: 'log', content: '> PEDAGOGICAL COMPILE CHECKS PASSED.' }));
+      }
+
       // Find the visual blocks
       const inputNode = nodes.find(n => n.type === 'input' || n.id === '1');
-      const promptNode = nodes.find(n => n.data?.label?.includes('PROMPT') || n.id === '2');
-      const llmNode = nodes.find(n => n.data?.label?.includes('LLM') || n.id === '3');
+      const promptNode = nodes.find(n => n.data?.label?.includes('PROMPT') || n.type === 'prompt' || n.id === '2');
+      const llmNode = nodes.find(n => n.data?.label?.includes('LLM') || n.type === 'llm' || n.id === '3');
       
       const userText = inputNode?.data?.label || 'Write an outer space story.';
       
@@ -54,15 +137,31 @@ export const handleCompilerConnection = (socket: WebSocket) => {
 
       // Simulate a small latency compile step
       await new Promise(resolve => setTimeout(resolve, 600));
-      socket.send(JSON.stringify({ type: 'log', content: '> COMILING PIPELINE COMPONENT TEMPLATES... OK.' }));
+      socket.send(JSON.stringify({ type: 'log', content: '> COMPILING PIPELINE COMPONENT TEMPLATES... OK.' }));
 
-      // Prepare Prompt instructions
-      const promptTemplate = promptNode?.data?.label || 'Creative Writer';
-      const promptText = `Instructions: ${promptTemplate}. Input: ${userText}`;
+      // Prepare Prompt instructions resolving variables
+      let promptText = '';
+      if (questId === 'w1-m3') {
+        const questionText = inputNode?.data?.label || '';
+        const contextNode = nodes.find(n => n.type === 'context' || (n.type === 'input' && n.id !== inputNode?.id));
+        const contextText = contextNode?.data?.label || '';
+        const promptTemplate = promptNode?.data?.label || '';
+        promptText = promptTemplate
+          .replace(/\{question\}/gi, questionText)
+          .replace(/\{input\}/gi, questionText)
+          .replace(/\{context\}/gi, contextText);
+      } else if (questId === 'w1-m2') {
+        const promptTemplate = promptNode?.data?.label || '';
+        promptText = promptTemplate.replace(/\{topic\}/gi, userText).replace(/\{subject\}/gi, userText);
+      } else {
+        const promptTemplate = promptNode?.data?.label || 'Creative Writer';
+        promptText = `Instructions: ${promptTemplate}. Input: ${userText}`;
+      }
 
       socket.send(JSON.stringify({ type: 'log', content: '> EXECUTING LLM COGNITIVE INFERENCE LAYER...' }));
 
       const startTime = Date.now();
+      let streamOutput = '';
 
       if (ai) {
         // Run actual Google Gemini inference stream
@@ -81,6 +180,7 @@ export const handleCompilerConnection = (socket: WebSocket) => {
             const text = chunk.text;
             if (text) {
               tokensCount += text.split(/\s+/).length;
+              streamOutput += text;
               socket.send(JSON.stringify({ type: 'token', content: text }));
             }
           }
@@ -100,22 +200,38 @@ export const handleCompilerConnection = (socket: WebSocket) => {
         } catch (apiError: any) {
           socket.send(JSON.stringify({ type: 'error', content: `API INFERENCE ERROR: ${apiError.message}` }));
           // Fall back to simulation if API call fails
-          await runSimulation(socket, startTime);
+          streamOutput = await runSimulation(socket, startTime);
         }
       } else {
         // Fallback simulation mode if GEMINI_API_KEY is not defined
         socket.send(JSON.stringify({ type: 'log', content: '> SIMULATION MODE ACTIVE (GEMINI_API_KEY MISSING)' }));
-        await runSimulation(socket, startTime);
+        streamOutput = await runSimulation(socket, startTime);
+      }
+
+      // Final output validator
+      if (questId && (!streamOutput || streamOutput.trim().length === 0)) {
+        socket.send(JSON.stringify({ type: 'error', content: 'VALIDATION FAILED: LLM output was empty.' }));
+        return;
       }
 
       // Update student profile in Mongoose database: Increment XP and Coins on successful run
       if (clerkId) {
         try {
+          const isQuest = questId && ['w1-m1', 'w1-m2', 'w1-m3'].includes(questId);
+          const xpReward = isQuest ? 50 : 10;
+          const coinsReward = isQuest ? 20 : 5;
+
+          const updateObj: any = {
+            $inc: { xp: xpReward, coins: coinsReward }
+          };
+
+          if (isQuest) {
+            updateObj.$addToSet = { completedQuests: questId };
+          }
+
           const updatedUser = await User.findOneAndUpdate(
             { clerkId },
-            { 
-              $inc: { xp: 10, coins: 5 } 
-            },
+            updateObj,
             { new: true }
           );
 
@@ -138,22 +254,38 @@ export const handleCompilerConnection = (socket: WebSocket) => {
               type: 'profile_update',
               xp: updatedUser.xp,
               coins: updatedUser.coins,
-              level: newLevel
+              level: newLevel,
+              completedQuests: updatedUser.completedQuests
             }));
+
+            if (isQuest) {
+              socket.send(JSON.stringify({
+                type: 'quest_complete',
+                questId,
+                xp: updatedUser.xp,
+                coins: updatedUser.coins,
+                level: newLevel,
+                completedQuests: updatedUser.completedQuests
+              }));
+            }
           }
         } catch (dbError) {
           // Silent catch if user ID does not exist in DB (guest mode)
         }
       }
 
-      socket.send(JSON.stringify({ type: 'success', content: 'PIPELINE RUN COMPLETED.' }));
+      if (questId) {
+        socket.send(JSON.stringify({ type: 'success', content: `QUEST ${questId.toUpperCase()} ACCOMPLISHED!` }));
+      } else {
+        socket.send(JSON.stringify({ type: 'success', content: 'PIPELINE RUN COMPLETED.' }));
+      }
     } catch (err) {
       socket.send(JSON.stringify({ type: 'error', content: 'SYNTAX RUNTIME ERROR' }));
     }
   });
 };
 
-const runSimulation = async (socket: WebSocket, startTime: number) => {
+const runSimulation = async (socket: WebSocket, startTime: number): Promise<string> => {
   await new Promise(resolve => setTimeout(resolve, 800));
   
   const chunks = [
@@ -163,7 +295,9 @@ const runSimulation = async (socket: WebSocket, startTime: number) => {
     "variables ", "and ", "compiled ", "dreams ", "into ", "reality."
   ];
 
+  let outputText = '';
   for (const chunk of chunks) {
+    outputText += chunk;
     socket.send(JSON.stringify({ type: 'token', content: chunk }));
     await new Promise(resolve => setTimeout(resolve, 60));
   }
@@ -177,4 +311,6 @@ const runSimulation = async (socket: WebSocket, startTime: number) => {
       status: 'SUCCESS'
     }
   }));
+
+  return outputText;
 };

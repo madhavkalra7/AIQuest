@@ -13,7 +13,7 @@ export default function App() {
   const [isDark, setIsDark] = useState(true);
   
   // Track active project workspace contexts
-  const [activeProject, setActiveProject] = useState<{ id: string; title: string; config: string } | null>(null);
+  const [activeProject, setActiveProject] = useState<{ id: string; title: string; config: string; questId?: string } | null>(null);
 
   // Sync client routes on auth status changes
   useEffect(() => {
@@ -90,8 +90,8 @@ export default function App() {
 
       {currentPage === 'dashboard' && (
         <DashboardPage
-          onSelectProject={(id, title, config) => {
-            setActiveProject({ id, title, config });
+          onSelectProject={(id, title, config, questId) => {
+            setActiveProject({ id, title, config, questId });
             setCurrentPage('workspace');
           }}
           isDark={isDark}
@@ -104,6 +104,7 @@ export default function App() {
           projectId={activeProject.id}
           projectTitle={activeProject.title}
           initialConfigJson={activeProject.config}
+          questId={activeProject.questId}
           onNavigate={setCurrentPage}
           isDark={isDark}
           onToggleTheme={toggleTheme}
