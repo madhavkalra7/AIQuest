@@ -107,13 +107,25 @@
   stroke-width: 3px !important;
 }
 .react-flow__background {
-  background-color: #0E0E10 !important;
+  background-color: #ffffff !important;
 }
 .dark .react-flow__background {
   background-color: #0E0E10 !important;
 }
 .react-flow__attribution {
   display: none !important;
+}
+.dark .react-flow__controls-button {
+  background-color: #18181B !important;
+  color: #EFEFF1 !important;
+  fill: #EFEFF1 !important;
+  border-bottom: 1px solid #2F2F35 !important;
+}
+.dark .react-flow__controls-button:hover {
+  background-color: #1f1f23 !important;
+}
+.dark .react-flow__controls-button svg {
+  fill: currentColor !important;
 }
 
 /* Infinite Marquee Animation */
@@ -148,10 +160,10 @@
   pointer-events: none;
 }
 
-/* 2-Second Retro Arcade Glitch Transition */
+/* 1.5-Second Retro Arcade Glitch Transition */
 .glitch-active {
   position: relative;
-  animation: glitch-shake 0.3s infinite linear, glitch-flicker 2s linear;
+  animation: glitch-shake 0.3s infinite linear, glitch-flicker 1.5s linear;
 }
 
 .glitch-active::before {
@@ -180,7 +192,7 @@
   z-index: 100000;
   pointer-events: none;
   mix-blend-mode: difference;
-  animation: glitch-bar 2s linear infinite;
+  animation: glitch-bar 1.5s linear infinite;
 }
 
 @keyframes glitch-shake {
