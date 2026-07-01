@@ -181,22 +181,20 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
   const selectedMentor = mentors.find(m => m.id === avatar) || mentors[0];
 
   return (
-    <div className="min-h-screen bg-white dark:bg-dark-slate text-black dark:text-white font-body flex flex-col justify-between select-none relative overflow-hidden">
-      {/* Background grid */}
-      <div className="absolute inset-0 opacity-10 bg-[linear-gradient(to_right,#808080_1px,transparent_1px),linear-gradient(to_bottom,#808080_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none"></div>
-
+    <div className="min-h-screen bg-dark-bg text-text-primary font-body flex flex-col justify-between select-none relative overflow-hidden">
+      
       {/* Header */}
-      <header className="border-b-5 border-black px-sp-4 py-sp-3 flex justify-between items-center bg-white dark:bg-dark-slate relative z-10">
+      <header className="border-b border-border-color px-sp-4 py-4 flex justify-between items-center bg-dark-surface relative z-10">
         <div 
           onClick={() => navigate('/')}
-          className="font-headline text-3xl uppercase tracking-tight cursor-pointer select-none text-black dark:text-white"
+          className="font-headline text-2xl font-bold cursor-pointer select-none text-text-primary"
         >
-          AIQuest<span className="text-blue dark:text-cyber-cyan">_</span>
+          AIQuest<span className="text-primary">_</span>
         </div>
         <div className="flex items-center space-x-sp-3">
           <button 
             onClick={onToggleTheme}
-            className="border-3 border-black bg-white dark:bg-black text-black dark:text-cyber-cyan px-sp-3 py-sp-1 font-mono font-bold text-xs uppercase hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-colors"
+            className="bg-dark-bg hover:bg-border-color text-text-primary border border-border-color px-sp-3 py-1.5 font-headline font-semibold text-xs uppercase rounded transition-colors"
           >
             {isDark ? '[THEME: DARK]' : '[THEME: LIGHT]'}
           </button>
@@ -205,7 +203,7 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
               if (onNavigate) onNavigate('landing');
               else navigate('/');
             }}
-            className="font-mono font-bold text-xs uppercase underline hover:text-blue dark:hover:text-cyber-cyan text-black dark:text-white"
+            className="font-headline font-semibold text-xs uppercase hover:text-primary text-text-secondary transition-colors"
           >
             &lt;&lt; RETURN_TO_DECK
           </button>
@@ -213,29 +211,29 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
       </header>
 
       {/* Main Container */}
-      <main className="flex-grow flex items-center justify-center p-sp-4 bg-white dark:bg-dark-slate relative z-10">
-        <div className="border-5 border-black p-sp-5 w-full max-w-lg bg-white dark:bg-black relative">
-          <div className="absolute -top-3 left-6 border-3 border-black bg-cyber-cyan px-2 py-0.5 font-mono text-[9px] text-black uppercase font-bold">
+      <main className="flex-grow flex items-center justify-center p-sp-4 bg-dark-bg relative z-10">
+        <div className="border border-border-color p-sp-5 w-full max-w-lg bg-dark-surface relative rounded-[6px] shadow-2xl">
+          <div className="absolute -top-3 left-6 border border-border-color bg-primary px-2 py-0.5 font-mono text-[8px] text-white uppercase font-bold rounded-[2px] tracking-wider">
             {isGuest ? 'SIMULATOR_SANDBOX_GUEST_MODE' : 'CLERK_REGISTRATION_FLOW'}
           </div>
 
           {/* Progress Indicator */}
-          <div className="flex justify-between items-center font-mono text-[10px] font-bold border-b-2 border-gray-300 dark:border-gray-800 pb-sp-2 mb-sp-4">
-            <span className={step >= 1 ? 'text-blue dark:text-cyber-cyan animate-pulse' : 'text-gray-600'}>[1] CREDENTIALS</span>
-            <span className="text-gray-600">&gt;&gt;</span>
-            <span className={step >= 2 ? 'text-blue dark:text-cyber-cyan animate-pulse' : 'text-gray-600'}>[2] VERIFY</span>
-            <span className="text-gray-600">&gt;&gt;</span>
-            <span className={step >= 3 ? 'text-blue dark:text-cyber-cyan animate-pulse' : 'text-gray-600'}>[3] COMPANION</span>
-            <span className="text-gray-600">&gt;&gt;</span>
-            <span className={step >= 4 ? 'text-blue dark:text-cyber-cyan animate-pulse' : 'text-gray-600'}>[4] PATH</span>
+          <div className="flex justify-between items-center font-mono text-[9px] font-semibold border-b border-border-color pb-sp-2 mb-sp-4 text-text-secondary">
+            <span className={step >= 1 ? 'text-primary font-bold' : ''}>[1] CREDENTIALS</span>
+            <span>&gt;&gt;</span>
+            <span className={step >= 2 ? 'text-primary font-bold' : ''}>[2] VERIFY</span>
+            <span>&gt;&gt;</span>
+            <span className={step >= 3 ? 'text-primary font-bold' : ''}>[3] COMPANION</span>
+            <span>&gt;&gt;</span>
+            <span className={step >= 4 ? 'text-primary font-bold' : ''}>[4] PATH</span>
           </div>
 
-          <h2 className="text-4xl font-headline uppercase leading-none mb-sp-4 text-black dark:text-white">
+          <h2 className="text-2xl font-headline uppercase font-bold tracking-tight text-text-primary mb-sp-4">
             GENERATE ACCESS
           </h2>
 
           {error && (
-            <div className="border-3 border-hot-pink p-sp-2 bg-white dark:bg-black text-hot-pink font-mono text-xs uppercase font-bold mb-sp-3">
+            <div className="border border-error p-sp-2 bg-red-950/20 text-error font-mono text-xs uppercase font-bold mb-sp-3 rounded-[4px]">
               {error}
             </div>
           )}
@@ -243,15 +241,15 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
           {step === 1 && (
             <form onSubmit={handleNextStepCredentials} className="space-y-sp-3">
               <div>
-                <label className="block text-gray-500 dark:text-gray-400 font-headline text-xs uppercase tracking-wider mb-sp-1">
+                <label className="block text-text-secondary font-headline text-xs font-semibold uppercase tracking-wider mb-sp-1">
                   I AM SIGNING UP AS:
                 </label>
                 <div className="flex gap-sp-2">
                   <button
                     type="button"
                     onClick={() => setRole('student')}
-                    className={`border-3 border-black px-sp-3 py-sp-1 font-mono text-xs uppercase tracking-wider transition-colors ${
-                      role === 'student' ? 'bg-cyber-cyan text-black font-bold' : 'bg-gray-100 dark:bg-dark-slate text-black dark:text-cyber-cyan hover:bg-cyber-cyan hover:text-black'
+                    className={`flex-grow py-1.5 font-headline text-[10px] font-semibold uppercase tracking-wider rounded-[4px] border text-center transition-colors ${
+                      role === 'student' ? 'bg-primary border-transparent text-white font-bold' : 'bg-dark-bg border-border-color text-text-secondary hover:text-text-primary'
                     }`}
                   >
                     Student Account
@@ -259,8 +257,8 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
                   <button
                     type="button"
                     onClick={() => setRole('parent-teacher')}
-                    className={`border-3 border-black px-sp-3 py-sp-1 font-mono text-xs uppercase tracking-wider transition-colors ${
-                      role === 'parent-teacher' ? 'bg-neon-purple text-white font-bold' : 'bg-gray-100 dark:bg-dark-slate text-neon-purple hover:bg-neon-purple hover:text-black'
+                    className={`flex-grow py-1.5 font-headline text-[10px] font-semibold uppercase tracking-wider rounded-[4px] border text-center transition-colors ${
+                      role === 'parent-teacher' ? 'bg-primary border-transparent text-white font-bold' : 'bg-dark-bg border-border-color text-text-secondary hover:text-text-primary'
                     }`}
                   >
                     Supervisor
@@ -269,7 +267,7 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
               </div>
 
                <div>
-                <label className="block text-gray-500 dark:text-gray-400 font-headline text-xs uppercase tracking-wider mb-sp-1">
+                <label className="block text-text-secondary font-headline text-xs font-semibold uppercase tracking-wider mb-sp-1">
                   EMAIL ADDRESS
                 </label>
                 <input
@@ -278,13 +276,13 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="STUDENT@AIQUEST.COM"
                   required
-                  className="w-full bg-gray-100 dark:bg-dark-slate hover:bg-gray-200 dark:hover:bg-gray-900 text-black dark:text-cyber-cyan placeholder-gray-500 dark:placeholder-gray-600 border-3 border-black px-sp-3 py-sp-2 font-mono text-[15px] outline-none focus:border-blue dark:focus:border-cyber-cyan focus:border-5 transition-all"
+                  className="w-full bg-dark-bg border border-border-color px-3 py-2 text-text-primary font-mono text-xs outline-none focus:border-primary rounded-[4px] transition-colors"
                 />
               </div>
 
               {role === 'student' && (
                 <div>
-                  <label className="block text-gray-500 dark:text-gray-400 font-headline text-xs uppercase tracking-wider mb-sp-1">
+                  <label className="block text-text-secondary font-headline text-xs font-semibold uppercase tracking-wider mb-sp-1">
                     PARENT EMAIL (SAFETY OVERWATCH)
                   </label>
                   <input
@@ -293,13 +291,13 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
                     onChange={(e) => setParentEmail(e.target.value)}
                     placeholder="PARENT@SECURE.COM"
                     required={!isGuest}
-                    className="w-full bg-gray-100 dark:bg-dark-slate hover:bg-gray-200 dark:hover:bg-gray-900 text-black dark:text-cyber-cyan placeholder-gray-500 dark:placeholder-gray-600 border-3 border-black px-sp-3 py-sp-2 font-mono text-[15px] outline-none focus:border-cyber-cyan focus:border-5 transition-all"
+                    className="w-full bg-dark-bg border border-border-color px-3 py-2 text-text-primary font-mono text-xs outline-none focus:border-primary rounded-[4px] transition-colors"
                   />
                 </div>
               )}
 
               <div>
-                <label className="block text-gray-500 dark:text-gray-400 font-headline text-xs uppercase tracking-wider mb-sp-1">
+                <label className="block text-text-secondary font-headline text-xs font-semibold uppercase tracking-wider mb-sp-1">
                   ACCESS PHRASE (PASSWORD)
                 </label>
                 <input
@@ -308,7 +306,7 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••••"
                   required
-                  className="w-full bg-gray-100 dark:bg-dark-slate hover:bg-gray-200 dark:hover:bg-gray-900 text-black dark:text-cyber-cyan placeholder-gray-500 dark:placeholder-gray-600 border-3 border-black px-sp-3 py-sp-2 font-mono text-[15px] outline-none focus:border-blue dark:focus:border-cyber-cyan focus:border-5 transition-all"
+                  className="w-full bg-dark-bg border border-border-color px-3 py-2 text-text-primary font-mono text-xs outline-none focus:border-primary rounded-[4px] transition-colors"
                 />
               </div>
 
@@ -316,7 +314,7 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-lime-green text-black border-3 border-black font-headline text-sm uppercase tracking-widest py-sp-2 hover:bg-white hover:text-black transition-all disabled:opacity-50"
+                  className="w-full bg-primary hover:bg-primary-hover text-white border border-transparent font-headline font-bold text-xs uppercase py-2.5 tracking-wider rounded-[4px] transition-colors disabled:opacity-40"
                 >
                   {loading ? 'CREATING...' : 'NEXT: DISPATCH ACCESS >>'}
                 </button>
@@ -327,7 +325,7 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
           {step === 2 && (
             <form onSubmit={handleVerifyCode} className="space-y-sp-3">
               <div>
-                <label className="block text-gray-500 dark:text-gray-400 font-headline text-xs uppercase tracking-wider mb-sp-1">
+                <label className="block text-text-secondary font-headline text-xs font-semibold uppercase tracking-wider mb-sp-1">
                   VERIFICATION CODE (SENT TO YOUR EMAIL)
                 </label>
                 <input
@@ -336,7 +334,7 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
                   onChange={(e) => setVerificationCode(e.target.value)}
                   placeholder="123456"
                   required
-                  className="w-full bg-gray-100 dark:bg-dark-slate hover:bg-gray-200 dark:hover:bg-gray-900 text-black dark:text-cyber-cyan placeholder-gray-500 dark:placeholder-gray-600 border-3 border-black px-sp-3 py-sp-2 font-mono text-[20px] tracking-widest text-center outline-none focus:border-cyber-cyan focus:border-5 transition-all"
+                  className="w-full bg-dark-bg border border-border-color px-3 py-2 text-text-primary font-mono text-sm tracking-widest text-center outline-none focus:border-primary rounded-[4px]"
                 />
               </div>
 
@@ -344,7 +342,7 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-lime-green text-black border-3 border-black font-headline text-sm uppercase tracking-widest py-sp-2 hover:bg-white hover:text-black transition-all disabled:opacity-50"
+                  className="w-full bg-primary hover:bg-primary-hover text-white border border-transparent font-headline font-bold text-xs uppercase py-2.5 tracking-wider rounded-[4px] transition-colors disabled:opacity-40"
                 >
                   {loading ? 'VERIFYING...' : 'VERIFY CODE >>'}
                 </button>
@@ -354,7 +352,7 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
 
           {step === 3 && (
             <div className="space-y-sp-4">
-              <p className="font-mono text-sm text-black dark:text-white uppercase font-bold">
+              <p className="font-mono text-xs text-text-secondary uppercase font-bold">
                 SELECT RETRO COMPANION ROBOT:
               </p>
               
@@ -365,10 +363,10 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
                     <button
                       key={mentor.id}
                       onClick={() => setAvatar(mentor.id)}
-                      className={`w-full border-3 text-left p-sp-2 font-mono text-xs uppercase transition-colors ${
+                      className={`w-full border p-3 font-mono text-xs uppercase transition-all rounded-[4px] text-left ${
                         avatar === mentor.id 
-                          ? 'border-cyber-cyan bg-cyber-cyan text-black font-bold' 
-                          : 'border-black bg-gray-100 dark:bg-dark-slate text-blue dark:text-cyber-cyan hover:bg-blue dark:hover:bg-cyber-cyan hover:text-white dark:hover:text-black'
+                          ? 'border-primary bg-primary/10 text-primary font-bold shadow-[0_0_0_1px_#9146FF]' 
+                          : 'border-border-color bg-dark-bg text-text-secondary hover:text-text-primary hover:bg-dark-surface'
                       }`}
                     >
                       <div className="text-sm mb-0.5">{mentor.id}</div>
@@ -377,12 +375,12 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
                 </div>
 
                 {/* Robot visualizer panel */}
-                <div className="border-3 border-blue dark:border-cyber-cyan p-sp-3 bg-gray-100 dark:bg-dark-slate flex flex-col items-center justify-center space-y-sp-2">
+                <div className="border border-border-color p-sp-3 bg-dark-bg flex flex-col items-center justify-center space-y-sp-2 rounded-[6px]">
                   <RobotCompanion size={110} mood={selectedMentor.mood} />
-                  <div className="font-mono text-[11px] uppercase text-blue dark:text-cyber-cyan text-center font-bold">
+                  <div className="font-mono text-[10px] uppercase text-secondary text-center font-bold">
                     {selectedMentor.id} SYSTEM STATE
                   </div>
-                  <div className="font-mono text-[10px] text-gray-700 dark:text-gray-300 text-center">
+                  <div className="font-mono text-[9px] text-text-secondary text-center">
                     {selectedMentor.desc}
                   </div>
                 </div>
@@ -392,13 +390,13 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
                 <button
                   onClick={() => setStep(1)}
                   disabled
-                  className="w-1/2 bg-gray-200 dark:bg-dark-slate text-gray-400 border-3 border-gray-400 font-headline text-xs uppercase tracking-wider py-sp-2 cursor-not-allowed"
+                  className="w-1/2 bg-dark-bg text-text-secondary border border-border-color font-headline text-xs uppercase py-2 rounded opacity-40 cursor-not-allowed"
                 >
                   &lt;&lt; BACK (VERIFIED)
                 </button>
                 <button
                   onClick={() => setStep(4)}
-                  className="w-1/2 bg-lime-green text-black border-3 border-black font-headline text-xs uppercase tracking-wider py-sp-2 hover:bg-white hover:text-black transition-all"
+                  className="w-1/2 bg-primary hover:bg-primary-hover text-white border border-transparent font-headline text-xs uppercase py-2 tracking-wider rounded transition-colors"
                 >
                   NEXT: TRAINING_PATH &gt;&gt;
                 </button>
@@ -408,7 +406,7 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
 
           {step === 4 && (
             <div className="space-y-sp-4">
-              <p className="font-mono text-sm text-black dark:text-white uppercase font-bold">
+              <p className="font-mono text-xs text-text-secondary uppercase font-bold">
                 SELECT INITIAL TRAINING PATHWAY:
               </p>
               <div className="space-y-sp-2">
@@ -416,10 +414,10 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
                   <button
                     key={p.id}
                     onClick={() => setPath(p.id)}
-                    className={`w-full border-3 text-left p-sp-3 font-mono text-xs uppercase transition-colors ${
+                    className={`w-full border p-3 font-mono text-xs uppercase transition-all rounded-[4px] text-left ${
                       path === p.id 
-                        ? 'border-hot-pink bg-hot-pink text-white font-bold' 
-                        : 'border-black bg-gray-100 dark:bg-dark-slate text-rose-600 dark:text-hot-pink hover:bg-rose-600 dark:hover:bg-hot-pink hover:text-white dark:hover:text-black'
+                        ? 'border-primary bg-primary/10 text-primary font-bold shadow-[0_0_0_1px_#9146FF]' 
+                        : 'border-border-color bg-dark-bg text-text-secondary hover:text-text-primary hover:bg-dark-surface'
                     }`}
                   >
                     <div className="font-bold">{p.title}</div>
@@ -430,14 +428,14 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
               <div className="flex gap-sp-2 pt-sp-2">
                 <button
                   onClick={() => setStep(3)}
-                  className="w-1/2 bg-gray-200 dark:bg-dark-slate text-black dark:text-white border-3 border-black font-headline text-xs uppercase tracking-wider py-sp-2 hover:bg-black hover:text-white transition-all"
+                  className="w-1/2 bg-dark-bg text-text-secondary border border-border-color font-headline text-xs uppercase py-2 hover:bg-border-color rounded transition-colors"
                 >
                   &lt;&lt; BACK
                 </button>
                 <button
                   onClick={handleFinalSignupSubmit}
                   disabled={loading}
-                  className="w-1/2 bg-lime-green text-black border-3 border-black font-headline text-xs uppercase tracking-wider py-sp-2 hover:bg-white hover:text-black transition-all disabled:opacity-50"
+                  className="w-1/2 bg-primary hover:bg-primary-hover text-white border border-transparent font-headline text-xs uppercase py-2 tracking-wider rounded transition-colors disabled:opacity-40"
                 >
                   {loading ? 'INITIALIZING...' : 'INITIALIZE SYSTEM'}
                 </button>
@@ -445,13 +443,13 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
             </div>
           )}
 
-          <div className="mt-sp-4 text-center border-t border-gray-300 dark:border-gray-800 pt-sp-3">
+          <div className="mt-sp-4 text-center border-t border-border-color pt-sp-3">
             <button
               onClick={() => {
                 if (onNavigate) onNavigate('login');
                 else navigate('/login');
               }}
-              className="font-mono text-xs text-blue dark:text-cyber-cyan underline uppercase hover:text-rose-600 dark:hover:text-hot-pink"
+              className="font-mono text-xs text-primary underline uppercase hover:text-primary-hover"
             >
               Already configured an access node? Login
             </button>
@@ -460,8 +458,8 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
       </main>
 
       {/* Footer */}
-      <footer className="border-t-5 border-black py-sp-3 text-center bg-black text-white font-mono text-[10px] relative z-10">
-        SECURITY SHIELD COMPLIANT ARCADES ONLINE
+      <footer className="border-t border-border-color py-sp-2 text-center bg-dark-surface text-text-secondary font-mono text-[9px] relative z-10 uppercase tracking-widest">
+        STREAM COMPILER channels online • system security active
       </footer>
     </div>
   );
