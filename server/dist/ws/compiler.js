@@ -4,6 +4,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.handleCompilerConnection = void 0;
+exports.validateQuestGraph = validateQuestGraph;
 const genai_1 = require("@google/genai");
 const User_1 = __importDefault(require("../models/User"));
 function validateQuestGraph(questId, nodes, edges) {
@@ -23,7 +24,7 @@ function validateQuestGraph(questId, nodes, edges) {
         if (!hasInputToPrompt || !hasPromptToLlm) {
             return { success: false, error: 'CONNECTION ERROR: Connect Input Node -> Prompt Node -> LLM Node.' };
         }
-        const hasRole = /writer|storyteller|author|creator|narrator|poet/i.test(promptText);
+        const hasRole = /writer|story\s*teller|author|creator|narrator|poet/i.test(promptText);
         if (!hasRole) {
             return { success: false, error: 'VALIDATION FAILED: Assign a ROLE to the AI in the Prompt template (e.g., words like "writer", "storyteller", or "author").' };
         }

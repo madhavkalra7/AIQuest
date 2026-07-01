@@ -7,17 +7,16 @@ import {
 } from '@xyflow/react';
 import type { Node, Edge } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
+import { useNavigate } from 'react-router-dom';
 import RetroWorldMap from '../components/RetroWorldMap';
 
-
-
 interface LandingPageProps {
-  onNavigate: (page: string) => void;
   isDark?: boolean;
   onToggleTheme?: () => void;
 }
 
-export default function LandingPage({ onNavigate, isDark = true, onToggleTheme }: LandingPageProps) {
+export default function LandingPage({ isDark = true, onToggleTheme }: LandingPageProps) {
+  const navigate = useNavigate();
   const themedNodes = useMemo<Node[]>(() => {
     return [
       {
@@ -288,13 +287,13 @@ export default function LandingPage({ onNavigate, isDark = true, onToggleTheme }
             {isDark ? '[THEME: DARK]' : '[THEME: LIGHT]'}
           </button>
           <button 
-            onClick={() => onNavigate('login')}
+            onClick={() => navigate('/login')}
             className="border-3 border-black bg-white dark:bg-black text-black dark:text-cyber-cyan px-sp-3 py-sp-1 font-mono font-bold text-sm uppercase tracking-wider hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-colors"
           >
             LOGIN
           </button>
           <button 
-            onClick={() => onNavigate('signup')}
+            onClick={() => navigate('/signup')}
             className="border-3 border-black bg-hot-pink text-white px-sp-3 py-sp-1 font-mono font-bold text-sm uppercase tracking-wider hover:bg-white hover:text-black transition-colors"
           >
             SIGN_UP
@@ -322,7 +321,7 @@ export default function LandingPage({ onNavigate, isDark = true, onToggleTheme }
             </p>
             <div className="flex flex-col sm:flex-row gap-sp-3 w-full sm:w-auto pt-sp-2">
               <button 
-                onClick={() => onNavigate('signup')}
+                onClick={() => navigate('/signup')}
                 className="border-5 border-black bg-hot-pink text-white font-headline text-lg uppercase tracking-widest px-sp-5 py-sp-3 text-center hover:bg-white hover:text-black transition-all"
               >
                 START QUEST

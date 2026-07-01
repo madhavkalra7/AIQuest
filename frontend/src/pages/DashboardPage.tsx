@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAQuestAuth } from '../context/AQuestAuthContext';
 import RetroWorldMap from '../components/RetroWorldMap';
 import RobotCompanion from '../components/RobotCompanion';
@@ -13,12 +14,13 @@ interface Project {
 }
 
 interface DashboardPageProps {
-  onSelectProject: (projectId: string, title: string, configJson: string, questId?: string) => void;
+  onSelectProject?: (projectId: string, title: string, configJson: string, questId?: string) => void;
   isDark: boolean;
   onToggleTheme: () => void;
 }
 
 export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }: DashboardPageProps) {
+  const navigate = useNavigate();
   const { isGuest, user, getToken, signOut } = useAQuestAuth();
   
   const [projects, setProjects] = useState<Project[]>([]);
@@ -163,7 +165,18 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
         setProjects(guestProjects);
       }
 
-      onSelectProject(existing.id, existing.title, existing.config, quest.id);
+      if (onSelectProject) {
+        onSelectProject(existing.id, existing.title, existing.config, quest.id);
+      } else {
+        navigate(`/workspace/${existing.id}`, {
+          state: {
+            projectId: existing.id,
+            projectTitle: existing.title,
+            initialConfigJson: existing.config,
+            questId: quest.id
+          }
+        });
+      }
       return;
     }
 
@@ -184,7 +197,18 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
 
       if (response.ok) {
         const created = await response.json();
-        onSelectProject(created.id, created.title, created.config, quest.id);
+        if (onSelectProject) {
+          onSelectProject(created.id, created.title, created.config, quest.id);
+        } else {
+          navigate(`/workspace/${created.id}`, {
+            state: {
+              projectId: created.id,
+              projectTitle: created.title,
+              initialConfigJson: created.config,
+              questId: quest.id
+            }
+          });
+        }
       } else {
         setError('Failed to instantiate quest framework.');
       }
@@ -538,7 +562,19 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
 
                         <div className="flex space-x-sp-2">
                           <button
-                            onClick={() => onSelectProject(project.id, project.title, project.config)}
+                            onClick={() => {
+                              if (onSelectProject) {
+                                onSelectProject(project.id, project.title, project.config);
+                              } else {
+                                navigate(`/workspace/${project.id}`, {
+                                  state: {
+                                    projectId: project.id,
+                                    projectTitle: project.title,
+                                    initialConfigJson: project.config
+                                  }
+                                });
+                              }
+                            }}
                             className="w-2/3 bg-primary text-white font-headline text-[9px] uppercase py-1.5 rounded-[4px] hover:bg-primary-hover transition-colors font-bold"
                           >
                             LAUNCH CANVAS
