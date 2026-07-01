@@ -1,11 +1,128 @@
 import { Router, Request, Response } from 'express';
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
 import User from '../models/User';
 import ParentPermission from '../models/ParentPermission';
+import { AuthRequest, authenticateToken } from '../middleware/auth';
 import { ClerkAuthRequest, authenticateClerkToken } from '../middleware/clerk';
 
+const JWT_SECRET = process.env.JWT_SECRET || 'aiquest_super_secret_arcade_key_123';
 const router = Router();
 
-// Sync Clerk user with local MongoDB database profile
+// Local User Register API
+router.post('/signup', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { email, username, password, role, parentEmail, avatar, completedQuests } = req.body;
+    if (!email || !username || !password) {
+      res.status(400).json({ error: 'MISSING PARAMETERS: EMAIL, USERNAME AND PASSWORD REQUIRED' });
+      return;
+    }
+
+    // Check if user already exists
+    const existingUser = await User.findOne({ email });
+    if (existingUser) {
+      res.status(400).json({ error: 'USER REGISTRATION FAILED: EMAIL ALREADY REGISTERED' });
+      return;
+    }
+
+    // Hash password
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(password, salt);
+
+    // Create user
+    const user = await User.create({
+      email,
+      username,
+      password: hashedPassword,
+      role: role || 'student',
+      xp: 0,
+      coins: 120,
+      avatar: avatar || 'BOT-X11',
+      level: 'AI Explorer',
+      completedQuests: completedQuests && Array.isArray(completedQuests) ? completedQuests : []
+    });
+
+    // If parent permission verification is needed
+    if (role === 'student' && parentEmail) {
+      const approvalToken = Math.random().toString(36).substring(2, 15);
+      await ParentPermission.create({
+        userId: user._id,
+        parentEmail,
+        approvalToken,
+        approved: false
+      });
+    }
+
+    // Generate JWT token
+    const token = jwt.sign({ userId: user._id.toString(), role: user.role }, JWT_SECRET, { expiresIn: '7d' });
+
+    res.status(201).json({
+      message: 'USER REGISTERED SUCCESSFULLY',
+      token,
+      user: {
+        id: user._id.toString(),
+        email: user.email,
+        username: user.username,
+        role: user.role,
+        xp: user.xp,
+        coins: user.coins,
+        avatar: user.avatar,
+        level: user.level,
+        completedQuests: user.completedQuests || []
+      }
+    });
+  } catch (error: any) {
+    res.status(500).json({ error: `REGISTRATION ERROR: ${error.message}` });
+  }
+});
+
+// Local User Login API
+router.post('/signin', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { email, password } = req.body;
+    if (!email || !password) {
+      res.status(400).json({ error: 'MISSING PARAMETERS: EMAIL AND PASSWORD REQUIRED' });
+      return;
+    }
+
+    // Find user
+    const user = await User.findOne({ email });
+    if (!user || !user.password) {
+      res.status(401).json({ error: 'AUTHENTICATION FAILED: INVALID EMAIL OR PASSWORD' });
+      return;
+    }
+
+    // Check password
+    const isMatch = await bcrypt.compare(password, user.password);
+    if (!isMatch) {
+      res.status(401).json({ error: 'AUTHENTICATION FAILED: INVALID EMAIL OR PASSWORD' });
+      return;
+    }
+
+    // Generate JWT token
+    const token = jwt.sign({ userId: user._id.toString(), role: user.role }, JWT_SECRET, { expiresIn: '7d' });
+
+    res.status(200).json({
+      message: 'AUTHENTICATION SUCCESSFUL',
+      token,
+      user: {
+        id: user._id.toString(),
+        email: user.email,
+        username: user.username,
+        role: user.role,
+        xp: user.xp,
+        coins: user.coins,
+        avatar: user.avatar,
+        level: user.level,
+        completedQuests: user.completedQuests || []
+      }
+    });
+  } catch (error: any) {
+    res.status(500).json({ error: `LOGIN ERROR: ${error.message}` });
+  }
+});
+
+// Sync Clerk user with local MongoDB database profile (keep for compatibility if needed)
 router.post('/sync', async (req: Request, res: Response) => {
   try {
     const { clerkId, email, username, role, parentEmail, avatar, completedQuests } = req.body;
@@ -83,8 +200,8 @@ router.post('/sync', async (req: Request, res: Response) => {
   }
 });
 
-// Get user profile details
-router.get('/me', authenticateClerkToken, async (req: ClerkAuthRequest, res: Response) => {
+// Get user profile details (uses both/either JWT auth or Clerk auth through middleware)
+router.get('/me', authenticateToken, async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const user = await User.findById(req.userId);
     if (!user) {
@@ -95,7 +212,6 @@ router.get('/me', authenticateClerkToken, async (req: ClerkAuthRequest, res: Res
     res.json({
       user: {
         id: user._id.toString(),
-        clerkId: user.clerkId,
         email: user.email,
         username: user.username,
         role: user.role,

@@ -1,15 +1,17 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useSignIn } from '@clerk/clerk-react';
 import { useAQuestAuth } from '../context/AQuestAuthContext';
 
 interface LoginPageProps {
-  onNavigate: (page: string) => void;
-  onLoginSuccess: (username: string, role: string) => void;
+  onNavigate?: (page: string) => void;
+  onLoginSuccess?: (username: string, role: string) => void;
   isDark?: boolean;
   onToggleTheme?: () => void;
 }
 
 export default function LoginPage({ onNavigate, onLoginSuccess, isDark = true, onToggleTheme }: LoginPageProps) {
+  const navigate = useNavigate();
   const { isGuest, loginGuest } = useAQuestAuth();
   
   // Conditionally call Clerk's signIn hook (only call if not in guest mode to avoid context errors)
@@ -36,7 +38,11 @@ export default function LoginPage({ onNavigate, onLoginSuccess, isDark = true, o
       setTimeout(() => {
         setLoading(false);
         loginGuest(email.split('@')[0], role);
-        onLoginSuccess(email.split('@')[0].toUpperCase(), role);
+        if (onLoginSuccess) {
+          onLoginSuccess(email.split('@')[0].toUpperCase(), role);
+        } else {
+          navigate('/dashboard');
+        }
       }, 500);
       return;
     }
@@ -58,7 +64,11 @@ export default function LoginPage({ onNavigate, onLoginSuccess, isDark = true, o
         localStorage.setItem('aiquest_user_role', role);
         await clerkSignIn.setActive({ session: result.createdSessionId });
         setLoading(false);
-        onLoginSuccess(email.split('@')[0].toUpperCase(), role);
+        if (onLoginSuccess) {
+          onLoginSuccess(email.split('@')[0].toUpperCase(), role);
+        } else {
+          navigate('/dashboard');
+        }
       } else {
         setLoading(false);
         setError('UNEXPECTED CLERK AUTHENTICATION STATE');
@@ -77,7 +87,7 @@ export default function LoginPage({ onNavigate, onLoginSuccess, isDark = true, o
       {/* Header */}
       <header className="border-b-5 border-black px-sp-4 py-sp-3 flex justify-between items-center bg-white dark:bg-dark-slate relative z-10">
         <div 
-          onClick={() => onNavigate('landing')}
+          onClick={() => navigate('/')}
           className="font-headline text-3xl uppercase tracking-tight cursor-pointer select-none text-black dark:text-white"
         >
           AIQuest<span className="text-blue dark:text-cyber-cyan">_</span>
@@ -90,7 +100,7 @@ export default function LoginPage({ onNavigate, onLoginSuccess, isDark = true, o
             {isDark ? '[THEME: DARK]' : '[THEME: LIGHT]'}
           </button>
           <button 
-            onClick={() => onNavigate('landing')}
+            onClick={() => navigate('/')}
             className="font-mono font-bold text-xs uppercase underline hover:text-blue dark:hover:text-cyber-cyan text-black dark:text-white"
           >
             &lt;&lt; RETURN_TO_DECK
@@ -177,7 +187,10 @@ export default function LoginPage({ onNavigate, onLoginSuccess, isDark = true, o
               </button>
               <button
                 type="button"
-                onClick={() => onNavigate('signup')}
+                onClick={() => {
+                  if (onNavigate) onNavigate('signup');
+                  else navigate('/signup');
+                }}
                 className="w-full bg-white dark:bg-black text-rose-600 dark:text-hot-pink border-3 border-rose-600 dark:border-hot-pink font-headline text-sm uppercase tracking-widest py-sp-2 hover:bg-rose-600 dark:hover:bg-hot-pink hover:text-white dark:hover:text-black transition-all"
               >
                 GENERATE NEW ACCESS

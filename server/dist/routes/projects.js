@@ -5,10 +5,10 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = require("express");
 const Project_1 = __importDefault(require("../models/Project"));
-const clerk_1 = require("../middleware/clerk");
+const auth_1 = require("../middleware/auth");
 const router = (0, express_1.Router)();
 // GET all projects for active student user
-router.get('/', clerk_1.authenticateClerkToken, async (req, res) => {
+router.get('/', auth_1.authenticateToken, async (req, res) => {
     try {
         const projects = await Project_1.default.find({ ownerId: req.userId }).sort({ updatedAt: -1 });
         // Map _id to id for client compatibility
@@ -26,8 +26,31 @@ router.get('/', clerk_1.authenticateClerkToken, async (req, res) => {
         res.status(500).json({ error: 'DATABASE ERROR' });
     }
 });
+// GET single project config
+router.get('/:id', auth_1.authenticateToken, async (req, res) => {
+    try {
+        const project = await Project_1.default.findOne({ _id: req.params.id, ownerId: req.userId });
+        if (!project) {
+            res.status(404).json({ error: 'PROJECT NOT FOUND OR ACCESS DENIED' });
+            return;
+        }
+        res.json({
+            project: {
+                id: project._id.toString(),
+                title: project.title,
+                config: project.config,
+                ownerId: project.ownerId.toString(),
+                createdAt: project.createdAt,
+                updatedAt: project.updatedAt
+            }
+        });
+    }
+    catch (error) {
+        res.status(500).json({ error: 'DATABASE ERROR' });
+    }
+});
 // POST to save or update project config
-router.post('/', clerk_1.authenticateClerkToken, async (req, res) => {
+router.post('/', auth_1.authenticateToken, async (req, res) => {
     try {
         const { id, title, config } = req.body;
         if (!title || !config) {
@@ -82,7 +105,7 @@ router.post('/', clerk_1.authenticateClerkToken, async (req, res) => {
     }
 });
 // DELETE a project
-router.delete('/:id', clerk_1.authenticateClerkToken, async (req, res) => {
+router.delete('/:id', auth_1.authenticateToken, async (req, res) => {
     try {
         const projectId = req.params.id;
         const deleted = await Project_1.default.findOneAndDelete({ _id: projectId, ownerId: req.userId });

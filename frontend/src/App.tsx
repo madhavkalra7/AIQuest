@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { useAQuestAuth } from './context/AQuestAuthContext';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
@@ -8,29 +9,27 @@ import WorkspacePage from './pages/WorkspacePage';
 
 export default function App() {
   const { isLoaded, isSignedIn } = useAQuestAuth();
-  
-  const [currentPage, setCurrentPage] = useState<string>('landing');
   const [isDark, setIsDark] = useState(true);
-  
-  // Track active project workspace contexts
-  const [activeProject, setActiveProject] = useState<{ id: string; title: string; config: string; questId?: string } | null>(null);
+  const navigate = useNavigate();
+  const location = useLocation();
 
   // Sync client routes on auth status changes
   useEffect(() => {
     if (!isLoaded) return;
 
+    const path = location.pathname;
     if (isSignedIn) {
-      // Logged in users bypass credentials grids
-      if (currentPage === 'landing' || currentPage === 'login' || currentPage === 'signup') {
-        setCurrentPage('dashboard');
+      // Logged in users bypass credentials grids and landing
+      if (path === '/' || path === '/login' || path === '/signup') {
+        navigate('/dashboard', { replace: true });
       }
     } else {
       // Disconnected users drop back to base landing deck
-      if (currentPage === 'dashboard' || currentPage === 'workspace') {
-        setCurrentPage('landing');
+      if (path === '/dashboard' || path.startsWith('/workspace')) {
+        navigate('/', { replace: true });
       }
     }
-  }, [isLoaded, isSignedIn]);
+  }, [isLoaded, isSignedIn, location.pathname, navigate]);
 
   const [isGlitching, setIsGlitching] = useState(false);
 
@@ -58,58 +57,62 @@ export default function App() {
       ${isDark ? 'dark bg-dark-slate text-white min-h-screen' : 'bg-white text-black min-h-screen'} 
       ${isGlitching ? 'glitch-active' : ''}
     `}>
-      {currentPage === 'landing' && (
-        <LandingPage 
-          onNavigate={setCurrentPage} 
-          isDark={isDark} 
-          onToggleTheme={toggleTheme} 
+      <Routes>
+        <Route 
+          path="/" 
+          element={
+            <LandingPage 
+              isDark={isDark} 
+              onToggleTheme={toggleTheme} 
+            />
+          } 
         />
-      )}
-
-      {currentPage === 'login' && (
-        <LoginPage 
-          onNavigate={setCurrentPage} 
-          onLoginSuccess={() => {
-            setCurrentPage('dashboard');
-          }}
-          isDark={isDark}
-          onToggleTheme={toggleTheme}
+        <Route 
+          path="/login" 
+          element={
+            <LoginPage 
+              isDark={isDark}
+              onToggleTheme={toggleTheme}
+            />
+          } 
         />
-      )}
-
-      {currentPage === 'signup' && (
-        <SignupPage 
-          onNavigate={setCurrentPage} 
-          onSignupSuccess={() => {
-            setCurrentPage('dashboard');
-          }}
-          isDark={isDark}
-          onToggleTheme={toggleTheme}
+        <Route 
+          path="/signup" 
+          element={
+            <SignupPage 
+              isDark={isDark}
+              onToggleTheme={toggleTheme}
+            />
+          } 
         />
-      )}
-
-      {currentPage === 'dashboard' && (
-        <DashboardPage
-          onSelectProject={(id, title, config, questId) => {
-            setActiveProject({ id, title, config, questId });
-            setCurrentPage('workspace');
-          }}
-          isDark={isDark}
-          onToggleTheme={toggleTheme}
+        <Route 
+          path="/dashboard" 
+          element={
+            isSignedIn ? (
+              <DashboardPage
+                isDark={isDark}
+                onToggleTheme={toggleTheme}
+              />
+            ) : (
+              <Navigate to="/" replace />
+            )
+          } 
         />
-      )}
-
-      {currentPage === 'workspace' && activeProject && (
-        <WorkspacePage
-          projectId={activeProject.id}
-          projectTitle={activeProject.title}
-          initialConfigJson={activeProject.config}
-          questId={activeProject.questId}
-          onNavigate={setCurrentPage}
-          isDark={isDark}
-          onToggleTheme={toggleTheme}
+        <Route 
+          path="/workspace/:projectId" 
+          element={
+            isSignedIn ? (
+              <WorkspacePage
+                isDark={isDark}
+                onToggleTheme={toggleTheme}
+              />
+            ) : (
+              <Navigate to="/" replace />
+            )
+          } 
         />
-      )}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
     </div>
   );
 }

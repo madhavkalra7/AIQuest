@@ -1,11 +1,11 @@
 import { Router, Response } from 'express';
 import Project from '../models/Project';
-import { ClerkAuthRequest, authenticateClerkToken } from '../middleware/clerk';
+import { AuthRequest, authenticateToken } from '../middleware/auth';
 
 const router = Router();
 
 // GET all projects for active student user
-router.get('/', authenticateClerkToken, async (req: ClerkAuthRequest, res: Response) => {
+router.get('/', authenticateToken, async (req: AuthRequest, res: Response) => {
   try {
     const projects = await Project.find({ ownerId: req.userId }).sort({ updatedAt: -1 });
     
@@ -25,8 +25,32 @@ router.get('/', authenticateClerkToken, async (req: ClerkAuthRequest, res: Respo
   }
 });
 
+// GET single project config
+router.get('/:id', authenticateToken, async (req: AuthRequest, res: Response) => {
+  try {
+    const project = await Project.findOne({ _id: req.params.id, ownerId: req.userId });
+    if (!project) {
+      res.status(404).json({ error: 'PROJECT NOT FOUND OR ACCESS DENIED' });
+      return;
+    }
+
+    res.json({
+      project: {
+        id: project._id.toString(),
+        title: project.title,
+        config: project.config,
+        ownerId: project.ownerId.toString(),
+        createdAt: project.createdAt,
+        updatedAt: project.updatedAt
+      }
+    });
+  } catch (error) {
+    res.status(500).json({ error: 'DATABASE ERROR' });
+  }
+});
+
 // POST to save or update project config
-router.post('/', authenticateClerkToken, async (req: ClerkAuthRequest, res: Response) => {
+router.post('/', authenticateToken, async (req: AuthRequest, res: Response) => {
   try {
     const { id, title, config } = req.body;
     if (!title || !config) {
@@ -89,7 +113,7 @@ router.post('/', authenticateClerkToken, async (req: ClerkAuthRequest, res: Resp
 });
 
 // DELETE a project
-router.delete('/:id', authenticateClerkToken, async (req: ClerkAuthRequest, res: Response) => {
+router.delete('/:id', authenticateToken, async (req: AuthRequest, res: Response) => {
   try {
     const projectId = req.params.id;
     const deleted = await Project.findOneAndDelete({ _id: projectId, ownerId: req.userId });

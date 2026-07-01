@@ -2,7 +2,8 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 const mongoose_1 = require("mongoose");
 const UserSchema = new mongoose_1.Schema({
-    clerkId: { type: String, required: true, unique: true, index: true },
+    clerkId: { type: String, unique: true, sparse: true, index: true },
+    password: { type: String },
     email: { type: String, required: true, unique: true },
     username: { type: String, required: true },
     role: { type: String, default: 'student' },

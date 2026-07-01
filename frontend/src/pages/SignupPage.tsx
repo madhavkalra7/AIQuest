@@ -1,16 +1,18 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useSignUp } from '@clerk/clerk-react';
 import { useAQuestAuth } from '../context/AQuestAuthContext';
 import RobotCompanion from '../components/RobotCompanion';
 
 interface SignupPageProps {
-  onNavigate: (page: string) => void;
-  onSignupSuccess: (username: string, role: string, avatar: string) => void;
+  onNavigate?: (page: string) => void;
+  onSignupSuccess?: (username: string, role: string, avatar: string) => void;
   isDark?: boolean;
   onToggleTheme?: () => void;
 }
 
 export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true, onToggleTheme }: SignupPageProps) {
+  const navigate = useNavigate();
   const { isGuest, loginGuest } = useAQuestAuth();
   
   // Conditionally call Clerk's signUp hook (only call if not in guest mode to avoid context errors)
@@ -133,7 +135,11 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
         loginGuest(email.split('@')[0], role);
         localStorage.setItem('aiquest_user_avatar', avatar);
         setLoading(false);
-        onSignupSuccess(email.split('@')[0].toUpperCase(), role, avatar);
+        if (onSignupSuccess) {
+          onSignupSuccess(email.split('@')[0].toUpperCase(), role, avatar);
+        } else {
+          navigate('/dashboard');
+        }
       }, 500);
       return;
     }
@@ -161,7 +167,11 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
 
       await clerkSignUp.setActive({ session: createdSessionId });
       setLoading(false);
-      onSignupSuccess(email.split('@')[0].toUpperCase(), role, avatar);
+      if (onSignupSuccess) {
+        onSignupSuccess(email.split('@')[0].toUpperCase(), role, avatar);
+      } else {
+        navigate('/dashboard');
+      }
     } catch (err: any) {
       setLoading(false);
       setError(err.message || 'SESSION INITIALIZATION FAILURE');
@@ -178,7 +188,7 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
       {/* Header */}
       <header className="border-b-5 border-black px-sp-4 py-sp-3 flex justify-between items-center bg-white dark:bg-dark-slate relative z-10">
         <div 
-          onClick={() => onNavigate('landing')}
+          onClick={() => navigate('/')}
           className="font-headline text-3xl uppercase tracking-tight cursor-pointer select-none text-black dark:text-white"
         >
           AIQuest<span className="text-blue dark:text-cyber-cyan">_</span>
@@ -191,7 +201,10 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
             {isDark ? '[THEME: DARK]' : '[THEME: LIGHT]'}
           </button>
           <button 
-            onClick={() => onNavigate('landing')}
+            onClick={() => {
+              if (onNavigate) onNavigate('landing');
+              else navigate('/');
+            }}
             className="font-mono font-bold text-xs uppercase underline hover:text-blue dark:hover:text-cyber-cyan text-black dark:text-white"
           >
             &lt;&lt; RETURN_TO_DECK
@@ -434,7 +447,10 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
 
           <div className="mt-sp-4 text-center border-t border-gray-300 dark:border-gray-800 pt-sp-3">
             <button
-              onClick={() => onNavigate('login')}
+              onClick={() => {
+                if (onNavigate) onNavigate('login');
+                else navigate('/login');
+              }}
               className="font-mono text-xs text-blue dark:text-cyber-cyan underline uppercase hover:text-rose-600 dark:hover:text-hot-pink"
             >
               Already configured an access node? Login

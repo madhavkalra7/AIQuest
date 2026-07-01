@@ -4,11 +4,117 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = require("express");
+const bcryptjs_1 = __importDefault(require("bcryptjs"));
+const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
 const User_1 = __importDefault(require("../models/User"));
 const ParentPermission_1 = __importDefault(require("../models/ParentPermission"));
-const clerk_1 = require("../middleware/clerk");
+const auth_1 = require("../middleware/auth");
+const JWT_SECRET = process.env.JWT_SECRET || 'aiquest_super_secret_arcade_key_123';
 const router = (0, express_1.Router)();
-// Sync Clerk user with local MongoDB database profile
+// Local User Register API
+router.post('/signup', async (req, res) => {
+    try {
+        const { email, username, password, role, parentEmail, avatar, completedQuests } = req.body;
+        if (!email || !username || !password) {
+            res.status(400).json({ error: 'MISSING PARAMETERS: EMAIL, USERNAME AND PASSWORD REQUIRED' });
+            return;
+        }
+        // Check if user already exists
+        const existingUser = await User_1.default.findOne({ email });
+        if (existingUser) {
+            res.status(400).json({ error: 'USER REGISTRATION FAILED: EMAIL ALREADY REGISTERED' });
+            return;
+        }
+        // Hash password
+        const salt = await bcryptjs_1.default.genSalt(10);
+        const hashedPassword = await bcryptjs_1.default.hash(password, salt);
+        // Create user
+        const user = await User_1.default.create({
+            email,
+            username,
+            password: hashedPassword,
+            role: role || 'student',
+            xp: 0,
+            coins: 120,
+            avatar: avatar || 'BOT-X11',
+            level: 'AI Explorer',
+            completedQuests: completedQuests && Array.isArray(completedQuests) ? completedQuests : []
+        });
+        // If parent permission verification is needed
+        if (role === 'student' && parentEmail) {
+            const approvalToken = Math.random().toString(36).substring(2, 15);
+            await ParentPermission_1.default.create({
+                userId: user._id,
+                parentEmail,
+                approvalToken,
+                approved: false
+            });
+        }
+        // Generate JWT token
+        const token = jsonwebtoken_1.default.sign({ userId: user._id.toString(), role: user.role }, JWT_SECRET, { expiresIn: '7d' });
+        res.status(201).json({
+            message: 'USER REGISTERED SUCCESSFULLY',
+            token,
+            user: {
+                id: user._id.toString(),
+                email: user.email,
+                username: user.username,
+                role: user.role,
+                xp: user.xp,
+                coins: user.coins,
+                avatar: user.avatar,
+                level: user.level,
+                completedQuests: user.completedQuests || []
+            }
+        });
+    }
+    catch (error) {
+        res.status(500).json({ error: `REGISTRATION ERROR: ${error.message}` });
+    }
+});
+// Local User Login API
+router.post('/signin', async (req, res) => {
+    try {
+        const { email, password } = req.body;
+        if (!email || !password) {
+            res.status(400).json({ error: 'MISSING PARAMETERS: EMAIL AND PASSWORD REQUIRED' });
+            return;
+        }
+        // Find user
+        const user = await User_1.default.findOne({ email });
+        if (!user || !user.password) {
+            res.status(401).json({ error: 'AUTHENTICATION FAILED: INVALID EMAIL OR PASSWORD' });
+            return;
+        }
+        // Check password
+        const isMatch = await bcryptjs_1.default.compare(password, user.password);
+        if (!isMatch) {
+            res.status(401).json({ error: 'AUTHENTICATION FAILED: INVALID EMAIL OR PASSWORD' });
+            return;
+        }
+        // Generate JWT token
+        const token = jsonwebtoken_1.default.sign({ userId: user._id.toString(), role: user.role }, JWT_SECRET, { expiresIn: '7d' });
+        res.status(200).json({
+            message: 'AUTHENTICATION SUCCESSFUL',
+            token,
+            user: {
+                id: user._id.toString(),
+                email: user.email,
+                username: user.username,
+                role: user.role,
+                xp: user.xp,
+                coins: user.coins,
+                avatar: user.avatar,
+                level: user.level,
+                completedQuests: user.completedQuests || []
+            }
+        });
+    }
+    catch (error) {
+        res.status(500).json({ error: `LOGIN ERROR: ${error.message}` });
+    }
+});
+// Sync Clerk user with local MongoDB database profile (keep for compatibility if needed)
 router.post('/sync', async (req, res) => {
     try {
         const { clerkId, email, username, role, parentEmail, avatar, completedQuests } = req.body;
@@ -83,8 +189,8 @@ router.post('/sync', async (req, res) => {
         res.status(500).json({ error: `SYNC ERROR: ${error.message}` });
     }
 });
-// Get user profile details
-router.get('/me', clerk_1.authenticateClerkToken, async (req, res) => {
+// Get user profile details (uses both/either JWT auth or Clerk auth through middleware)
+router.get('/me', auth_1.authenticateToken, async (req, res) => {
     try {
         const user = await User_1.default.findById(req.userId);
         if (!user) {
@@ -94,7 +200,6 @@ router.get('/me', clerk_1.authenticateClerkToken, async (req, res) => {
         res.json({
             user: {
                 id: user._id.toString(),
-                clerkId: user.clerkId,
                 email: user.email,
                 username: user.username,
                 role: user.role,

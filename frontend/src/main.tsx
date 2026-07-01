@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { BrowserRouter } from 'react-router-dom';
 import { ClerkProvider } from '@clerk/clerk-react';
 import { AQuestAuthProvider } from './context/AQuestAuthContext';
 import './index.css';
@@ -19,16 +20,18 @@ function publishableKeyCheck(key: string) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {useClerk ? (
-      <ClerkProvider publishableKey={PUBLISHABLE_KEY} afterSignOutUrl="/">
+    <BrowserRouter>
+      {useClerk ? (
+        <ClerkProvider publishableKey={PUBLISHABLE_KEY} afterSignOutUrl="/">
+          <AQuestAuthProvider>
+            <App />
+          </AQuestAuthProvider>
+        </ClerkProvider>
+      ) : (
         <AQuestAuthProvider>
           <App />
         </AQuestAuthProvider>
-      </ClerkProvider>
-    ) : (
-      <AQuestAuthProvider>
-        <App />
-      </AQuestAuthProvider>
-    )}
+      )}
+    </BrowserRouter>
   </StrictMode>
 );

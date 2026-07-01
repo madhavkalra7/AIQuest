@@ -60,29 +60,103 @@ import { quests, conceptCards } from '../data/curriculum';
 import { synthAudio } from '../utils/synthAudio';
 import RobotCompanion from '../components/RobotCompanion';
 
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
+
 interface WorkspacePageProps {
-  projectId: string;
-  projectTitle: string;
-  initialConfigJson: string;
+  projectId?: string;
+  projectTitle?: string;
+  initialConfigJson?: string;
   questId?: string;
-  onNavigate: (page: string) => void;
+  onNavigate?: (page: string) => void;
   isDark?: boolean;
   onToggleTheme?: () => void;
 }
 
 export default function WorkspacePage({
-  projectId,
-  projectTitle,
-  initialConfigJson,
-  questId,
+  projectId: propProjectId,
+  projectTitle: propProjectTitle,
+  initialConfigJson: propInitialConfigJson,
+  questId: propQuestId,
   onNavigate,
   isDark = true,
   onToggleTheme,
 }: WorkspacePageProps) {
+  const { projectId: routeProjectId } = useParams<{ projectId: string }>();
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const projectId = propProjectId || routeProjectId || '';
+
+  // Extract from state if passed via navigate
+  const routerState = location.state as {
+    projectId?: string;
+    projectTitle?: string;
+    initialConfigJson?: string;
+    questId?: string;
+  } | null;
+
+  const [projectTitle, setProjectTitle] = useState(
+    propProjectTitle || routerState?.projectTitle || 'Loading Project...'
+  );
+  const [initialConfigJson, setInitialConfigJson] = useState(
+    propInitialConfigJson || routerState?.initialConfigJson || '{}'
+  );
+  const questId = propQuestId || routerState?.questId;
+  const [loading, setLoading] = useState(
+    !propInitialConfigJson && !routerState?.initialConfigJson
+  );
+
   const { getToken, user, isGuest } = useAQuestAuth();
   
   // Find current quest configs if loaded in Guided Mission Mode
   const activeQuest = quests.find(q => q.id === questId);
+
+  // Load project config dynamically if loaded without state
+  useEffect(() => {
+    if (!loading) return;
+
+    const fetchProjectData = async () => {
+      if (isGuest) {
+        const cached = localStorage.getItem('aiquest_guest_projects');
+        if (cached) {
+          const list = JSON.parse(cached);
+          const found = list.find((p: any) => p.id === projectId);
+          if (found) {
+            setProjectTitle(found.title);
+            setInitialConfigJson(found.config);
+          } else {
+            setProjectTitle('Sandbox: Creative Story Desk');
+            setInitialConfigJson(JSON.stringify({ nodes: [], edges: [] }));
+          }
+        }
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const token = await getToken();
+        const response = await fetch(`http://localhost:5001/api/projects/${projectId}`, {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+        if (response.ok) {
+          const data = await response.json();
+          setProjectTitle(data.project.title);
+          setInitialConfigJson(data.project.config);
+        } else {
+          setProjectTitle('Project Not Found');
+        }
+      } catch (err) {
+        console.error('Failed to load project:', err);
+        setProjectTitle('Error Connection Refused');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProjectData();
+  }, [loading, projectId, isGuest, getToken]);
 
   // Load initial nodes/edges layout
   const parseConfig = () => {
@@ -112,6 +186,21 @@ export default function WorkspacePage({
 
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>(cleanNodes(config.nodes));
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(config.edges);
+
+  // Update state when initialConfigJson is fetched/populated
+  useEffect(() => {
+    if (loading) return;
+    try {
+      const parsed = JSON.parse(initialConfigJson);
+      const nds = cleanNodes(parsed.nodes || []);
+      const eds = parsed.edges || [];
+      setNodes(nds);
+      setEdges(eds);
+    } catch (e) {
+      console.error("Failed to parse loaded config JSON:", e);
+    }
+  }, [initialConfigJson, loading]);
+
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [nodeLabel, setNodeLabel] = useState('');
   
@@ -558,6 +647,14 @@ export default function WorkspacePage({
     return false;
   };
 
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#0b0f19] text-[#00f0ff] flex items-center justify-center font-mono text-xs uppercase select-none animate-pulse">
+        [+] LOADING DECK SCHEMATICS...
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-dark-bg text-text-primary font-body flex flex-col justify-between select-none relative overflow-hidden">
       
@@ -593,7 +690,7 @@ export default function WorkspacePage({
             </div>
 
             <button
-              onClick={() => { synthAudio.playClick(); onNavigate('dashboard'); }}
+              onClick={() => { synthAudio.playClick(); if (onNavigate) onNavigate('dashboard'); else navigate('/dashboard'); }}
               className="w-full bg-primary hover:bg-primary-hover text-white border border-transparent py-sp-2 font-headline font-bold text-xs uppercase tracking-wider rounded-[4px] transition-colors"
             >
               [ RETURN TO MAP ROADMAP ]
@@ -606,7 +703,7 @@ export default function WorkspacePage({
       <header className="border-b border-border-color px-sp-4 py-3 flex justify-between items-center bg-dark-surface text-text-primary relative z-10">
         <div className="flex items-center space-x-sp-4">
           <button
-            onClick={() => { synthAudio.playClick(); onNavigate('dashboard'); }}
+            onClick={() => { synthAudio.playClick(); if (onNavigate) onNavigate('dashboard'); else navigate('/dashboard'); }}
             className="font-headline font-semibold text-xs uppercase hover:text-primary text-text-secondary transition-colors"
           >
             &lt;&lt; BACK_TO_DECK
