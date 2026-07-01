@@ -39,6 +39,32 @@ const ClerkAuthLoader = ({ children }: { children: React.ReactNode }) => {
     return () => clearTimeout(timer);
   }, [isAuthLoaded, isUserLoaded]);
 
+  // Automatically sync signed-in Clerk user details with local MongoDB database
+  useEffect(() => {
+    if (isAuthLoaded && isUserLoaded && isSignedIn && user) {
+      const syncProfile = async () => {
+        try {
+          const guestQuests = JSON.parse(localStorage.getItem('aiquest_completed_quests') || '[]');
+          await fetch('http://localhost:5001/api/auth/sync', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              clerkId: user.id,
+              email: user.emailAddresses[0]?.emailAddress,
+              username: user.username || user.firstName || 'AI_Student',
+              completedQuests: guestQuests
+            })
+          });
+        } catch (err) {
+          console.error('Failed to auto-sync Clerk profile with MongoDB:', err);
+        }
+      };
+      syncProfile();
+    }
+  }, [isAuthLoaded, isUserLoaded, isSignedIn, user]);
+
   // Fallback to mock guest profile on timeout
   if (timeoutActive) {
     return <MockAuthLoader>{children}</MockAuthLoader>;
