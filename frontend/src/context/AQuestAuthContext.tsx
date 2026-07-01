@@ -26,6 +26,7 @@ const ClerkAuthLoader = ({ children }: { children: React.ReactNode }) => {
   const { isLoaded: isAuthLoaded, isSignedIn, getToken, signOut } = useAuth();
   const { isLoaded: isUserLoaded, user } = useUser();
   const [timeoutActive, setTimeoutActive] = useState(false);
+  const [dbSynced, setDbSynced] = useState(false);
 
   // If Clerk takes too long (e.g. offline, blocked, or invalid keys), trigger fallback
   useEffect(() => {
@@ -39,13 +40,24 @@ const ClerkAuthLoader = ({ children }: { children: React.ReactNode }) => {
     return () => clearTimeout(timer);
   }, [isAuthLoaded, isUserLoaded]);
 
+  // Set synced true if fully loaded and not signed in
+  useEffect(() => {
+    if (isAuthLoaded && isUserLoaded && !isSignedIn) {
+      setDbSynced(true);
+    }
+  }, [isAuthLoaded, isUserLoaded, isSignedIn]);
+
   // Automatically sync signed-in Clerk user details with local MongoDB database
   useEffect(() => {
     if (isAuthLoaded && isUserLoaded && isSignedIn && user) {
       const syncProfile = async () => {
         try {
           const guestQuests = JSON.parse(localStorage.getItem('aiquest_completed_quests') || '[]');
-          await fetch('http://localhost:5001/api/auth/sync', {
+          const selectedRole = localStorage.getItem('aiquest_user_role') || 'student';
+          const selectedAvatar = localStorage.getItem('aiquest_user_avatar') || 'BOT-X11';
+          const selectedParentEmail = localStorage.getItem('aiquest_user_parent_email') || '';
+
+          const response = await fetch('http://localhost:5001/api/auth/sync', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json'
@@ -54,11 +66,23 @@ const ClerkAuthLoader = ({ children }: { children: React.ReactNode }) => {
               clerkId: user.id,
               email: user.emailAddresses[0]?.emailAddress,
               username: user.username || user.firstName || 'AI_Student',
+              role: selectedRole,
+              avatar: selectedAvatar,
+              parentEmail: selectedParentEmail,
               completedQuests: guestQuests
             })
           });
+          if (response.ok) {
+            setDbSynced(true);
+          } else {
+            console.error('Clerk profile auto-sync returned non-OK response');
+            // Graceful fallback to prevent screen freeze
+            setDbSynced(true);
+          }
         } catch (err) {
           console.error('Failed to auto-sync Clerk profile with MongoDB:', err);
+          // Graceful fallback to prevent screen freeze
+          setDbSynced(true);
         }
       };
       syncProfile();
@@ -71,7 +95,7 @@ const ClerkAuthLoader = ({ children }: { children: React.ReactNode }) => {
   }
 
   const contextValue: AuthContextType = {
-    isLoaded: isAuthLoaded && isUserLoaded,
+    isLoaded: isAuthLoaded && isUserLoaded && dbSynced,
     isSignedIn: !!isSignedIn,
     user: user || null,
     getToken: async () => {
@@ -82,6 +106,7 @@ const ClerkAuthLoader = ({ children }: { children: React.ReactNode }) => {
       }
     },
     signOut: async () => {
+      setDbSynced(false);
       await signOut();
     },
     isGuest: false,
