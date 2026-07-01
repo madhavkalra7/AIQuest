@@ -8,9 +8,52 @@ import {
   useNodesState,
   useEdgesState,
   addEdge,
+  Handle,
+  Position,
 } from '@xyflow/react';
 import type { Connection, Edge, Node } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
+
+// Custom Visual Node Components to conform strictly to Purple Stream (Design.md)
+const InputNode = ({ data }: any) => (
+  <div className="border border-border-color bg-dark-surface text-text-primary font-body text-xs p-sp-2 text-left relative min-w-[170px] select-text rounded-[6px] hover:shadow-[0_0_0_2px_#9146FF] transition-shadow duration-100">
+    <div className="text-[10px] font-semibold text-secondary uppercase tracking-wider mb-1">Input Node</div>
+    <div className="text-text-primary leading-snug">{data.label}</div>
+    <Handle type="source" position={Position.Right} style={{ top: '50%', background: '#9146FF', border: '2px solid #0E0E10', width: '10px', height: '10px' }} />
+  </div>
+);
+
+const PromptNode = ({ data }: any) => (
+  <div className="border border-border-color bg-dark-surface text-text-primary font-body text-xs p-sp-2 text-left relative min-w-[220px] select-text rounded-[6px] hover:shadow-[0_0_0_2px_#9146FF] transition-shadow duration-100">
+    <div className="text-[10px] font-semibold text-secondary uppercase tracking-wider mb-1">Prompt Template</div>
+    <div className="text-text-primary leading-snug break-words whitespace-pre-wrap">{data.label}</div>
+    <Handle type="target" position={Position.Left} style={{ top: '50%', background: '#9146FF', border: '2px solid #0E0E10', width: '10px', height: '10px' }} />
+    <Handle type="source" position={Position.Right} style={{ top: '50%', background: '#9146FF', border: '2px solid #0E0E10', width: '10px', height: '10px' }} />
+  </div>
+);
+
+const ContextNode = ({ data }: any) => (
+  <div className="border border-border-color bg-dark-surface text-text-primary font-body text-xs p-sp-2 text-left relative min-w-[200px] select-text rounded-[6px] hover:shadow-[0_0_0_2px_#9146FF] transition-shadow duration-100">
+    <div className="text-[10px] font-semibold text-secondary uppercase tracking-wider mb-1">Context Reference</div>
+    <div className="text-text-primary leading-snug break-words whitespace-pre-wrap">{data.label}</div>
+    <Handle type="source" position={Position.Right} style={{ top: '50%', background: '#9146FF', border: '2px solid #0E0E10', width: '10px', height: '10px' }} />
+  </div>
+);
+
+const LlmNode = ({ data }: any) => (
+  <div className="border border-border-color bg-dark-surface text-text-primary font-body text-xs p-sp-2 text-left relative min-w-[170px] select-text rounded-[6px] hover:shadow-[0_0_0_2px_#9146FF] transition-shadow duration-100">
+    <div className="text-[10px] font-semibold text-secondary uppercase tracking-wider mb-1">LLM Processor</div>
+    <div className="text-text-primary leading-snug">{data.label}</div>
+    <Handle type="target" position={Position.Left} style={{ top: '50%', background: '#9146FF', border: '2px solid #0E0E10', width: '10px', height: '10px' }} />
+  </div>
+);
+
+const nodeTypes = {
+  input: InputNode,
+  prompt: PromptNode,
+  context: ContextNode,
+  llm: LlmNode,
+};
 
 // Import curriculum configs and synth sfx
 import { quests, conceptCards } from '../data/curriculum';
@@ -54,9 +97,20 @@ export default function WorkspacePage({
     }
   };
 
+  const cleanNodes = (nds: Node[]) => nds.map(n => ({
+    ...n,
+    style: {
+      ...n.style,
+      background: 'transparent',
+      border: 'none',
+      padding: 0,
+      boxShadow: 'none',
+    }
+  }));
+
   const config = parseConfig();
 
-  const [nodes, setNodes, onNodesChange] = useNodesState<Node>(config.nodes);
+  const [nodes, setNodes, onNodesChange] = useNodesState<Node>(cleanNodes(config.nodes));
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(config.edges);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [nodeLabel, setNodeLabel] = useState('');
@@ -89,7 +143,7 @@ export default function WorkspacePage({
   const onNodeClick = (_e: any, node: Node) => {
     synthAudio.playClick();
     setSelectedNodeId(node.id);
-    setNodeLabel(node.data?.label as string || '');
+    setNodeLabel((node.data as any)?.label as string || '');
     if (questId) {
       setActiveSidebarTab('properties');
     }
@@ -125,20 +179,15 @@ export default function WorkspacePage({
     synthAudio.playClick();
     const id = (nodes.length + 1).toString();
     let label = '';
-    let style = {};
 
     if (type === 'input') {
       label = 'INPUT: Enter query here';
-      style = { border: '3px solid #00f0ff', background: '#000000', color: '#00f0ff' };
     } else if (type === 'prompt') {
       label = 'PROMPT: Create template instructions';
-      style = { border: '3px solid #9d4edd', background: '#000000', color: '#9d4edd' };
     } else if (type === 'context') {
       label = 'CONTEXT: Reference data facts';
-      style = { border: '3px solid #ffa500', background: '#000000', color: '#ffa500' };
     } else {
       label = 'LLM: Gemini Flash';
-      style = { border: '3px solid #39ff14', background: '#000000', color: '#39ff14' };
     }
 
     const newNode: Node = {
@@ -147,12 +196,10 @@ export default function WorkspacePage({
       position: { x: 100 + nodes.length * 30, y: 100 + nodes.length * 30 },
       data: { label },
       style: {
-        fontFamily: 'Space Mono, monospace',
-        fontSize: '12px',
-        borderRadius: '0px',
-        padding: '8px',
-        width: 170,
-        ...style
+        background: 'transparent',
+        border: 'none',
+        padding: 0,
+        boxShadow: 'none',
       }
     };
 
@@ -512,42 +559,42 @@ export default function WorkspacePage({
   };
 
   return (
-    <div className={`min-h-screen ${isDark ? 'dark bg-dark-slate text-white' : 'bg-white text-black'} font-body flex flex-col justify-between select-none relative overflow-hidden`}>
+    <div className="min-h-screen bg-dark-bg text-text-primary font-body flex flex-col justify-between select-none relative overflow-hidden">
       
       {/* Success Fanfare Quest Complete Modal */}
       {questCompleteModal && activeQuest && (
-        <div className="fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-sp-4 crt-effect">
-          <div className="border-5 border-success p-sp-5 bg-black max-w-md w-full text-center space-y-sp-4 text-white relative">
-            <div className="absolute top-2 right-2 font-mono text-[8px] text-success animate-pulse">
-              SYSTEM_COMPILE_DECRYPTION_SUCCESS
+        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-sp-4 crt-effect backdrop-blur-sm">
+          <div className="border border-border-color p-sp-5 bg-dark-surface max-w-md w-full text-center space-y-sp-4 text-text-primary rounded-[6px] shadow-2xl relative">
+            <div className="absolute top-2 right-2 font-mono text-[8px] text-primary animate-pulse">
+              SYSTEM_QUEST_COMPLETE_DECRYPTION
             </div>
             
             <div className="flex justify-center">
               <RobotCompanion size={120} mood="celebrating" />
             </div>
 
-            <h3 className="font-headline text-lg text-lime-green tracking-wider uppercase">
+            <h3 className="font-headline text-lg text-primary tracking-wider uppercase font-bold">
               MISSION ACCOMPLISHED!
             </h3>
 
-            <p className="font-mono text-xs uppercase leading-relaxed text-gray-300">
-              Quest "{activeQuest.title}" has been successfully compiled and validated in the cognitive stream network core.
+            <p className="font-mono text-xs uppercase leading-relaxed text-text-secondary">
+              Quest "{activeQuest.title}" has been successfully compiled and validated in the Purple Stream core.
             </p>
 
-            <div className="border-3 border-success p-sp-3 bg-green-950/20 grid grid-cols-2 gap-2 text-center">
+            <div className="border border-border-color p-sp-3 bg-dark-bg grid grid-cols-2 gap-2 text-center rounded-[4px]">
               <div>
-                <span className="block font-mono text-[10px] text-gray-400">CREDITS EARNED</span>
+                <span className="block font-mono text-[10px] text-text-secondary uppercase">CREDITS EARNED</span>
                 <span className="font-headline text-lg text-yellow-500">+{activeQuest.rewardCoins} COINS</span>
               </div>
               <div>
-                <span className="block font-mono text-[10px] text-gray-400">EXPERIENCE GAIN</span>
-                <span className="font-headline text-lg text-success">+{activeQuest.rewardXp} XP</span>
+                <span className="block font-mono text-[10px] text-text-secondary uppercase">EXPERIENCE GAIN</span>
+                <span className="font-headline text-lg text-primary">+{activeQuest.rewardXp} XP</span>
               </div>
             </div>
 
             <button
               onClick={() => { synthAudio.playClick(); onNavigate('dashboard'); }}
-              className="w-full bg-success text-white border-3 border-black py-sp-2 font-headline text-xs uppercase tracking-wider hover:bg-white hover:text-black transition-all"
+              className="w-full bg-primary hover:bg-primary-hover text-white border border-transparent py-sp-2 font-headline font-bold text-xs uppercase tracking-wider rounded-[4px] transition-colors"
             >
               [ RETURN TO MAP ROADMAP ]
             </button>
@@ -556,34 +603,34 @@ export default function WorkspacePage({
       )}
 
       {/* Top Navigation Toolbar */}
-      <header className="border-b-5 border-black px-sp-4 py-sp-2 flex justify-between items-center bg-white dark:bg-dark-slate relative z-10">
+      <header className="border-b border-border-color px-sp-4 py-3 flex justify-between items-center bg-dark-surface text-text-primary relative z-10">
         <div className="flex items-center space-x-sp-4">
           <button
             onClick={() => { synthAudio.playClick(); onNavigate('dashboard'); }}
-            className="font-mono font-bold text-xs uppercase underline hover:text-cyber-cyan text-black dark:text-white"
+            className="font-headline font-semibold text-xs uppercase hover:text-primary text-text-secondary transition-colors"
           >
             &lt;&lt; BACK_TO_DECK
           </button>
-          <div className="font-headline text-lg uppercase tracking-wider text-black dark:text-cyber-cyan">
+          <div className="font-headline text-lg font-bold uppercase tracking-wider text-text-primary">
             {projectTitle}
           </div>
         </div>
 
         <div className="flex items-center space-x-sp-3">
           {saveStatus && (
-            <span className="font-mono text-[10px] font-bold bg-hot-pink text-white px-2 py-0.5 animate-pulse uppercase">
+            <span className="font-mono text-[10px] font-bold bg-[#ff007f] text-white px-2 py-0.5 animate-pulse uppercase rounded-[2px]">
               {saveStatus}
             </span>
           )}
           <button
             onClick={handleSaveProject}
-            className="border-3 border-black bg-white dark:bg-black text-black dark:text-cyber-cyan px-sp-3 py-sp-1 font-mono font-bold text-xs uppercase hover:bg-lime-green hover:text-black transition-colors"
+            className="bg-primary hover:bg-primary-hover text-white px-sp-3 py-1.5 font-headline font-semibold text-xs uppercase rounded transition-colors border border-transparent"
           >
             SAVE_WORKSPACE
           </button>
           <button
             onClick={onToggleTheme}
-            className="border-3 border-black bg-white dark:bg-black text-black dark:text-cyber-cyan px-sp-3 py-sp-1 font-mono font-bold text-xs uppercase hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-colors"
+            className="bg-dark-bg hover:bg-border-color text-text-primary border border-border-color px-sp-3 py-1.5 font-headline font-semibold text-xs uppercase rounded transition-colors"
           >
             {isDark ? '[THEME: DARK]' : '[THEME: LIGHT]'}
           </button>
@@ -594,62 +641,65 @@ export default function WorkspacePage({
       <main className="flex-grow grid grid-cols-1 lg:grid-cols-4 relative z-10 h-[calc(100vh-140px)]">
         
         {/* React Flow Visual Canvas */}
-        <section className="lg:col-span-3 border-r-5 border-black relative h-full bg-gray-50 dark:bg-black">
-          <ReactFlow
-            nodes={nodes}
-            edges={edges}
-            onNodesChange={onNodesChange}
-            onEdgesChange={onEdgesChange}
-            onConnect={onConnect}
-            onNodeClick={onNodeClick}
-            onPaneClick={onPaneClick}
-            fitView
-          >
-            <Controls className="border-3 border-black rounded-none shadow-none text-black bg-white" />
-            <MiniMap 
-              className="border-3 border-black rounded-none"
-              nodeColor={n => {
-                if (n.type === 'input') return '#00f0ff';
-                if (n.type === 'prompt') return '#9d4edd';
-                if (n.type === 'context') return '#ffa500';
-                return '#39ff14';
-              }}
-              maskColor="rgba(0,0,0,0.1)"
-              bgColor={isDark ? '#000000' : '#ffffff'}
-            />
-            <Background color={isDark ? '#555555' : '#cccccc'} gap={16} />
-          </ReactFlow>
+        <section className="lg:col-span-3 border-r border-border-color relative h-full bg-dark-bg min-h-[400px]">
+          <div className="w-full h-full min-h-[400px] relative">
+            <ReactFlow
+              nodes={nodes}
+              edges={edges}
+              nodeTypes={nodeTypes}
+              onNodesChange={onNodesChange}
+              onEdgesChange={onEdgesChange}
+              onConnect={onConnect}
+              onNodeClick={onNodeClick}
+              onPaneClick={onPaneClick}
+              fitView
+            >
+              <Controls className="border border-border-color rounded-[4px] shadow-lg text-text-primary bg-dark-surface" />
+              <MiniMap 
+                className="border border-border-color rounded-[6px]"
+                nodeColor={n => {
+                  if (n.type === 'input') return '#9146FF';
+                  if (n.type === 'prompt') return '#9146FF';
+                  if (n.type === 'context') return '#9146FF';
+                  return '#9146FF';
+                }}
+                maskColor="rgba(0,0,0,0.5)"
+                bgColor="#18181B"
+              />
+              <Background color="#2F2F35" gap={16} />
+            </ReactFlow>
+          </div>
         </section>
 
         {/* Sidebar Panel */}
-        <section className="lg:col-span-1 p-sp-4 bg-white dark:bg-black flex flex-col justify-between h-full overflow-y-auto border-t-5 lg:border-t-0 border-black">
+        <section className="lg:col-span-1 p-sp-4 bg-dark-surface flex flex-col justify-between h-full overflow-y-auto border-t lg:border-t-0 lg:border-l border-border-color text-text-primary">
           
           <div className="space-y-sp-4 flex-grow flex flex-col justify-between">
             {/* Sidebar Tabs */}
             {questId && activeQuest ? (
-              <div className="flex border-b-3 border-black mb-sp-3 shrink-0">
+              <div className="flex space-x-2 border-b border-border-color pb-3 shrink-0">
                 <button
                   onClick={() => { synthAudio.playClick(); setActiveSidebarTab('mentor'); }}
-                  className={`flex-grow py-1.5 font-headline text-[9px] uppercase tracking-tight text-center border-r border-black transition-colors ${activeSidebarTab === 'mentor' ? 'bg-neon-purple text-white font-bold' : 'bg-white dark:bg-black text-black dark:text-white'}`}
+                  className={`flex-grow py-1.5 font-headline text-[9px] uppercase tracking-wider rounded-[4px] border text-center transition-colors ${activeSidebarTab === 'mentor' ? 'bg-primary border-transparent text-white font-bold' : 'bg-dark-bg border-border-color text-text-secondary hover:text-text-primary'}`}
                 >
                   AI_MENTOR
                 </button>
                 <button
                   onClick={() => { synthAudio.playClick(); setActiveSidebarTab('properties'); }}
-                  className={`flex-grow py-1.5 font-headline text-[9px] uppercase tracking-tight text-center border-r border-black transition-colors ${activeSidebarTab === 'properties' ? 'bg-neon-purple text-white font-bold' : 'bg-white dark:bg-black text-black dark:text-white'}`}
+                  className={`flex-grow py-1.5 font-headline text-[9px] uppercase tracking-wider rounded-[4px] border text-center transition-colors ${activeSidebarTab === 'properties' ? 'bg-primary border-transparent text-white font-bold' : 'bg-dark-bg border-border-color text-text-secondary hover:text-text-primary'}`}
                 >
                   PROPERTIES
                 </button>
                 <button
                   onClick={() => { synthAudio.playClick(); setActiveSidebarTab('concepts'); }}
-                  className={`flex-grow py-1.5 font-headline text-[9px] uppercase tracking-tight text-center transition-colors ${activeSidebarTab === 'concepts' ? 'bg-neon-purple text-white font-bold' : 'bg-white dark:bg-black text-black dark:text-white'}`}
+                  className={`flex-grow py-1.5 font-headline text-[9px] uppercase tracking-wider rounded-[4px] border text-center transition-colors ${activeSidebarTab === 'concepts' ? 'bg-primary border-transparent text-white font-bold' : 'bg-dark-bg border-border-color text-text-secondary hover:text-text-primary'}`}
                 >
                   CONCEPTS
                 </button>
               </div>
             ) : (
-              <h3 className="font-headline text-xs uppercase border-b-2 border-black pb-1 shrink-0">
-                CANVAS NODE CONFIG
+              <h3 className="font-headline text-xs font-semibold uppercase tracking-wider mb-2 block border-b border-border-color pb-2 shrink-0">
+                NODE CONFIGURATOR
               </h3>
             )}
 
@@ -660,49 +710,49 @@ export default function WorkspacePage({
               {activeSidebarTab === 'mentor' && activeQuest && (
                 <div className="space-y-sp-3 flex flex-col h-full justify-between">
                   {/* Mascot Dialogue Header */}
-                  <div className="border-3 border-black p-sp-2 bg-gray-100 dark:bg-dark-slate flex items-start space-x-sp-2 shrink-0">
+                  <div className="border border-border-color p-3 bg-dark-bg rounded-[6px] flex items-start space-x-3 shrink-0">
                     <RobotCompanion size={54} mood={mascotMood} />
                     <div className="flex-grow min-w-0">
-                      <span className="font-mono text-[9px] font-bold text-cyber-cyan block uppercase">COMPANION MENTOR:</span>
-                      <p className="font-body text-[11px] leading-tight text-black dark:text-white truncate-2-lines">
+                      <span className="font-headline text-[10px] font-bold text-secondary block uppercase tracking-wider mb-1">AI COMPANION:</span>
+                      <p className="font-body text-xs leading-normal text-text-primary truncate-2-lines">
                         {activeQuest.mentorScript[currentStep]?.text}
                       </p>
                     </div>
                   </div>
 
                   {/* Step Slider Navigation */}
-                  <div className="flex justify-between items-center shrink-0 border-t border-b border-black py-1">
+                  <div className="flex justify-between items-center shrink-0 border-t border-b border-border-color py-2">
                     <button
                       disabled={currentStep === 0}
                       onClick={() => { synthAudio.playClick(); setCurrentStep(prev => prev - 1); }}
-                      className="font-mono text-[9px] uppercase hover:text-cyber-cyan disabled:opacity-40"
+                      className="font-headline text-[10px] font-semibold uppercase tracking-wider bg-dark-bg border border-border-color px-sp-2 py-0.5 rounded text-text-primary hover:bg-primary hover:text-white hover:border-transparent transition-colors disabled:opacity-30 disabled:hover:bg-dark-bg disabled:hover:text-text-primary"
                     >
                       &lt;&lt; PREV
                     </button>
-                    <span className="font-mono text-[9px] uppercase">
+                    <span className="font-mono text-[10px] text-text-secondary uppercase">
                       STEP {currentStep + 1} / {activeQuest.mentorScript.length}
                     </span>
                     <button
                       disabled={currentStep === activeQuest.mentorScript.length - 1}
                       onClick={() => { synthAudio.playClick(); setCurrentStep(prev => prev + 1); }}
-                      className="font-mono text-[9px] uppercase hover:text-cyber-cyan disabled:opacity-40"
+                      className="font-headline text-[10px] font-semibold uppercase tracking-wider bg-dark-bg border border-border-color px-sp-2 py-0.5 rounded text-text-primary hover:bg-primary hover:text-white hover:border-transparent transition-colors disabled:opacity-30 disabled:hover:bg-dark-bg disabled:hover:text-text-primary"
                     >
                       NEXT &gt;&gt;
                     </button>
                   </div>
 
                   {/* Mission success checklist */}
-                  <div className="border-3 border-black p-sp-2 bg-yellow-100/10 flex-grow overflow-y-auto">
-                    <span className="font-headline text-[10px] text-cyber-cyan block mb-2 uppercase">MISSION OBJECTIVES:</span>
+                  <div className="border border-border-color p-3 bg-dark-bg rounded-[6px] flex-grow overflow-y-auto">
+                    <span className="font-headline text-[10px] text-secondary font-bold block mb-3 uppercase tracking-wider">MISSION OBJECTIVES:</span>
                     <ul className="space-y-sp-2">
                       {activeQuest.objectives.map(obj => {
                         const done = getObjectiveStatus(obj.id);
                         return (
-                          <li key={obj.id} className="flex items-center space-x-2 text-[10px] font-mono leading-tight">
-                            <span className={`shrink-0 w-3.5 h-3.5 flex items-center justify-center border border-black ${done ? 'bg-success text-white' : 'bg-white text-black'}`}>
+                          <li key={obj.id} className="flex items-center space-x-2 text-xs font-body leading-tight">
+                            <span className={`shrink-0 w-4 h-4 rounded-[4px] border border-border-color flex items-center justify-center ${done ? 'bg-primary border-transparent text-white' : 'bg-dark-surface text-text-secondary'}`}>
                               {done ? '✓' : ''}
                             </span>
-                            <span className={done ? 'line-through opacity-60 text-success' : 'text-black dark:text-white'}>
+                            <span className={done ? 'line-through opacity-55 text-[#00C853] font-medium' : 'text-text-primary'}>
                               {obj.text}
                             </span>
                           </li>
@@ -718,44 +768,59 @@ export default function WorkspacePage({
                 <div className="space-y-sp-3">
                   {selectedNodeId ? (
                     <div className="space-y-sp-2">
-                      <div className="font-mono text-[10px] text-gray-500 uppercase">SELECTED NODE ID: {selectedNodeId}</div>
-                      <label className="block font-headline text-xs uppercase tracking-wider">
-                        NODE LABEL CONTENT
+                      <div className="font-mono text-[9px] text-text-secondary uppercase">SELECTED NODE ID: {selectedNodeId}</div>
+                      <label className="block font-headline text-xs font-semibold uppercase tracking-wider mb-1">
+                        NODE PARAMETER CONTENT
                       </label>
                       <textarea
                         value={nodeLabel}
-                        onChange={(e) => setNodeLabel(e.target.value)}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setNodeLabel(val);
+                          setNodes(nds =>
+                            nds.map(node => {
+                              if (node.id === selectedNodeId) {
+                                return {
+                                  ...node,
+                                  data: { ...node.data, label: val }
+                                };
+                              }
+                              return node;
+                            })
+                          );
+                          setSaveStatus('UNSAVED CHANGES');
+                        }}
                         placeholder="Configure parameter content..."
-                        className="w-full h-24 bg-gray-100 dark:bg-dark-slate border-3 border-black p-sp-2 font-mono text-xs outline-none focus:border-cyber-cyan"
+                        className="w-full h-24 bg-dark-bg border border-border-color p-3 font-body text-xs text-text-primary outline-none rounded-[4px] focus:border-primary transition-colors"
                       />
                       <button
                         onClick={handleUpdateNodeLabel}
-                        className="w-full bg-cyber-cyan text-black border-3 border-black py-sp-1.5 font-headline text-xs uppercase tracking-wider hover:bg-black hover:text-white transition-all"
+                        className="w-full bg-primary hover:bg-primary-hover text-white py-2 font-headline font-semibold text-xs uppercase tracking-wider rounded-[4px] transition-colors border border-transparent"
                       >
                         APPLY VARIABLES
                       </button>
                     </div>
                   ) : (
-                    <div className="border-2 border-dashed border-gray-400 p-sp-3 text-center font-mono text-[11px] text-gray-500 uppercase">
+                    <div className="border border-dashed border-border-color p-3 text-center font-mono text-[11px] text-text-secondary uppercase rounded-[4px]">
                       CLICK A CANVAS NODE TO EDIT VARIABLES
                     </div>
                   )}
 
-                  {/* Component palette selector (Hide in mission if you want, but keep active for sandboxing) */}
-                  <div className="pt-2 border-t border-gray-300 dark:border-gray-800">
-                    <label className="block font-headline text-xs uppercase tracking-wider mb-2">
+                  {/* Component palette selector */}
+                  <div className="pt-3 border-t border-border-color">
+                    <label className="block font-headline text-xs font-semibold uppercase tracking-wider mb-2">
                       BLOCK PALETTE
                     </label>
                     <div className="grid grid-cols-1 gap-sp-2">
                       <button
                         onClick={() => handleAddNode('input')}
-                        className="border-3 border-black bg-white dark:bg-black text-cyber-cyan font-mono text-xs uppercase py-1 text-left px-2 hover:bg-cyber-cyan hover:text-black transition-colors"
+                        className="border border-border-color bg-dark-bg text-text-primary font-body text-xs uppercase py-2 text-left px-3 rounded-[4px] hover:bg-primary hover:border-transparent hover:text-white transition-colors"
                       >
                         [+] ADD INPUT NODE
                       </button>
                       <button
                         onClick={() => handleAddNode('prompt')}
-                        className="border-3 border-black bg-white dark:bg-black text-neon-purple font-mono text-xs uppercase py-1 text-left px-2 hover:bg-neon-purple hover:text-white transition-colors"
+                        className="border border-border-color bg-dark-bg text-text-primary font-body text-xs uppercase py-2 text-left px-3 rounded-[4px] hover:bg-primary hover:border-transparent hover:text-white transition-colors"
                       >
                         [+] ADD PROMPT NODE
                       </button>
@@ -763,14 +828,14 @@ export default function WorkspacePage({
                       {(questId === 'w1-m3' || !questId) && (
                         <button
                           onClick={() => handleAddNode('context')}
-                          className="border-3 border-black bg-white dark:bg-black text-yellow-500 font-mono text-xs uppercase py-1 text-left px-2 hover:bg-yellow-500 hover:text-black transition-colors"
+                          className="border border-border-color bg-dark-bg text-text-primary font-body text-xs uppercase py-2 text-left px-3 rounded-[4px] hover:bg-primary hover:border-transparent hover:text-white transition-colors"
                         >
                           [+] ADD CONTEXT NODE
                         </button>
                       )}
                       <button
                         onClick={() => handleAddNode('llm')}
-                        className="border-3 border-black bg-white dark:bg-black text-lime-green font-mono text-xs uppercase py-1 text-left px-2 hover:bg-lime-green hover:text-black transition-colors"
+                        className="border border-border-color bg-dark-bg text-text-primary font-body text-xs uppercase py-2 text-left px-3 rounded-[4px] hover:bg-primary hover:border-transparent hover:text-white transition-colors"
                       >
                         [+] ADD LLM NODE
                       </button>
@@ -786,20 +851,20 @@ export default function WorkspacePage({
                     const card = conceptCards[cid];
                     if (!card) return null;
                     return (
-                      <div key={card.id} className="border-3 border-black p-sp-2 bg-black text-white relative flex flex-col justify-between">
+                      <div key={card.id} className="border border-border-color p-3 bg-dark-bg rounded-[6px] relative flex flex-col justify-between">
                         <div>
-                          <div className="absolute top-1 right-2 font-mono text-[7px] text-neon-purple">
+                          <div className="absolute top-1 right-2 font-mono text-[7px] text-secondary">
                             CONCEPT_CARD
                           </div>
-                          <h4 className="font-headline text-xs text-cyber-cyan uppercase tracking-wider mb-1">
+                          <h4 className="font-headline text-xs text-secondary font-bold uppercase tracking-wider mb-1">
                             {card.title}
                           </h4>
-                          <p className="font-body text-[10px] leading-tight text-gray-400">
+                          <p className="font-body text-[11px] leading-normal text-text-secondary">
                             {card.definition}
                           </p>
                         </div>
-                        <div className="border border-dashed border-gray-700 p-1 bg-gray-900 mt-2 font-mono text-[9px] text-lime-green">
-                          <span className="block text-[8px] text-gray-500 uppercase">SYNTAX / EXAMPLE:</span>
+                        <div className="border border-dashed border-border-color p-2 bg-dark-surface mt-2 font-mono text-[9px] text-[#00C853] rounded-[4px]">
+                          <span className="block text-[8px] text-text-secondary uppercase">SYNTAX / EXAMPLE:</span>
                           "{card.example}"
                         </div>
                       </div>
@@ -812,38 +877,38 @@ export default function WorkspacePage({
           </div>
 
           {/* X-Ray Diagnostics Terminal */}
-          <div className="border-4 border-black p-3 bg-black text-white font-mono text-[10px] space-y-sp-2 h-64 flex flex-col justify-between mt-sp-4 relative shrink-0">
-            <div className="absolute -top-3 left-4 border-2 border-black bg-hot-pink px-1.5 py-0.5 font-mono text-[8px] text-white uppercase font-bold">
-              X-RAY_DIAGNOSTIC_COMPILER
+          <div className="border border-border-color p-4 bg-dark-bg rounded-[6px] text-text-primary font-mono text-[10px] flex flex-col justify-between mt-sp-4 relative shrink-0">
+            <div className="absolute -top-3 left-4 border border-border-color bg-[#EB0400] px-2 py-0.5 font-mono text-[8px] text-white uppercase font-bold rounded-[2px] animate-pulse">
+              LIVE_DIAGNOSTICS_COMPILER
             </div>
 
             {/* Logs stream container */}
-            <div className="flex-grow overflow-y-auto space-y-1 max-h-[110px] border-b border-gray-800 pb-1 scrollbar-thin">
+            <div className="flex-grow overflow-y-auto space-y-1 max-h-[110px] border-b border-border-color pb-2 scrollbar-thin mt-2">
               {terminalLogs.map((log, index) => (
-                <div key={index} className="text-gray-400 font-bold">
+                <div key={index} className="text-text-secondary font-medium">
                   {log}
                 </div>
               ))}
               {tokenOutput && (
-                <div className="text-lime-green whitespace-pre-wrap leading-tight mt-2 border-t border-gray-900 pt-1">
+                <div className="text-[#00C853] whitespace-pre-wrap leading-tight mt-2 border-t border-border-color pt-2">
                   &gt;&gt; OUTPUT: {tokenOutput}
                 </div>
               )}
             </div>
 
             {/* Latency and telemetry metrics */}
-            <div className="grid grid-cols-3 gap-2 text-[9px] uppercase border-b border-gray-800 pb-1">
+            <div className="grid grid-cols-3 gap-2 text-[9px] uppercase border-b border-border-color py-2">
               <div>
-                <span className="text-gray-500">DELAY:</span>
-                <span className="block text-cyber-cyan font-bold">{metrics?.latency || '--'}</span>
+                <span className="text-text-secondary">DELAY:</span>
+                <span className="block text-primary font-bold">{metrics?.latency || '--'}</span>
               </div>
               <div>
-                <span className="text-gray-500">TOKENS:</span>
-                <span className="block text-neon-purple font-bold">{metrics?.tokens || '--'}</span>
+                <span className="text-text-secondary">TOKENS:</span>
+                <span className="block text-secondary font-bold">{metrics?.tokens || '--'}</span>
               </div>
               <div>
-                <span className="text-gray-500">STATUS:</span>
-                <span className={`block font-bold ${metrics?.status === 'SUCCESS' ? 'text-lime-green' : 'text-hot-pink'}`}>
+                <span className="text-text-secondary">STATUS:</span>
+                <span className={`block font-bold ${metrics?.status === 'SUCCESS' ? 'text-[#00C853]' : 'text-error'}`}>
                   {metrics?.status || 'IDLE'}
                 </span>
               </div>
@@ -852,7 +917,7 @@ export default function WorkspacePage({
             <button
               onClick={handleRunPipeline}
               disabled={isRunning}
-              className="w-full bg-lime-green text-black border-2 border-black font-headline text-xs uppercase py-1.5 hover:bg-white hover:text-black transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full bg-primary hover:bg-primary-hover text-white border border-transparent font-headline font-bold text-xs uppercase py-2 tracking-wider rounded-[4px] transition-colors disabled:opacity-40 mt-sp-2"
             >
               {isRunning ? 'EXECUTING...' : 'RUN PIPELINE'}
             </button>
@@ -861,8 +926,8 @@ export default function WorkspacePage({
       </main>
 
       {/* Footer */}
-      <footer className="border-t-5 border-black py-sp-2 text-center bg-black text-white font-mono text-[10px] relative z-10">
-        PIPELINE COMPILER CORE CHANNELS ACTIVE
+      <footer className="border-t border-border-color py-sp-2 text-center bg-dark-surface text-text-secondary font-mono text-[9px] relative z-10 uppercase tracking-widest">
+        STREAM COMPILER channels online • system security active
       </footer>
     </div>
   );
