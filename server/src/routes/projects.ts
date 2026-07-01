@@ -1,25 +1,32 @@
 import { Router, Response } from 'express';
-import prisma from '../db';
-import { AuthRequest, authenticateToken } from './auth';
+import Project from '../models/Project';
+import { ClerkAuthRequest, authenticateClerkToken } from '../middleware/clerk';
 
 const router = Router();
 
 // GET all projects for active student user
-router.get('/', authenticateToken, async (req: AuthRequest, res: Response) => {
+router.get('/', authenticateClerkToken, async (req: ClerkAuthRequest, res: Response) => {
   try {
-    const projects = await prisma.project.findMany({
-      where: { ownerId: req.userId },
-      orderBy: { updatedAt: 'desc' }
-    });
+    const projects = await Project.find({ ownerId: req.userId }).sort({ updatedAt: -1 });
+    
+    // Map _id to id for client compatibility
+    const mappedProjects = projects.map(p => ({
+      id: p._id.toString(),
+      title: p.title,
+      config: p.config,
+      ownerId: p.ownerId.toString(),
+      createdAt: p.createdAt,
+      updatedAt: p.updatedAt
+    }));
 
-    res.json({ projects });
+    res.json({ projects: mappedProjects });
   } catch (error) {
     res.status(500).json({ error: 'DATABASE ERROR' });
   }
 });
 
 // POST to save or update project config
-router.post('/', authenticateToken, async (req: AuthRequest, res: Response) => {
+router.post('/', authenticateClerkToken, async (req: ClerkAuthRequest, res: Response) => {
   try {
     const { id, title, config } = req.body;
     if (!title || !config) {
@@ -29,20 +36,28 @@ router.post('/', authenticateToken, async (req: AuthRequest, res: Response) => {
 
     if (id) {
       // Update existing project
-      const existing = await prisma.project.findFirst({
-        where: { id: Number(id), ownerId: req.userId }
-      });
-      if (!existing) {
+      const updated = await Project.findOneAndUpdate(
+        { _id: id, ownerId: req.userId },
+        { title, config },
+        { new: true }
+      );
+      
+      if (!updated) {
         res.status(404).json({ error: 'PROJECT NOT FOUND OR ACCESS DENIED' });
         return;
       }
 
-      const updated = await prisma.project.update({
-        where: { id: Number(id) },
-        data: { title, config }
+      res.json({ 
+        message: 'PROJECT UPDATED', 
+        project: {
+          id: updated._id.toString(),
+          title: updated.title,
+          config: updated.config,
+          ownerId: updated.ownerId.toString(),
+          createdAt: updated.createdAt,
+          updatedAt: updated.updatedAt
+        } 
       });
-
-      res.json({ message: 'PROJECT UPDATED', project: updated });
     } else {
       // Create new project
       if (!req.userId) {
@@ -50,15 +65,23 @@ router.post('/', authenticateToken, async (req: AuthRequest, res: Response) => {
         return;
       }
 
-      const created = await prisma.project.create({
-        data: {
-          title,
-          config,
-          ownerId: req.userId
-        }
+      const created = await Project.create({
+        title,
+        config,
+        ownerId: req.userId
       });
 
-      res.status(201).json({ message: 'PROJECT GENERATED', project: created });
+      res.status(201).json({ 
+        message: 'PROJECT GENERATED', 
+        project: {
+          id: created._id.toString(),
+          title: created.title,
+          config: created.config,
+          ownerId: created.ownerId.toString(),
+          createdAt: created.createdAt,
+          updatedAt: created.updatedAt
+        } 
+      });
     }
   } catch (error) {
     res.status(500).json({ error: 'DATABASE ERROR' });
@@ -66,19 +89,16 @@ router.post('/', authenticateToken, async (req: AuthRequest, res: Response) => {
 });
 
 // DELETE a project
-router.delete('/:id', authenticateToken, async (req: AuthRequest, res: Response) => {
+router.delete('/:id', authenticateClerkToken, async (req: ClerkAuthRequest, res: Response) => {
   try {
-    const projectId = Number(req.params.id);
-    const existing = await prisma.project.findFirst({
-      where: { id: projectId, ownerId: req.userId }
-    });
+    const projectId = req.params.id;
+    const deleted = await Project.findOneAndDelete({ _id: projectId, ownerId: req.userId });
 
-    if (!existing) {
+    if (!deleted) {
       res.status(404).json({ error: 'PROJECT NOT FOUND OR ACCESS DENIED' });
       return;
     }
 
-    await prisma.project.delete({ where: { id: projectId } });
     res.json({ message: 'PROJECT DELETED' });
   } catch (error) {
     res.status(500).json({ error: 'DATABASE ERROR' });

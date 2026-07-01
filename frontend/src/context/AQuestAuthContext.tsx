@@ -1,0 +1,123 @@
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import { useAuth, useUser } from '@clerk/clerk-react';
+
+interface AuthContextType {
+  isLoaded: boolean;
+  isSignedIn: boolean;
+  user: any;
+  getToken: () => Promise<string | null>;
+  signOut: () => Promise<void>;
+  isGuest: boolean;
+  loginGuest: (username: string, role: string) => void;
+}
+
+const AuthContext = createContext<AuthContextType | null>(null);
+
+export const useAQuestAuth = () => {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAQuestAuth must be used within an AQuestAuthProvider');
+  }
+  return context;
+};
+
+// 1. Clerk Authenticator Loader (Activated when keys exist)
+const ClerkAuthLoader = ({ children }: { children: React.ReactNode }) => {
+  const { isLoaded: isAuthLoaded, isSignedIn, getToken, signOut } = useAuth();
+  const { isLoaded: isUserLoaded, user } = useUser();
+  const [timeoutActive, setTimeoutActive] = useState(false);
+
+  // If Clerk takes too long (e.g. offline, blocked, or invalid keys), trigger fallback
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (!isAuthLoaded || !isUserLoaded) {
+        console.warn('Clerk auth timeout. Falling back to Guest Mode.');
+        setTimeoutActive(true);
+      }
+    }, 2000); // 2 seconds timeout
+
+    return () => clearTimeout(timer);
+  }, [isAuthLoaded, isUserLoaded]);
+
+  // Fallback to mock guest profile on timeout
+  if (timeoutActive) {
+    return <MockAuthLoader>{children}</MockAuthLoader>;
+  }
+
+  const contextValue: AuthContextType = {
+    isLoaded: isAuthLoaded && isUserLoaded,
+    isSignedIn: !!isSignedIn,
+    user: user || null,
+    getToken: async () => {
+      try {
+        return await getToken();
+      } catch {
+        return null;
+      }
+    },
+    signOut: async () => {
+      await signOut();
+    },
+    isGuest: false,
+    loginGuest: () => {}
+  };
+
+  return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;
+};
+
+// 2. Mock Authenticator Loader (Active when keys are missing or clerk fails)
+const MockAuthLoader = ({ children }: { children: React.ReactNode }) => {
+  const [guestUser, setGuestUser] = useState<any>(null);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    const cached = localStorage.getItem('aiquest_guest_user');
+    if (cached) {
+      setGuestUser(JSON.parse(cached));
+    }
+    setLoaded(true);
+  }, []);
+
+  const loginGuest = (username: string, role: string) => {
+    const profile = {
+      id: 'guest_123',
+      emailAddresses: [{ emailAddress: `${username.toLowerCase()}@aiquest.com` }],
+      username: username.toUpperCase(),
+      role
+    };
+    setGuestUser(profile);
+    localStorage.setItem('aiquest_guest_user', JSON.stringify(profile));
+    localStorage.setItem('aiquest_user_role', role);
+  };
+
+  const contextValue: AuthContextType = {
+    isLoaded: loaded,
+    isSignedIn: !!guestUser,
+    user: guestUser,
+    getToken: async () => 'mock_token',
+    signOut: async () => {
+      setGuestUser(null);
+      localStorage.removeItem('aiquest_guest_user');
+    },
+    isGuest: true,
+    loginGuest
+  };
+
+  return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;
+};
+
+// 3. Main Auth Provider Switcher
+export const AQuestAuthProvider = ({ children }: { children: React.ReactNode }) => {
+  const publishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY || '';
+  
+  // Use Clerk if a key is provided and is not a placeholder
+  const useClerk = publishableKey && 
+                    !publishableKey.includes('your_clerk') && 
+                    publishableKey !== 'pk_test_c2VjdXJlLWFyY2FkZS01MS5jbGVyay5hY2NvdW50cy5kZXYk'; // check for default dummy placeholder
+
+  if (useClerk) {
+    return <ClerkAuthLoader>{children}</ClerkAuthLoader>;
+  } else {
+    return <MockAuthLoader>{children}</MockAuthLoader>;
+  }
+};
