@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSignUp } from '@clerk/clerk-react';
 import { useAQuestAuth } from '../context/AQuestAuthContext';
 import RobotCompanion from '../components/RobotCompanion';
+import { synthAudio } from '../utils/synthAudio';
 
 interface SignupPageProps {
   onNavigate?: (page: string) => void;
@@ -21,6 +22,8 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
   const [step, setStep] = useState(1); // 1: Credentials, 2: Verification Code, 3: Companion Bot, 4: Quest Path
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [nickname, setNickname] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [role, setRole] = useState<'student' | 'parent-teacher'>('student');
   const [parentEmail, setParentEmail] = useState('');
   const [avatar, setAvatar] = useState('BOT-X11');
@@ -28,6 +31,47 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
   const [verificationCode, setVerificationCode] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(60);
+
+  useEffect(() => {
+    if (step !== 2) return;
+    if (resendCooldown === 0) return;
+    const timer = setInterval(() => {
+      setResendCooldown(prev => prev - 1);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [step, resendCooldown]);
+
+  const handleResendOTP = async () => {
+    synthAudio.playClick();
+    setError('');
+    setLoading(true);
+    
+    if (isGuest) {
+      setTimeout(() => {
+        setLoading(false);
+        setResendCooldown(60);
+        setError('SUCCESS: OTP DISPATCHED (SIMULATOR CODE: 123456)');
+      }, 500);
+      return;
+    }
+
+    if (!clerkSignUp || !clerkSignUp.isLoaded) {
+      setLoading(false);
+      setError('CLERK AUTHENTICATION MODULE NOT YET INITIALIZED');
+      return;
+    }
+
+    try {
+      await clerkSignUp.signUp.prepareEmailAddressVerification({ strategy: 'email_code' });
+      setLoading(false);
+      setResendCooldown(60);
+      setError('SUCCESS: VERIFICATION CODE RESENT');
+    } catch (err: any) {
+      setLoading(false);
+      setError(err.errors?.[0]?.message || err.message || 'RESEND CODE EXCEPTION');
+    }
+  };
 
   const mentors = [
     { id: 'BOT-X11', desc: 'STORY BUILDER COMPILER (WORLD 1 EXPERT)', mood: 'happy' as const },
@@ -45,8 +89,13 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
   // Step 1: Submit Credentials & Prepare Verification
   const handleNextStepCredentials = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !password) {
+    if (!email || !password || !nickname || !confirmPassword) {
       setError('ERROR: ALL CREDENTIAL FIELDS REQUIRED');
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setError('ERROR: PASSWORDS DO NOT MATCH');
       return;
     }
 
@@ -69,14 +118,21 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
       return;
     }
 
+    // Generate unique slugified username based on nickname
+    const baseUsername = nickname.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+    const finalUsername = `${baseUsername}_${Math.random().toString(36).substring(2, 6)}`;
+
     try {
       await clerkSignUp.signUp.create({
         emailAddress: email,
         password,
+        username: finalUsername,
+        firstName: nickname,
       });
 
       await clerkSignUp.signUp.prepareEmailAddressVerification({ strategy: 'email_code' });
       setLoading(false);
+      setResendCooldown(60);
       setStep(2); // Go to verification code screen
     } catch (err: any) {
       setLoading(false);
@@ -111,7 +167,8 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
         setStep(3); // Go to companion bot selection screen
       } else {
         setLoading(false);
-        setError('UNEXPECTED REGISTRATION STATE DURING VERIFICATION');
+        console.log('Clerk SignUp details:', completeSignUp);
+        setError(`UNEXPECTED REGISTRATION STATE: ${completeSignUp.status}. MISSING FIELDS: ${JSON.stringify(completeSignUp.missingFields)}`);
       }
     } catch (err: any) {
       setLoading(false);
@@ -214,7 +271,7 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
       <main className="flex-grow flex items-center justify-center p-sp-4 bg-dark-bg relative z-10">
         <div className="border border-border-color p-sp-5 w-full max-w-lg bg-dark-surface relative rounded-[6px] shadow-2xl">
           <div className="absolute -top-3 left-6 border border-border-color bg-primary px-2 py-0.5 font-mono text-[8px] text-white uppercase font-bold rounded-[2px] tracking-wider">
-            {isGuest ? 'SIMULATOR_SANDBOX_GUEST_MODE' : 'CLERK_REGISTRATION_FLOW'}
+            {isGuest ? 'SIMULATOR_SANDBOX_GUEST_MODE' : 'REGISTRATION_FLOW'}
           </div>
 
           {/* Progress Indicator */}
@@ -237,6 +294,9 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
               {error}
             </div>
           )}
+
+          {/* CAPTCHA element container for Clerk Custom flow Bot Protection */}
+          <div id="clerk-captcha" className="mb-4"></div>
 
           {step === 1 && (
             <form onSubmit={handleNextStepCredentials} className="space-y-sp-3">
@@ -280,6 +340,20 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
                 />
               </div>
 
+              <div>
+                <label className="block text-text-secondary font-headline text-xs font-semibold uppercase tracking-wider mb-sp-1">
+                  YOUR NICKNAME
+                </label>
+                <input
+                  type="text"
+                  value={nickname}
+                  onChange={(e) => setNickname(e.target.value)}
+                  placeholder="E.G. SUPER_CODER"
+                  required
+                  className="w-full bg-dark-bg border border-border-color px-3 py-2 text-text-primary font-mono text-xs outline-none focus:border-primary rounded-[4px] transition-colors"
+                />
+              </div>
+
               {role === 'student' && (
                 <div>
                   <label className="block text-text-secondary font-headline text-xs font-semibold uppercase tracking-wider mb-sp-1">
@@ -304,6 +378,20 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••••••"
+                  required
+                  className="w-full bg-dark-bg border border-border-color px-3 py-2 text-text-primary font-mono text-xs outline-none focus:border-primary rounded-[4px] transition-colors"
+                />
+              </div>
+
+              <div>
+                <label className="block text-text-secondary font-headline text-xs font-semibold uppercase tracking-wider mb-sp-1">
+                  RETYPE ACCESS PHRASE (CONFIRM PASSWORD)
+                </label>
+                <input
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="••••••••••••"
                   required
                   className="w-full bg-dark-bg border border-border-color px-3 py-2 text-text-primary font-mono text-xs outline-none focus:border-primary rounded-[4px] transition-colors"
@@ -336,6 +424,22 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
                   required
                   className="w-full bg-dark-bg border border-border-color px-3 py-2 text-text-primary font-mono text-sm tracking-widest text-center outline-none focus:border-primary rounded-[4px]"
                 />
+              </div>
+
+              <div className="flex justify-between items-center text-[10px] font-mono shrink-0 py-1">
+                <span className="text-text-secondary">DIDN'T RECEIVE CODE?</span>
+                <button
+                  type="button"
+                  disabled={resendCooldown > 0 || loading}
+                  onClick={handleResendOTP}
+                  className={`underline font-bold uppercase transition-all ${
+                    resendCooldown > 0 
+                      ? 'text-text-secondary cursor-not-allowed opacity-55' 
+                      : 'text-primary hover:text-primary-hover cursor-pointer'
+                  }`}
+                >
+                  {resendCooldown > 0 ? `RESEND IN ${resendCooldown}S` : 'RESEND OTP'}
+                </button>
               </div>
 
               <div className="pt-sp-2">

@@ -123,6 +123,14 @@ router.post('/sync', async (req, res) => {
             return;
         }
         let user = await User_1.default.findOne({ clerkId });
+        if (!user) {
+            // Fallback: search for user by email to link Clerk ID to pre-existing MongoDB user profile
+            user = await User_1.default.findOne({ email });
+            if (user) {
+                user.clerkId = clerkId;
+                await user.save();
+            }
+        }
         if (user) {
             // Update existing record if details changed
             let changed = false;
