@@ -1,17 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAQuestAuth } from '../context/AQuestAuthContext';
-import RetroWorldMap from '../components/RetroWorldMap';
-import RobotCompanion from '../components/RobotCompanion';
 import { quests } from '../data/curriculum';
 import { synthAudio } from '../utils/synthAudio';
-
-interface Project {
-  id: string;
-  title: string;
-  config: string;
-  updatedAt: string;
-}
+import { motion } from 'framer-motion';
+import RobotCompanion from '../components/RobotCompanion';
 
 interface DashboardPageProps {
   onSelectProject?: (projectId: string, title: string, configJson: string, questId?: string) => void;
@@ -23,18 +16,13 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
   const navigate = useNavigate();
   const { isGuest, user, getToken, signOut } = useAQuestAuth();
   
-  const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   
   // Tab states
-  const [activeTab, setActiveTab] = useState<'missions' | 'sandbox'>('missions');
-  const [selectedWorld, setSelectedWorld] = useState(1);
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'learn' | 'leaderboard' | 'shop' | 'achievements'>('dashboard');
+  const [selectedWorld, setSelectedWorld] = useState<number | null>(null);
   const [completedQuests, setCompletedQuests] = useState<string[]>([]);
-
-  // Sandbox project creation
-  const [newTitle, setNewTitle] = useState('');
-  const [creating, setCreating] = useState(false);
 
   // User Stats state
   const [profile, setProfile] = useState({
@@ -45,9 +33,7 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
     avatar: 'CORE-BOT'
   });
 
-
-
-  // 1. Fetch completed quests and user stats
+  // Fetch completed quests and user stats
   useEffect(() => {
     const fetchProgress = async () => {
       if (isGuest) {
@@ -87,82 +73,33 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
         }
       } catch (err) {
         console.error('Failed to load profile details:', err);
+      } finally {
+        setLoading(false);
       }
     };
 
     fetchProgress();
   }, [isGuest, getToken]);
 
-  // 2. Fetch Projects (sandbox and quest-persisted data)
-  useEffect(() => {
-    const fetchProjects = async () => {
-      if (isGuest) {
-        // Load Guest Mode local storage projects
-        const cached = localStorage.getItem('aiquest_guest_projects');
-        if (cached) {
-          setProjects(JSON.parse(cached));
-        } else {
-          // Add default sandbox starters
-          const defaults = [
-            {
-              id: 'sandbox-1',
-              title: 'Sandbox: Creative Story Desk',
-              config: JSON.stringify({ nodes: [], edges: [] }),
-              updatedAt: new Date().toISOString()
-            }
-          ];
-          localStorage.setItem('aiquest_guest_projects', JSON.stringify(defaults));
-          setProjects(defaults);
-        }
-        setLoading(false);
-        return;
-      }
-
-      // Load Clerk Auth projects from MongoDB
-      try {
-        const token = await getToken();
-        const response = await fetch('http://localhost:5001/api/projects', {
-          headers: {
-            'Authorization': `Bearer ${token}`
-          }
-        });
-        if (response.ok) {
-          const list = await response.json();
-          setProjects(list);
-        } else {
-          setError('Failed to download project decks.');
-        }
-      } catch (err: any) {
-        setError(err.message || 'Server connection offline.');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchProjects();
-  }, [isGuest, getToken]);
-
-  // 3. Launch Quest Workspace (Initializes project layout in database matching quest)
-  const handleStartQuest = async (quest: typeof quests[0]) => {
+  // Quest execution handler
+  const handleStartQuest = async (quest: any) => {
     synthAudio.playClick();
+    const initialConfig = JSON.stringify(quest.starterGraph || { nodes: [], edges: [] });
     const projectTitle = `MISSION: ${quest.title}`;
-    const initialConfig = JSON.stringify(quest.starterGraph);
 
-    // Guest Mode quest routing
     if (isGuest) {
       const guestProjects = JSON.parse(localStorage.getItem('aiquest_guest_projects') || '[]');
       let existing = guestProjects.find((p: any) => p.title === projectTitle);
-      
+
       if (!existing) {
         existing = {
-          id: `quest_${quest.id}`,
+          id: `quest_${quest.id}_${Date.now()}`,
           title: projectTitle,
           config: initialConfig,
           updatedAt: new Date().toISOString()
         };
         guestProjects.push(existing);
         localStorage.setItem('aiquest_guest_projects', JSON.stringify(guestProjects));
-        setProjects(guestProjects);
       }
 
       if (onSelectProject) {
@@ -183,6 +120,35 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
     // Clerk Mode quest routing
     try {
       const token = await getToken();
+      
+      // Fetch projects to find if it exists
+      const responseList = await fetch('http://localhost:5001/api/projects', {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      let existing = null;
+      if (responseList.ok) {
+        const data = await responseList.json();
+        existing = (data.projects || []).find((p: any) => p.title === projectTitle);
+      }
+
+      if (existing) {
+        if (onSelectProject) {
+          onSelectProject(existing.id, existing.title, existing.config, quest.id);
+        } else {
+          navigate(`/workspace/${existing.id}`, {
+            state: {
+              projectId: existing.id,
+              projectTitle: existing.title,
+              initialConfigJson: existing.config,
+              questId: quest.id
+            }
+          });
+        }
+        return;
+      }
+
       const response = await fetch('http://localhost:5001/api/projects', {
         method: 'POST',
         headers: {
@@ -197,14 +163,15 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
 
       if (response.ok) {
         const created = await response.json();
+        const projectData = created.project || created;
         if (onSelectProject) {
-          onSelectProject(created.id, created.title, created.config, quest.id);
+          onSelectProject(projectData.id, projectData.title, projectData.config, quest.id);
         } else {
-          navigate(`/workspace/${created.id}`, {
+          navigate(`/workspace/${projectData.id}`, {
             state: {
-              projectId: created.id,
-              projectTitle: created.title,
-              initialConfigJson: created.config,
+              projectId: projectData.id,
+              projectTitle: projectData.title,
+              initialConfigJson: projectData.config,
               questId: quest.id
             }
           });
@@ -212,394 +179,693 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
       } else {
         setError('Failed to instantiate quest framework.');
       }
-    } catch {
-      setError('Connection refused.');
-    }
-  };
-
-  // 4. Create Custom Sandbox Project
-  const handleCreateProject = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newTitle.trim()) return;
-    synthAudio.playClick();
-    setCreating(true);
-
-    const baseConfig = JSON.stringify({ nodes: [], edges: [] });
-
-    // Guest Mode local creation
-    if (isGuest) {
-      const guestProjects = JSON.parse(localStorage.getItem('aiquest_guest_projects') || '[]');
-      const newProj = {
-        id: `sandbox_${Date.now()}`,
-        title: `Sandbox: ${newTitle}`,
-        config: baseConfig,
-        updatedAt: new Date().toISOString()
-      };
-      guestProjects.push(newProj);
-      localStorage.setItem('aiquest_guest_projects', JSON.stringify(guestProjects));
-      setProjects(guestProjects);
-      setNewTitle('');
-      setCreating(false);
-      return;
-    }
-
-    // Clerk Mode DB creation
-    try {
-      const token = await getToken();
-      const response = await fetch('http://localhost:5001/api/projects', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          title: `Sandbox: ${newTitle}`,
-          config: baseConfig
-        })
-      });
-
-      if (response.ok) {
-        const created = await response.json();
-        setProjects(prev => [...prev, created]);
-        setNewTitle('');
-      } else {
-        setError('Creation rejected.');
-      }
-    } catch (err: any) {
-      setError(err.message || 'Link failed.');
-    } finally {
-      setCreating(false);
-    }
-  };
-
-  // 5. Delete Project
-  const handleDeleteProject = async (projectId: string) => {
-    synthAudio.playClick();
-    if (!window.confirm('Delete this pipeline schematic permanently?')) return;
-
-    if (isGuest) {
-      const guestProjects = JSON.parse(localStorage.getItem('aiquest_guest_projects') || '[]');
-      const filtered = guestProjects.filter((p: any) => p.id !== projectId);
-      localStorage.setItem('aiquest_guest_projects', JSON.stringify(filtered));
-      setProjects(filtered);
-      return;
-    }
-
-    try {
-      const token = await getToken();
-      const response = await fetch(`http://localhost:5001/api/projects/${projectId}`, {
-        method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
-
-      if (!response.ok) {
-        setError('Server rejected deletion request.');
-        return;
-      }
-
-      setProjects(projects.filter(p => p.id !== projectId));
-    } catch (err: any) {
-      setError(err.message || 'DELETE EXCEPTION');
+    } catch (err) {
+      console.error(err);
+      setError('Connection timeout when spawning quest node.');
     }
   };
 
   const companionMood = profile.avatar === 'NEURAL-SHIELD' ? 'neutral' : 'happy';
-  const sandboxProjects = projects.filter(p => !p.title.startsWith('MISSION: '));
+
+  // Floating world islands matching requested path coordinates & adventure trail:
+  // Village -> Forest -> Canyon -> City -> Mountain -> Galaxy
+  const worlds = [
+    {
+      id: 1,
+      title: 'Prompt Village',
+      image: '/2dassets/world-prompt-village.png',
+      missionsText: '0/3 Missions',
+      x: '4%',
+      y: '10%',
+      width: '17%',
+      unlocked: true,
+      label: 'WORLD 1'
+    },
+    {
+      id: 2,
+      title: 'Logic Forest',
+      image: '/2dassets/world-logic-forest.png',
+      missionsText: '0/3 Missions',
+      x: '18%',
+      y: '50%',
+      width: '17%',
+      unlocked: false,
+      label: 'WORLD 2'
+    },
+    {
+      id: 3,
+      title: 'Code Canyon',
+      image: '/2dassets/world-code-canyon.png',
+      missionsText: '0/3 Missions',
+      x: '32%',
+      y: '1%',
+      width: '17%',
+      unlocked: false,
+      label: 'WORLD 3'
+    },
+    {
+      id: 4,
+      title: 'Agent City',
+      image: '/2dassets/world-agent-city.png',
+      missionsText: '0/3 Missions',
+      x: '46%',
+      y: '36%',
+      width: '21%', // Keep largest relatively
+      unlocked: false,
+      label: 'WORLD 4'
+    },
+    {
+      id: 5,
+      title: 'Model Mountain',
+      image: '/2dassets/world-model-mountain.png',
+      missionsText: '0/3 Missions',
+      x: '62%',
+      y: '8%',
+      width: '18%',
+      unlocked: false,
+      label: 'WORLD 5'
+    },
+    {
+      id: 6,
+      title: 'AI Galaxy',
+      image: '/2dassets/world-ai-galaxy.png',
+      missionsText: '0/3 Missions',
+      x: '78%',
+      y: '48%',
+      width: '18%',
+      unlocked: false,
+      label: 'WORLD 6'
+    }
+  ];
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#080B15] flex flex-col items-center justify-center font-mono text-xs uppercase tracking-widest text-[#9CA3AF]">
+        <div className="w-10 h-10 rounded-full border-2 border-primary border-t-transparent animate-spin mb-4"></div>
+        Syncing Cognitive Channels...
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-dark-bg text-text-primary font-body flex flex-col justify-between select-none relative overflow-hidden">
+    <div className={`h-screen font-body flex flex-col justify-between select-none relative overflow-hidden transition-colors duration-300 ${
+      isDark ? 'bg-[#080B15]' : 'bg-gradient-to-br from-[#e0e7ff]/30 via-[#f1f5f9]/70 to-[#dbeafe]/20 text-[#1E293B]'
+    }`}>
       
-      {/* Header */}
-      <header className="border-b border-border-color px-sp-4 py-4 flex justify-between items-center bg-dark-surface relative z-10">
-        <div className="font-headline text-2xl font-bold tracking-tight text-text-primary">
-          AIQuest<span className="text-primary">_</span>
+      {/* Immersive star matrix background inside dark theme */}
+      {isDark ? (
+        <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
+          <div className="absolute inset-0 opacity-[0.03] bg-[linear-gradient(to_right,#808080_1px,transparent_1px),linear-gradient(to_bottom,#808080_1px,transparent_1px)] bg-[size:40px_40px]"></div>
+          {/* Subtle animated grid */}
+          <div className="absolute inset-0 opacity-[0.02] bg-[linear-gradient(to_right,#6366F1_2px,transparent_2px),linear-gradient(to_bottom,#6366F1_2px,transparent_2px)] bg-[size:80px_80px]"></div>
+          {/* Nebula glows */}
+          <div className="absolute top-[20%] left-[20%] w-[600px] h-[600px] rounded-full bg-primary/10 blur-[130px] pointer-events-none animate-pulse" style={{ animationDuration: '8s' }}></div>
+          <div className="absolute bottom-[10%] right-[10%] w-[500px] h-[500px] rounded-full bg-cyber-cyan/6 blur-[110px] pointer-events-none animate-pulse" style={{ animationDuration: '10s' }}></div>
+          
+          {/* Floating tiny particles / stars */}
+          {[...Array(30)].map((_, i) => (
+            <motion.div
+              key={i}
+              className="absolute rounded-full bg-white opacity-[0.4]"
+              style={{
+                width: Math.random() * 2 + 1 + 'px',
+                height: Math.random() * 2 + 1 + 'px',
+                top: Math.random() * 100 + '%',
+                left: Math.random() * 100 + '%',
+              }}
+              animate={{
+                y: [0, -40, 0],
+                opacity: [0.2, 0.6, 0.2]
+              }}
+              transition={{
+                duration: Math.random() * 6 + 4,
+                repeat: Infinity,
+                ease: 'easeInOut',
+                delay: Math.random() * 3
+              }}
+            />
+          ))}
         </div>
-        <div className="flex items-center space-x-sp-3">
-          <button 
-            onClick={onToggleTheme}
-            className="bg-dark-bg hover:bg-border-color text-text-primary border border-border-color px-sp-3 py-1.5 font-headline font-semibold text-xs uppercase rounded transition-colors"
+      ) : (
+        <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
+          <div className="absolute inset-0 opacity-[0.25] bg-[linear-gradient(to_right,#E2E8F0_1px,transparent_1px),linear-gradient(to_bottom,#E2E8F0_1px,transparent_1px)] bg-[size:40px_40px]"></div>
+          <div className="absolute inset-0 opacity-[0.1] bg-[linear-gradient(to_right,#CBD5E1_2px,transparent_2px),linear-gradient(to_bottom,#CBD5E1_2px,transparent_2px)] bg-[size:80px_80px]"></div>
+          <div className="absolute top-[10%] left-[20%] w-[600px] h-[600px] rounded-full bg-indigo-100/40 blur-[140px] pointer-events-none"></div>
+          <div className="absolute bottom-[20%] right-[10%] w-[500px] h-[500px] rounded-full bg-blue-100/30 blur-[130px] pointer-events-none"></div>
+        </div>
+      )}
+
+      {/* Floating Error Alert */}
+      {error && (
+        <div className="absolute top-20 left-1/2 -translate-x-1/2 border border-error bg-error/10 p-3 text-error text-xs font-mono uppercase tracking-wider rounded-xl z-50 animate-bounce">
+          ⚠️ {error}
+        </div>
+      )}
+
+      {/* Top Navigation */}
+      <header className={`px-6 py-4 flex justify-between items-center relative z-20 transition-all border-b ${
+        isDark ? 'bg-[#080B15]/92 border-white/5 shadow-[0_4px_30px_rgba(0,0,0,0.5)]' : 'bg-white/75 border-black/5 shadow-sm'
+      } backdrop-blur-md`}>
+        <div className="flex items-center space-x-3 pr-2">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary to-cyber-cyan flex items-center justify-center text-white font-black text-xl shadow-[0_0_15px_#6366F1]">
+            ⚡
+          </div>
+          <span className={`font-headline text-2xl font-black tracking-widest uppercase text-transparent bg-clip-text bg-gradient-to-r ${
+            isDark ? 'from-white via-indigo-100 to-cyber-cyan' : 'from-[#0A0E17] via-indigo-950 to-primary'
+          }`}>
+            AIQUEST<span className="text-primary">_</span>
+          </span>
+        </div>
+
+        {/* Navigation Tabs */}
+        <nav className="hidden lg:flex items-center space-x-2">
+          {[
+            { id: 'dashboard', label: 'Dashboard', icon: '🗺️' },
+            { id: 'learn', label: 'Learn', icon: '📚' },
+            { id: 'leaderboard', label: 'Leaderboard', icon: '👑' },
+            { id: 'shop', label: 'Shop', icon: '🛒' },
+            { id: 'achievements', label: 'Achievements', icon: '🏆' }
+          ].map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => { synthAudio.playClick(); setActiveTab(tab.id as any); }}
+                className={`px-4.5 py-2.5 font-headline text-[10.5px] font-extrabold uppercase tracking-widest rounded-xl transition-all border flex items-center gap-1.5 relative overflow-hidden ${
+                  isActive
+                    ? 'bg-gradient-to-r from-primary to-secondary border-transparent text-white shadow-[0_0_18px_rgba(99,102,241,0.55)] scale-105'
+                    : (isDark ? 'bg-black/40 border-white/5 text-text-secondary hover:text-white hover:bg-black/60' : 'bg-slate-200/50 border-black/5 text-gray-500 hover:bg-slate-200 text-black hover:shadow-sm')
+                }`}
+              >
+                <span>{tab.icon}</span>
+                {tab.label}
+              </button>
+            );
+          })}
+        </nav>
+        
+        {/* Right HUD Pills */}
+        <div className="flex items-center space-x-4">
+          {/* Coin Counter Pill */}
+          <motion.div 
+            whileHover={{ scale: 1.04 }}
+            className={`flex items-center gap-2 px-4 py-2 border rounded-xl font-headline text-[10.5px] font-black uppercase transition-all shadow-[0_4px_12px_rgba(0,0,0,0.1)] ${
+              isDark ? 'bg-black/50 border-yellow-500/35 text-yellow-400 shadow-[0_0_15px_rgba(245,158,11,0.25)]' : 'bg-yellow-500/10 border-yellow-500/40 text-yellow-600'
+            }`}
           >
-            {isDark ? '[THEME: DARK]' : '[THEME: LIGHT]'}
+            <img src="/2dassets/coin-stack.png" alt="coins" className="w-5.5 h-5.5 object-contain" />
+            <span>{profile.coins} Coins</span>
+          </motion.div>
+
+          {/* XP Counter Pill */}
+          <motion.div 
+            whileHover={{ scale: 1.04 }}
+            className={`flex items-center gap-2 px-4 py-2 border rounded-xl font-headline text-[10.5px] font-black uppercase transition-all shadow-[0_4px_12px_rgba(0,0,0,0.1)] ${
+              isDark ? 'bg-black/50 border-primary/30 text-cyber-cyan shadow-[0_0_15px_rgba(99,102,241,0.25)]' : 'bg-indigo-50 border-primary/40 text-primary'
+            }`}
+          >
+            <img src="/2dassets/xp-badge-purple-blue.png" alt="xp" className="w-5.5 h-5.5 object-contain" />
+            <span>{profile.xp} XP</span>
+          </motion.div>
+
+          {/* Theme Switcher slider */}
+          <button
+            onClick={onToggleTheme}
+            className={`w-15 h-8 rounded-full p-1 transition-all border ${
+              isDark ? 'bg-black/50 border-white/10' : 'bg-slate-200 border-black/10'
+            } flex items-center relative overflow-hidden`}
+          >
+            <motion.div
+              layout
+              className={`w-6 h-6 rounded-full flex items-center justify-center text-xs shadow-md ${
+                isDark ? 'bg-primary text-cyber-cyan ml-auto' : 'bg-white text-yellow-500'
+              }`}
+            >
+              {isDark ? '🌙' : '☀️'}
+            </motion.div>
           </button>
+
+          {/* Notifications bell */}
+          <div className="relative cursor-pointer hover:scale-110 transition-all shrink-0">
+            <img src="/2dassets/notification-bell.png" alt="bell" className="w-6.5 h-6.5 object-contain" />
+            <span className="absolute -top-1.5 -right-1.5 bg-error text-white font-mono text-[8px] font-black w-4.5 h-4.5 rounded-full flex items-center justify-center border border-white dark:border-black shadow-md animate-bounce">
+              3
+            </span>
+          </div>
+
+          {/* Disconnect terminal */}
           <button 
             onClick={() => signOut()}
-            className="bg-dark-surface border border-error text-error hover:bg-error hover:text-white px-sp-3 py-1.5 font-headline font-semibold text-xs uppercase rounded transition-colors"
+            className="px-4.5 py-2.5 font-headline font-bold text-[10.5px] tracking-widest uppercase rounded-xl border border-error/60 text-error hover:bg-error hover:text-white transition-all hover:shadow-[0_0_18px_rgba(239,68,68,0.45)] bg-transparent shrink-0"
           >
-            DISCONNECT_SESSION
+            DISCONNECT
           </button>
         </div>
       </header>
 
-      {/* Main Grid View */}
-      <main className="flex-grow p-sp-4 relative z-10 grid grid-cols-1 lg:grid-cols-4 gap-sp-4">
+      {/* Main Game Interface */}
+      <main className="flex-grow p-6 relative z-10 grid grid-cols-1 lg:grid-cols-4 gap-6 max-w-full px-6 md:px-8 w-full items-stretch overflow-hidden min-h-0">
         
-        {/* Left HUD Panel: Student Stats */}
-        <section className="lg:col-span-1 border border-border-color p-sp-4 bg-dark-surface flex flex-col space-y-sp-4 relative rounded-[6px]">
-          <div className="absolute -top-3 left-6 border border-border-color bg-primary px-2 py-0.5 font-mono text-[8px] text-white uppercase font-bold rounded-[2px] tracking-wider">
-            {isGuest ? 'GUEST_STUDENT_HUD_DIAGNOSTICS' : 'STUDENT_HUD_DIAGNOSTICS'}
-          </div>
+        {/* Left Section: Student Profile HUD */}
+        <section className={`lg:col-span-1 h-full p-4 flex flex-col space-y-3.5 relative overflow-y-auto game-card border transition-all ${
+          isDark 
+            ? 'bg-[#0b101c]/75 border-white/5 shadow-[0_16px_45px_0_rgba(0,0,0,0.4)]' 
+            : 'bg-white/70 border-[#e2e8f0] shadow-2xl rounded-3xl'
+        } backdrop-blur-2xl`}>
 
-          {/* Welcome User details */}
-          <div className="pt-2">
-            <div className="font-mono text-[9px] text-text-secondary uppercase">ACCESS NODE:</div>
-            <div className="font-headline text-base font-bold uppercase truncate text-text-primary">
-              {isGuest ? user?.username : user?.emailAddresses[0]?.emailAddress.split('@')[0]}
-            </div>
-            <div className="inline-block bg-primary/15 px-2 py-0.5 font-headline text-[9px] font-semibold text-secondary uppercase mt-2 rounded-[4px]">
-              ROLE: {profile.role}
-            </div>
-          </div>
-
-          {/* Avatar rendering */}
-          <div className="border border-border-color p-sp-3 bg-dark-bg flex flex-col items-center justify-center relative rounded-[6px]">
-            <RobotCompanion size={110} mood={companionMood} />
-            <div className="font-mono text-[10px] font-bold text-secondary uppercase mt-sp-2">
-              {profile.avatar}
-            </div>
-            <div className="absolute top-2 right-2 border border-border-color bg-dark-surface text-[#00C853] px-1.5 py-0.5 font-mono text-[7px] uppercase rounded-[2px] font-semibold">
-              ONLINE
+          {/* Access Credentials Card */}
+          <div className={`p-3 rounded-2xl border transition-all mt-1 flex items-center justify-between ${
+            isDark ? 'bg-black/50 border-white/5 shadow-inner' : 'bg-slate-100/60 border-slate-200'
+          }`}>
+            <div className="flex-grow min-w-0">
+              <span className={`block font-mono text-[8px] uppercase tracking-widest ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>// PLAYER IDENTITY</span>
+              <div className={`font-headline text-base font-black uppercase mt-0.5 ${isDark ? 'text-white' : 'text-black'}`}>
+                {isGuest ? user?.username : user?.emailAddresses[0]?.emailAddress.split('@')[0]}
+              </div>
             </div>
           </div>
 
-          {/* Companion bubble */}
-          <div className="border border-border-color p-3 bg-dark-bg text-text-secondary font-mono text-[9.5px] uppercase leading-tight relative rounded-[6px]">
-            "STREAM COMPILER CHANNELS ONLINE, WELCOME BACK AGENT."
+          {/* Holographic Companion Avatar */}
+          <div className={`p-3.5 flex flex-col items-center justify-center relative rounded-2xl border transition-all ${
+            isDark ? 'bg-black/30 border-white/5' : 'bg-slate-100/35 border-slate-150 shadow-inner'
+          }`}>
+            
+            
+            <div className="relative group p-1">
+              {/* Radial glow background */}
+              <div className="absolute inset-0 bg-gradient-to-tr from-primary to-cyber-cyan rounded-full blur-[8px] opacity-25 group-hover:opacity-45 transition duration-300"></div>
+              {/* Neon border circle (glowing avatar ring) */}
+              <motion.div 
+                animate={{ rotate: 360 }}
+                transition={{ duration: 15, repeat: Infinity, ease: 'linear' }}
+                className="absolute inset-0 rounded-full border border-dashed border-cyber-cyan/50"
+              />
+              <div className="w-22 h-22 rounded-full border border-cyber-cyan flex items-center justify-center p-1 bg-black/40 shadow-[0_0_12px_rgba(6,182,212,0.3)] relative z-10">
+                <RobotCompanion size={72} mood={companionMood} />
+              </div>
+            </div>
+
+            <div className={`font-mono text-[8.5px] font-black uppercase mt-2 transition-colors text-primary dark:text-cyber-cyan`}>
+              🛰️ COMPANION ID: {profile.avatar}
+            </div>
           </div>
 
-          {/* XP & Level Section */}
-          <div className="space-y-sp-2 pt-3 border-t border-border-color">
-            <div className="flex justify-between font-mono text-[10px] font-semibold">
-              <span>LEVEL:</span>
-              <span className="text-secondary">{profile.level}</span>
-            </div>
-            <div className="flex justify-between font-mono text-[10px] font-semibold">
-              <span>XP SCORE:</span>
-              <span>{profile.xp} XP</span>
+          {/* Mascot Live Dialogue Bubbles */}
+          <div className={`p-3 text-center font-mono text-[8.5px] uppercase leading-relaxed rounded-xl border relative ${
+            isDark ? 'bg-black/35 border-white/5 text-[#adadb8]' : 'bg-slate-100/40 border-slate-200 text-slate-600'
+          }`}>
+            <span className="absolute -top-2 left-4 px-1.5 bg-primary text-white text-[7px] font-bold rounded">HUD_MESSAGE</span>
+            "WELCOME BACK, PLAYER. THE STREAM CORE CHANNELS ARE SYNCED."
+          </div>
+
+          {/* Level & XP Progression HUD */}
+          <div className={`space-y-2 pt-3 border-t transition-colors ${isDark ? 'border-white/10' : 'border-slate-200'}`}>
+            <div className="flex justify-between items-center font-mono text-[9px] font-black text-text-secondary">
+              <span>LEVEL 3</span>
+              <span>{profile.xp} / 100 XP TO ASCENSION</span>
             </div>
             
-            {/* XP progress bar */}
-            <div className="w-full bg-dark-bg border border-border-color h-4 overflow-hidden relative rounded-[4px]">
+            {/* Glowing XP Progress Bar */}
+            <div className={`w-full border h-4 overflow-hidden relative rounded-xl p-0.5 transition-all ${
+              isDark ? 'bg-black/60 border-white/10' : 'bg-slate-100 border-slate-300 shadow-inner'
+            }`}>
               <div 
-                className="bg-primary h-full border-r border-border-color transition-all duration-500 rounded-[4px]"
+                className="bg-gradient-to-r from-primary via-secondary to-cyber-cyan h-full rounded-lg transition-all duration-700 relative shadow-[0_0_15px_rgba(99,102,241,0.7)]"
                 style={{ width: `${Math.min((profile.xp % 100), 100)}%` }}
-              ></div>
-              <span className="absolute inset-0 flex items-center justify-center font-mono text-[8px] text-white font-bold">
-                {profile.xp % 100} / 100 to NEXT LVL
-              </span>
+              >
+                <div className="absolute inset-0 bg-white/20 animate-pulse"></div>
+              </div>
             </div>
 
-            <div className="flex justify-between items-center font-mono text-[10px] font-semibold pt-1">
-              <span>CREDITS BAL:</span>
-              <span className="text-yellow-500">{profile.coins} COINS</span>
+            {/* Rank display */}
+            <div className="flex justify-between items-center font-mono text-[9.5px] font-black pt-0.5">
+              <span>🔰 RANK:</span>
+              <span className="text-secondary dark:text-cyber-cyan uppercase font-black tracking-widest">{profile.level}</span>
             </div>
+
+            {/* Streak & Badges Cards */}
+            <div className="grid grid-cols-2 gap-2.5 pt-1.5">
+              <div className={`p-2.5 border rounded-xl text-center flex flex-col items-center justify-center relative overflow-hidden transition-all hover:scale-105 ${
+                isDark ? 'bg-black/40 border-white/5 text-white' : 'bg-[#e0e7ff]/30 border-indigo-100 text-black shadow-sm'
+              }`}>
+                <img src="/2dassets/icon-campfire.png" alt="campfire" className="w-8.5 h-8.5 object-contain animate-pulse" />
+                <span className="text-base font-black mt-1.5">7</span>
+                <span className="text-[7px] font-mono uppercase tracking-widest text-text-secondary">DAY STREAK</span>
+              </div>
+              <div className={`p-2.5 border rounded-xl text-center flex flex-col items-center justify-center relative overflow-hidden transition-all hover:scale-105 ${
+                isDark ? 'bg-black/40 border-white/5 text-white' : 'bg-[#e0e7ff]/30 border-indigo-100 text-black shadow-sm'
+              }`}>
+                <img src="/2dassets/icon-journal.png" alt="journal" className="w-8.5 h-8.5 object-contain" />
+                <span className="text-base font-black mt-1.5">12</span>
+                <span className="text-[7px] font-mono uppercase tracking-widest text-text-secondary">BADGES</span>
+              </div>
+            </div>
+
+            {/* Coins Balance Collectible styled pill */}
+            <motion.div 
+              whileHover={{ scale: 1.03 }}
+              className="flex justify-between items-center bg-yellow-500/10 border border-yellow-500/35 p-2.5 rounded-2xl mt-2 transition-all shadow-[0_4px_12px_rgba(245,158,11,0.05)]"
+            >
+              <span className="font-headline text-[9.5px] text-yellow-600 dark:text-yellow-500 font-black tracking-widest">COIN BALANCE:</span>
+              <span className="font-headline text-sm text-yellow-600 dark:text-yellow-500 font-black flex items-center gap-1">
+                <img src="/2dassets/coin-stack.png" alt="coins" className="w-5 h-5 object-contain" />
+                {profile.coins}
+              </span>
+            </motion.div>
           </div>
         </section>
 
-        {/* Right Section: Active Projects Desk */}
-        <section className="lg:col-span-3 border border-border-color p-sp-4 bg-dark-surface relative flex flex-col justify-between rounded-[6px]">
-          <div className="absolute -top-3 left-6 border border-border-color bg-primary px-2 py-0.5 font-mono text-[8px] text-white uppercase font-bold rounded-[2px] tracking-wider">
-            PROJECTS_WORKSPACE_CONSOLE
-          </div>
+        {/* Center Section: World Select Tactical Map */}
+        <section className={`transition-all duration-350 ${selectedWorld ? 'lg:col-span-2' : 'lg:col-span-3'} h-full p-4 flex flex-col justify-between relative game-card border ${
+          isDark 
+            ? 'bg-[#0b101c]/75 border-white/5 shadow-[0_16px_45px_0_rgba(0,0,0,0.4)]' 
+            : 'bg-white/70 border-[#e2e8f0] shadow-2xl rounded-3xl'
+        } backdrop-blur-2xl overflow-hidden`}>
 
-          {/* Tab selectors */}
-          <div className="flex space-x-2 border-b border-border-color pb-3 mb-sp-3 shrink-0 pt-2">
-            <button 
-              onClick={() => { synthAudio.playClick(); setActiveTab('missions'); }}
-              className={`px-3 py-1.5 font-headline text-[10px] font-semibold uppercase tracking-wider rounded-[4px] border text-center transition-colors ${activeTab === 'missions' ? 'bg-primary border-transparent text-white' : 'bg-dark-bg border-border-color text-text-secondary hover:text-text-primary'}`}
-            >
-              [ QUEST_ROADMAP_MODE ]
-            </button>
-            <button 
-              onClick={() => { synthAudio.playClick(); setActiveTab('sandbox'); }}
-              className={`px-3 py-1.5 font-headline text-[10px] font-semibold uppercase tracking-wider rounded-[4px] border text-center transition-colors ${activeTab === 'sandbox' ? 'bg-primary border-transparent text-white' : 'bg-dark-bg border-border-color text-text-secondary hover:text-text-primary'}`}
-            >
-              [ SANDBOX_DECK_PLAYGROUND ]
-            </button>
-          </div>
-
-          {error && (
-            <div className="border border-error p-sp-2 bg-dark-bg text-error font-mono text-xs uppercase font-bold mb-sp-3 rounded-[4px]">
-              {error}
+          {/* Tactical map header */}
+          <div className="flex justify-between items-start shrink-0 pt-1 z-10 relative">
+            <div>
+              <h3 className={`font-headline text-sm font-black uppercase flex items-center gap-1.5 ${isDark ? 'text-white' : 'text-black'}`}>
+                📍 QUEST MAP
+              </h3>
+              <p className="font-mono text-xs md:text-sm text-[#6366F1] dark:text-cyber-cyan uppercase font-extrabold tracking-widest mt-1">
+                📌 Your AI Learning Journey
+              </p>
             </div>
-          )}
+            
+            <button className={`px-3 py-1.5 font-headline text-[8.5px] font-bold uppercase tracking-widest rounded-lg border flex items-center gap-1 ${
+              isDark ? 'bg-black/50 border-white/10 text-white hover:bg-black/70' : 'bg-slate-200/50 border-black/5 text-gray-700 hover:bg-slate-250'
+            }`}>
+              ⚙️ WORLD SELECT
+            </button>
+          </div>
 
-          {/* Tab 1: Curriculum Missions Roadmap */}
-          {activeTab === 'missions' && (
-            <div className="flex-grow flex flex-col justify-between overflow-y-auto">
-              <div className="grid grid-cols-1 xl:grid-cols-5 gap-sp-3 flex-grow">
-                {/* Visual Map rendering (left 3 cols) */}
-                <div className="xl:col-span-3 border border-border-color p-2 bg-dark-bg flex items-center justify-center min-h-[250px] rounded-[6px]">
-                  <RetroWorldMap activeWorld={selectedWorld} isDark={isDark} onSelectWorld={(w) => { synthAudio.playClick(); setSelectedWorld(w); }} />
+          {/* Map viewport - zoomed into map with minimal 6% padding */}
+          <div className={`my-3 border rounded-2xl flex-grow min-h-0 h-full relative overflow-hidden transition-all p-3 lg:p-4 ${
+            isDark ? 'border-white/5 bg-black/60 shadow-inner' : 'border-slate-250 bg-indigo-50/15 shadow-sm'
+          }`}>
+            {/* Ambient cloud layers floating in space */}
+            <motion.img 
+              src="/2dassets/cloud-large.png" 
+              alt="cloud" 
+              className="absolute pointer-events-none opacity-[0.22] w-48 z-0"
+              animate={{ left: ['-25%', '125%'] }}
+              transition={{ repeat: Infinity, duration: 32, ease: 'linear' }}
+              style={{ top: '10%', position: 'absolute' }}
+            />
+            {/* Cloud coming from right to left */}
+            <motion.img 
+              src="/2dassets/cloud-large-2.png" 
+              alt="cloud" 
+              className="absolute pointer-events-none opacity-[0.25] w-52 z-0"
+              animate={{ left: ['125%', '-25%'] }}
+              transition={{ repeat: Infinity, duration: 30, ease: 'linear' }}
+              style={{ top: '30%', position: 'absolute' }}
+            />
+            <motion.img 
+              src="/2dassets/cloud-medium.png" 
+              alt="cloud" 
+              className="absolute pointer-events-none opacity-[0.25] w-36 z-0"
+              animate={{ left: ['125%', '-25%'] }}
+              transition={{ repeat: Infinity, duration: 38, ease: 'linear' }}
+              style={{ top: '50%', position: 'absolute' }}
+            />
+            <motion.img 
+              src="/2dassets/cloud-small.png" 
+              alt="cloud" 
+              className="absolute pointer-events-none opacity-[0.20] w-24 z-0"
+              animate={{ left: ['-25%', '125%'] }}
+              transition={{ repeat: Infinity, duration: 25, ease: 'linear' }}
+              style={{ top: '75%', position: 'absolute' }}
+            />
+
+            {/* Glowing neon path connectors between coordinates using the supplied path-neon PNG assets */}
+            <img 
+              src="/2dassets/path-neon-4.png" 
+              alt="path" 
+              className="absolute pointer-events-none opacity-85 z-0 animate-pulse" 
+              style={{ left: '10%', top: '22%', width: '12%', transform: 'scaleY(-1) rotate(10deg)' }} 
+            />
+            <img 
+              src="/2dassets/path-neon-4.png" 
+              alt="path" 
+              className="absolute pointer-events-none opacity-85 z-0 animate-pulse" 
+              style={{ left: '23%', top: '24%', width: '12%', transform: 'rotate(-15deg)' }} 
+            />
+            <img 
+              src="/2dassets/path-neon-4.png" 
+              alt="path" 
+              className="absolute pointer-events-none opacity-85 z-0 animate-pulse" 
+              style={{ left: '38%', top: '16%', width: '12%', transform: 'scaleY(-1) rotate(15deg)' }} 
+            />
+            <img 
+              src="/2dassets/path-neon-3.png" 
+              alt="path" 
+              className="absolute pointer-events-none opacity-85 z-0 animate-pulse" 
+              style={{ left: '52%', top: '16%', width: '14%', transform: 'rotate(-20deg)' }} 
+            />
+            <img 
+              src="/2dassets/path-neon-2.png" 
+              alt="path" 
+              className="absolute pointer-events-none opacity-85 z-0 animate-pulse" 
+              style={{ left: '68%', top: '20%', width: '12%', transform: 'rotate(40deg)' }} 
+            />
+
+            {/* Interactive World Map Islands */}
+            {worlds.map((w) => {
+              const active = selectedWorld === w.id;
+              const completed = completedQuests.filter(q => q.startsWith(`w${w.id}-`)).length;
+              const isUnlocked = w.id === 1 || completedQuests.includes(`w${w.id - 1}-3`); // World 1 is unlocked, or previous world complete
+
+              return (
+                <div
+                  key={w.id}
+                  className="absolute z-10 flex flex-col items-center cursor-pointer select-none"
+                  style={{ top: w.y, left: w.x, width: w.width }}
+                  onClick={() => {
+                    synthAudio.playClick();
+                    if (isUnlocked || w.id === 1) {
+                      setSelectedWorld(w.id);
+                    } else {
+                      setError(`SECTOR SECURED. COMPLETE WORLDS TO ACCESS SECTOR ${w.id}.`);
+                      setTimeout(() => setError(''), 3000);
+                    }
+                  }}
+                >
+                  <motion.div
+                    className="relative w-full"
+                    animate={{
+                      y: active ? [0, -10, 0] : [0, -6, 0]
+                    }}
+                    transition={{
+                      repeat: Infinity,
+                      duration: active ? 3.5 : 4.5,
+                      ease: 'easeInOut',
+                      delay: w.id * 0.4
+                    }}
+                    whileHover={{ scale: 1.08 }}
+                    whileTap={{ scale: 0.95 }}
+                  >
+                    {/* Ring glow outline for current world (Prompt Village) or active selection */}
+                    {(active || (w.id === 1 && !completedQuests.includes('w1-3'))) && (
+                      <div className="absolute -inset-3 bg-gradient-to-tr from-primary via-indigo-400 to-cyber-cyan rounded-full blur-[14px] opacity-40 z-0 animate-pulse" />
+                    )}
+                    {active && (
+                      <div className="absolute -inset-2 rounded-full border-2 border-primary/60 scale-105 z-0 animate-ping" style={{ animationDuration: '3s' }}></div>
+                    )}
+                    
+                    {/* The physical PNG artwork (styled based on state) */}
+                    <img 
+                      src={w.image} 
+                      alt={w.title} 
+                      className={`w-full object-contain filter drop-shadow-[0_12px_22px_rgba(0,0,0,0.55)] transition-all ${
+                        isUnlocked || w.id === 1 
+                          ? 'opacity-100 brightness-100 hover:brightness-110 saturate-100' 
+                          : 'opacity-60 brightness-[0.75] saturate-[0.4] blur-[0.2px]' // Adjusted visibility filter for dark/locked canyon
+                      }`}
+                    />
+
+                    {/* Padlock lock symbol overlay on locked worlds */}
+                    {!(isUnlocked || w.id === 1) && (
+                      <div className="absolute inset-0 flex items-center justify-center z-10">
+                        <div className="w-8 h-8 rounded-full bg-black/75 border border-white/20 flex items-center justify-center text-white text-xs shadow-lg">
+                          🔒
+                        </div>
+                      </div>
+                    )}
+                  </motion.div>
+
+                  {/* Island description tag (outside artwork, never overlapping) */}
+                  <div className={`${w.id === 3 ? '-mt-7 md:-mt-8' : 'mt-3'} px-3 py-2 text-center rounded-xl border transition-all shadow-lg backdrop-blur-sm relative z-10 min-w-[110px] ${
+                    active 
+                      ? 'bg-primary border-primary text-white shadow-[0_0_15px_rgba(99,102,241,0.5)]' 
+                      : (isUnlocked || w.id === 1 
+                        ? (isDark ? 'bg-slate-900/90 border-indigo-500/40 text-white' : 'bg-white border-indigo-150 text-black shadow-md')
+                        : 'bg-black/85 border-transparent text-gray-500 opacity-60')
+                  }`}>
+                    <div className="text-[8.5px] md:text-[9.5px] font-mono font-bold tracking-widest text-[#a5b4fc]">{w.label}</div>
+                    <div className="text-[11px] md:text-xs font-headline font-black uppercase truncate mt-0.5">{w.title}</div>
+                    <div className="text-[8px] md:text-[9px] font-mono uppercase mt-0.5 text-cyber-cyan">{completed}/3 Missions</div>
+                  </div>
                 </div>
+              );
+            })}
+          </div>
 
-                {/* Quests lists for Selected World (right 2 cols) */}
-                <div className="xl:col-span-2 flex flex-col justify-between border border-border-color p-sp-3 bg-dark-bg h-full overflow-y-auto rounded-[6px]">
-                  {selectedWorld === 1 ? (
-                    <div className="space-y-sp-3">
-                      <div>
-                        <h4 className="font-headline text-sm font-bold uppercase text-primary">WORLD 1: PROMPT VILLAGE</h4>
-                        <p className="font-mono text-[9px] text-text-secondary uppercase">PROGRESS: {completedQuests.filter(q => q.startsWith('w1-')).length}/3 MISSIONS COMPLETED</p>
+          {/* Map bottom toolbar */}
+          <div className="flex justify-between items-center shrink-0 pt-1 z-10 relative">
+            <button className={`px-3 py-1.5 font-headline text-[8.5px] font-bold uppercase tracking-widest rounded-lg border flex items-center gap-1 ${
+              isDark ? 'bg-black/50 border-white/10 text-text-secondary hover:text-white' : 'bg-slate-200/50 border-black/10 text-slate-600 hover:bg-slate-250'
+            }`}>
+              📖 HOW TO PLAY
+            </button>
+
+            {/* Centered Continue Journey primary glowing button */}
+            <motion.button
+              whileHover={{ scale: 1.04 }}
+              whileTap={{ scale: 0.96 }}
+              onClick={() => {
+                synthAudio.playClick();
+                setSelectedWorld(1);
+              }}
+              className="game-btn-primary px-6 py-3 text-[10px] rounded-xl flex items-center gap-2 shadow-[0_0_20px_rgba(99,102,241,0.5)]"
+            >
+              🚀 CONTINUE JOURNEY <span className="text-cyber-cyan">»</span>
+            </motion.button>
+          </div>
+        </section>
+        {selectedWorld && (
+          <section className={`lg:col-span-1 h-full p-4 flex flex-col justify-between relative game-card border transition-all ${
+            isDark 
+              ? 'bg-[#0b101c]/75 border-white/5 shadow-[0_16px_45px_0_rgba(0,0,0,0.4)]' 
+              : 'bg-white/70 border-[#e2e8f0] shadow-2xl rounded-3xl'
+          } backdrop-blur-2xl overflow-hidden`}>
+
+            <div className="space-y-4 flex-grow flex flex-col justify-between min-h-0 overflow-hidden">
+              {/* Missions List Header */}
+              <div className="pt-2 flex justify-between items-center">
+                <h4 className={`font-headline text-xs font-black uppercase ${isDark ? 'text-white' : 'text-black'}`}>
+                  🎯 TODAY'S MISSIONS
+                </h4>
+                <button 
+                  onClick={() => setSelectedWorld(null)}
+                  className="w-6 h-6 rounded-full flex items-center justify-center border border-slate-350 dark:border-white/10 hover:bg-slate-200 dark:hover:bg-white/10 text-xs transition-all font-black text-text-primary"
+                >
+                  ✕
+                </button>
+              </div>
+
+              {/* List entries container */}
+              <div className="space-y-4 flex-grow overflow-y-auto min-h-0 pr-1 mt-2">
+                {selectedWorld === 1 ? (
+                  quests.map((quest, index) => {
+                    const isCompleted = completedQuests.includes(quest.id);
+                    const isUnlocked = index === 0 || completedQuests.includes(quests[index - 1].id);
+
+                    return (
+                      <div 
+                        key={quest.id} 
+                        className={`border p-4.5 flex gap-4 rounded-2xl transition-all duration-250 relative overflow-hidden shadow-sm ${
+                          isCompleted 
+                            ? 'border-success/35 bg-success/5 text-text-primary' 
+                            : isUnlocked 
+                              ? (isDark ? 'bg-dark-surface/80 border-white/5 hover:border-primary/45 hover:shadow-[0_0_15px_rgba(99,102,241,0.2)] text-text-primary' : 'bg-white border-[#e0e7ff] shadow hover:border-primary/45 hover:shadow-md')
+                              : 'opacity-40 bg-black/10 border-white/5 cursor-not-allowed' // ~40% opacity as requested
+                        }`}
+                      >
+                        {/* Left: Illustration icon container */}
+                        <div className={`shrink-0 flex items-center justify-center w-16 h-16 rounded-2xl border transition-all ${
+                          isDark ? 'bg-black/40 border-white/10 shadow-inner' : 'bg-indigo-50/55 border-indigo-100 shadow-sm'
+                        }`}>
+                          {quest.id === 'w1-m1' && <img src="/2dassets/icon-spellbook.png" alt="spellbook" className="w-11 h-11 object-contain" />}
+                          {quest.id === 'w1-m2' && <img src="/2dassets/icon-robot.png" alt="robot" className="w-11 h-11 object-contain" />}
+                          {quest.id === 'w1-m3' && <img src="/2dassets/icon-spellbook.png" alt="spellbook" className="w-11 h-11 object-contain" />}
+                        </div>
+
+                        {/* Right: Info & Actions */}
+                        <div className="flex-grow flex flex-col justify-between min-w-0">
+                          <div className="flex justify-between items-start">
+                            <h5 className={`font-headline text-[13px] md:text-sm font-black uppercase truncate pr-1 ${isCompleted ? 'text-success' : (isDark ? 'text-white' : 'text-black')}`}>
+                              {quest.title}
+                            </h5>
+                            <span className="font-mono text-[9px] md:text-[10px] font-black text-yellow-500 bg-yellow-500/10 border border-yellow-500/25 px-2 py-0.5 rounded shrink-0 shadow-sm">
+                              +{quest.rewardXp} XP
+                            </span>
+                          </div>
+                          
+                          <p className={`font-body text-xs mt-1 leading-relaxed truncate ${isDark ? 'text-text-secondary' : 'text-slate-500'}`}>
+                            {quest.description}
+                          </p>
+
+                          <div className="mt-4.5 pt-2.5 border-t border-slate-100 dark:border-white/5 flex justify-between items-center">
+                            <span className={`font-mono text-[9px] md:text-[10px] font-black tracking-wider ${isCompleted ? 'text-success' : isUnlocked ? 'text-primary' : 'text-gray-500'}`}>
+                              {isCompleted ? '🔓 COMPLETED' : isUnlocked ? '🚀 READY' : '🔒 LOCKED'}
+                            </span>
+                            {isUnlocked ? (
+                              <motion.button
+                                whileHover={{ scale: 1.06 }}
+                                whileTap={{ scale: 0.94 }}
+                                onClick={() => handleStartQuest(quest)}
+                                className="game-btn-primary px-4 py-1.5 text-[9.5px] rounded-lg font-black"
+                              >
+                                {isCompleted ? 'REPLAY' : 'LAUNCH'}
+                              </motion.button>
+                            ) : (
+                              <div className="text-xs text-gray-500 pr-2">🔒</div>
+                            )}
+                          </div>
+                        </div>
                       </div>
-
-                      <div className="space-y-sp-2">
-                        {quests.map((quest, index) => {
-                          const isCompleted = completedQuests.includes(quest.id);
-                          const isUnlocked = index === 0 || completedQuests.includes(quests[index - 1].id);
-
-                          return (
-                            <div 
-                              key={quest.id} 
-                              className={`border p-sp-2 flex flex-col justify-between rounded-[6px] transition-all duration-100 ${isCompleted ? 'bg-green-950/15 border-success text-text-primary' : isUnlocked ? 'bg-dark-surface border-border-color text-text-primary hover:shadow-[0_0_0_2px_#9146FF]' : 'opacity-40 bg-dark-bg border-border-color'}`}
-                            >
-                              <div className="flex justify-between items-start">
-                                <div>
-                                  <h5 className="font-headline text-xs font-semibold uppercase flex items-center">
-                                    {isCompleted && <span className="text-success mr-1">✓</span>}
-                                    {quest.title}
-                                  </h5>
-                                  <p className="font-body text-[10px] text-text-secondary mt-0.5">{quest.description}</p>
-                                </div>
-                                <span className="font-mono text-[8px] font-bold text-yellow-500 bg-dark-bg px-1.5 shrink-0 ml-1 rounded">+{quest.rewardXp}XP</span>
-                              </div>
-
-                              <div className="mt-sp-2 flex justify-between items-center">
-                                <span className="font-mono text-[9px] uppercase text-text-secondary">
-                                  {isCompleted ? '[ COMPLETED ]' : isUnlocked ? '[ UNLOCKED ]' : '[ LOCKED ]'}
-                                </span>
-                                {isUnlocked ? (
-                                  <button
-                                    onClick={() => handleStartQuest(quest)}
-                                    className={`font-headline text-[9px] uppercase px-sp-2 py-0.5 rounded transition-colors ${isCompleted ? 'bg-secondary text-white hover:bg-primary-hover' : 'bg-primary text-white hover:bg-primary-hover'}`}
-                                  >
-                                    {isCompleted ? 'REPLAY_QUEST' : 'LAUNCH_MISSION'}
-                                  </button>
-                                ) : (
-                                  <button
-                                    disabled
-                                    className="font-headline text-[9px] uppercase px-sp-2 py-0.5 bg-border-color text-text-secondary rounded cursor-not-allowed"
-                                  >
-                                    LOCKED
-                                  </button>
-                                )}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex flex-col items-center justify-center text-center h-full py-sp-5">
-                      <div className="font-headline text-xs font-bold uppercase text-error border border-error border-dashed p-sp-3 max-w-[260px] rounded-[4px]">
-                        [ RESTRICTED_SECTOR ]
-                      </div>
-                      <p className="font-mono text-[9px] text-text-secondary uppercase mt-sp-3 leading-tight">
-                        MODULE SECTOR W{selectedWorld} IS OFFLINE.<br/>
-                        COMPRESS CURRENT COGNITIVE CHANNELS IN WORLD 1 TO DECRYPT ACCESS KEYS.
+                    );
+                  })
+                ) : (
+                  <div className="flex flex-col items-center justify-center text-center h-full py-14">
+                    <div className="relative p-6 border-2 border-dashed border-error/40 bg-error/5 rounded-2xl max-w-sm">
+                      <span className="block text-3xl mb-3">🔒</span>
+                      <h4 className="font-headline text-xs font-black uppercase text-error tracking-widest">[ RESTRICTED SECTOR ]</h4>
+                      <p className="font-mono text-[9px] text-text-secondary uppercase mt-2.5 leading-relaxed">
+                        Sector W{selectedWorld} is offline. Complete current quests in World 1 to unlock access.
                       </p>
                     </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Tab 2: Custom Sandbox Canvas (Original layout) */}
-          {activeTab === 'sandbox' && (
-            <div className="flex-grow flex flex-col justify-between overflow-y-auto">
-              {/* New Project Creator Card */}
-              <div className="border border-border-color p-sp-3 bg-dark-bg mb-sp-3 shrink-0 rounded-[6px]">
-                <h3 className="font-headline text-xs font-semibold uppercase mb-2">INITIALIZE NEW COGNITIVE PIPELINE</h3>
-                <form onSubmit={handleCreateProject} className="flex flex-col md:flex-row gap-sp-2">
-                  <input
-                    type="text"
-                    value={newTitle}
-                    onChange={(e) => setNewTitle(e.target.value)}
-                    placeholder="ENTER PIPELINE MODULE TITLE..."
-                    required
-                    className="flex-grow bg-dark-surface border border-border-color px-sp-3 py-1.5 font-mono text-xs uppercase outline-none focus:border-primary rounded-[4px]"
-                  />
-                  <button
-                    type="submit"
-                    disabled={creating}
-                    className="bg-primary text-white border border-transparent px-sp-4 py-2 font-headline text-xs font-semibold uppercase tracking-wider hover:bg-primary-hover rounded transition-colors disabled:opacity-50"
-                  >
-                    {creating ? 'COMPILING...' : 'CREATE NEW CANVAS'}
-                  </button>
-                </form>
-              </div>
-
-              {/* Projects Deck */}
-              <div className="flex-grow overflow-y-auto space-y-sp-3 pr-1 max-h-[300px]">
-                <h3 className="font-headline text-xs font-semibold uppercase border-b border-border-color pb-1 mb-sp-2">
-                  ACTIVE SCHEMATIC DATA DECKS
-                </h3>
-
-                {loading ? (
-                  <div className="font-mono text-xs uppercase animate-pulse py-sp-4 text-center">
-                    DOWNLOADING COMPONENT INDEXES...
-                  </div>
-                ) : sandboxProjects.length === 0 ? (
-                  <div className="border border-dashed border-border-color p-sp-5 text-center font-mono text-xs text-text-secondary uppercase rounded-[6px]">
-                    NO SCHEMATICS FOUND. CONFIGURE A NEW DATA DECK ABOVE.
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-sp-3">
-                    {sandboxProjects.map((project) => (
-                      <div 
-                        key={project.id} 
-                        className="border border-border-color p-sp-3 bg-dark-bg flex flex-col justify-between space-y-sp-3 hover:shadow-[0_0_0_2px_#9146FF] hover:border-transparent rounded-[6px] transition-all duration-100"
-                      >
-                        <div>
-                          <h4 className="font-headline text-xs font-bold uppercase tracking-wide truncate">
-                            {project.title}
-                          </h4>
-                          <p className="font-mono text-[8px] text-text-secondary uppercase mt-1">
-                            LAST COMPILED: {new Date(project.updatedAt).toLocaleString()}
-                          </p>
-                        </div>
-
-                        <div className="flex space-x-sp-2">
-                          <button
-                            onClick={() => {
-                              if (onSelectProject) {
-                                onSelectProject(project.id, project.title, project.config);
-                              } else {
-                                navigate(`/workspace/${project.id}`, {
-                                  state: {
-                                    projectId: project.id,
-                                    projectTitle: project.title,
-                                    initialConfigJson: project.config
-                                  }
-                                });
-                              }
-                            }}
-                            className="w-2/3 bg-primary text-white font-headline text-[9px] uppercase py-1.5 rounded-[4px] hover:bg-primary-hover transition-colors font-bold"
-                          >
-                            LAUNCH CANVAS
-                          </button>
-                          <button
-                            onClick={() => handleDeleteProject(project.id)}
-                            className="w-1/3 bg-dark-surface border border-error text-error font-headline text-[9px] uppercase py-1.5 rounded-[4px] hover:bg-error hover:text-white transition-colors font-bold"
-                          >
-                            DELETE
-                          </button>
-                        </div>
-                      </div>
-                    ))}
                   </div>
                 )}
               </div>
+
+              {/* Daily Bonus Progress Card matching reference */}
+              <div className={`p-4 border rounded-xl relative transition-all mt-4 ${
+                isDark ? 'bg-gradient-to-r from-yellow-500/5 to-primary/5 border-yellow-500/25 shadow-inner' : 'bg-yellow-500/5 border-yellow-500/40 shadow-sm'
+              }`}>
+                <div className="flex justify-between items-start">
+                  <div className="flex items-start gap-2.5">
+                    <span className="text-lg">🎁</span>
+                    <div>
+                      <h5 className="font-headline text-[9.5px] font-black uppercase text-yellow-500">DAILY BONUS</h5>
+                      <p className="font-mono text-[7px] text-text-secondary uppercase mt-0.5">Complete all missions to earn</p>
+                    </div>
+                  </div>
+                  <div className="font-mono text-[8px] font-black text-yellow-500 bg-yellow-500/10 border border-yellow-500/25 px-1.5 py-0.5 rounded shrink-0">
+                    +100 XP
+                  </div>
+                </div>
+
+                {/* Progress bar */}
+                <div className="mt-3">
+                  <div className="flex justify-between items-center font-mono text-[7.5px] text-text-secondary mb-1">
+                    <span>BONUS PROGRESS</span>
+                    <span>1/3 Completed</span>
+                  </div>
+                  <div className="w-full bg-black/30 border border-white/5 h-2 overflow-hidden relative rounded-full p-0.5">
+                    <div className="bg-gradient-to-r from-yellow-500 to-amber-500 h-full rounded-full w-1/3 shadow-[0_0_8px_rgba(245,158,11,0.5)]"></div>
+                  </div>
+                </div>
+              </div>
             </div>
-          )}
-
-        </section>
-
+          </section>
+        )}
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-border-color py-sp-2 text-center bg-dark-surface text-text-secondary font-mono text-[9px] relative z-10 uppercase tracking-widest">
+      <footer className={`border-t py-2 text-center font-mono text-[9px] relative z-10 uppercase tracking-widest transition-colors ${isDark ? 'border-border-color bg-[#080B15] text-[#9CA3AF]' : 'border-slate-200 bg-slate-50 text-gray-500'}`}>
         STREAM COMPILER channels online • system security active
       </footer>
     </div>

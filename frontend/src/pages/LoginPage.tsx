@@ -205,7 +205,7 @@ export default function LoginPage({ onNavigate, onLoginSuccess, isDark = true, o
       <main className="flex-grow flex items-center justify-center p-sp-4 bg-dark-bg relative z-10">
         <div className="border border-border-color p-sp-5 w-full max-w-md bg-dark-surface relative rounded-[6px] shadow-2xl">
           <div className="absolute -top-3 left-6 border border-border-color bg-primary px-2 py-0.5 font-mono text-[8px] text-white uppercase font-bold rounded-[2px] tracking-wider">
-            {isGuest ? 'SIMULATOR_SANDBOX_GUEST_MODE' : 'CLERK_AUTHENTICATION_SYSTEM'}
+            {isGuest ? 'SIMULATOR_SANDBOX_GUEST_MODE' : 'AUTHENTICATION_SYSTEM'}
           </div>
 
           <h2 className="text-2xl font-headline uppercase font-bold tracking-tight text-text-primary mb-sp-4">
