@@ -431,22 +431,16 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
             ? 'bg-[#0b101c]/75 border-white/5 shadow-[0_16px_45px_0_rgba(0,0,0,0.4)]' 
             : 'bg-white/70 border-[#e2e8f0] shadow-2xl rounded-3xl'
         } backdrop-blur-2xl`}>
-          <div className="absolute -top-3 left-6 px-3 py-1 font-mono text-[8px] uppercase font-black rounded-full border tracking-widest bg-gradient-to-r from-primary to-cyber-cyan text-white border-transparent shadow-[0_0_10px_rgba(99,102,241,0.5)] z-10 animate-pulse">
-            COMPILER_ONLINE
-          </div>
 
           {/* Access Credentials Card */}
           <div className={`p-3 rounded-2xl border transition-all mt-1 flex items-center justify-between ${
             isDark ? 'bg-black/50 border-white/5 shadow-inner' : 'bg-slate-100/60 border-slate-200'
           }`}>
-            <div className="flex-grow min-w-0 pr-2">
-              <span className={`block font-mono text-[8px] uppercase tracking-widest ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>// PILOT IDENTITY</span>
-              <div className={`font-headline text-base font-black uppercase truncate mt-0.5 ${isDark ? 'text-white' : 'text-black'}`}>
+            <div className="flex-grow min-w-0">
+              <span className={`block font-mono text-[8px] uppercase tracking-widest ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>// PLAYER IDENTITY</span>
+              <div className={`font-headline text-base font-black uppercase mt-0.5 ${isDark ? 'text-white' : 'text-black'}`}>
                 {isGuest ? user?.username : user?.emailAddresses[0]?.emailAddress.split('@')[0]}
               </div>
-            </div>
-            <div className="inline-flex items-center gap-1 bg-primary/20 text-primary dark:text-cyber-cyan text-[8.5px] font-black uppercase px-2 py-1.5 rounded-lg border border-primary/30 shrink-0">
-              ⚡ {profile.role}
             </div>
           </div>
 
@@ -454,10 +448,7 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
           <div className={`p-3.5 flex flex-col items-center justify-center relative rounded-2xl border transition-all ${
             isDark ? 'bg-black/30 border-white/5' : 'bg-slate-100/35 border-slate-150 shadow-inner'
           }`}>
-            <div className="absolute top-2 right-2 flex items-center gap-1 px-1.5 py-0.5 bg-success/20 border border-success/35 text-success font-mono text-[6.5px] uppercase rounded-full font-black shadow-[0_0_8px_rgba(16,185,129,0.3)]">
-              <span className="w-1.5 h-1.5 rounded-full bg-success animate-ping"></span>
-              ONLINE
-            </div>
+            
             
             <div className="relative group p-1">
               {/* Radial glow background */}
@@ -483,7 +474,7 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
             isDark ? 'bg-black/35 border-white/5 text-[#adadb8]' : 'bg-slate-100/40 border-slate-200 text-slate-600'
           }`}>
             <span className="absolute -top-2 left-4 px-1.5 bg-primary text-white text-[7px] font-bold rounded">HUD_MESSAGE</span>
-            "WELCOME BACK, PILOT. THE STREAM CORE CHANNELS ARE SYNCED."
+            "WELCOME BACK, PLAYER. THE STREAM CORE CHANNELS ARE SYNCED."
           </div>
 
           {/* Level & XP Progression HUD */}
@@ -516,15 +507,15 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
               <div className={`p-2.5 border rounded-xl text-center flex flex-col items-center justify-center relative overflow-hidden transition-all hover:scale-105 ${
                 isDark ? 'bg-black/40 border-white/5 text-white' : 'bg-[#e0e7ff]/30 border-indigo-100 text-black shadow-sm'
               }`}>
-                <span className="text-lg animate-bounce">🔥</span>
-                <span className="text-base font-black mt-0.5">7</span>
+                <img src="/2dassets/icon-campfire.png" alt="campfire" className="w-8.5 h-8.5 object-contain animate-pulse" />
+                <span className="text-base font-black mt-1.5">7</span>
                 <span className="text-[7px] font-mono uppercase tracking-widest text-text-secondary">DAY STREAK</span>
               </div>
               <div className={`p-2.5 border rounded-xl text-center flex flex-col items-center justify-center relative overflow-hidden transition-all hover:scale-105 ${
                 isDark ? 'bg-black/40 border-white/5 text-white' : 'bg-[#e0e7ff]/30 border-indigo-100 text-black shadow-sm'
               }`}>
-                <span className="text-lg">🛡️</span>
-                <span className="text-base font-black mt-0.5">12</span>
+                <img src="/2dassets/icon-journal.png" alt="journal" className="w-8.5 h-8.5 object-contain" />
+                <span className="text-base font-black mt-1.5">12</span>
                 <span className="text-[7px] font-mono uppercase tracking-widest text-text-secondary">BADGES</span>
               </div>
             </div>
