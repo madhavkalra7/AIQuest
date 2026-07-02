@@ -5,7 +5,6 @@ import { quests } from '../data/curriculum';
 import { synthAudio } from '../utils/synthAudio';
 import { motion } from 'framer-motion';
 import RobotCompanion from '../components/RobotCompanion';
-import { BookOpen, Bot, ClipboardList } from 'lucide-react';
 
 interface DashboardPageProps {
   onSelectProject?: (projectId: string, title: string, configJson: string, questId?: string) => void;
@@ -748,12 +747,9 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
             isDark 
               ? 'bg-[#0b101c]/75 border-white/5 shadow-[0_16px_45px_0_rgba(0,0,0,0.4)]' 
               : 'bg-white/70 border-[#e2e8f0] shadow-2xl rounded-3xl'
-          } backdrop-blur-2xl`}>
-            <div className="absolute -top-3 left-6 px-3 py-1 font-mono text-[8px] uppercase font-black rounded-full border tracking-widest bg-gradient-to-r from-primary to-cyber-cyan text-white border-transparent shadow-[0_0_10px_rgba(99,102,241,0.5)] z-10">
-              MISSIONS_WORKSPACE
-            </div>
+          } backdrop-blur-2xl overflow-hidden`}>
 
-            <div className="space-y-4 flex-grow flex flex-col justify-between">
+            <div className="space-y-4 flex-grow flex flex-col justify-between min-h-0 overflow-hidden">
               {/* Missions List Header */}
               <div className="pt-2 flex justify-between items-center">
                 <h4 className={`font-headline text-xs font-black uppercase ${isDark ? 'text-white' : 'text-black'}`}>
@@ -789,9 +785,9 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
                         <div className={`shrink-0 flex items-center justify-center w-16 h-16 rounded-2xl border transition-all ${
                           isDark ? 'bg-black/40 border-white/10 shadow-inner' : 'bg-indigo-50/55 border-indigo-100 shadow-sm'
                         }`}>
-                          {quest.id === 'w1-m1' && <BookOpen className="text-primary dark:text-[#a5b4fc]" size={32} />}
-                          {quest.id === 'w1-m2' && <Bot className="text-secondary dark:text-cyber-cyan" size={32} />}
-                          {quest.id === 'w1-m3' && <ClipboardList className="text-[#0891b2] dark:text-[#67e8f9]" size={32} />}
+                          {quest.id === 'w1-m1' && <img src="/2dassets/icon-spellbook.png" alt="spellbook" className="w-11 h-11 object-contain" />}
+                          {quest.id === 'w1-m2' && <img src="/2dassets/icon-robot.png" alt="robot" className="w-11 h-11 object-contain" />}
+                          {quest.id === 'w1-m3' && <img src="/2dassets/icon-spellbook.png" alt="spellbook" className="w-11 h-11 object-contain" />}
                         </div>
 
                         {/* Right: Info & Actions */}
