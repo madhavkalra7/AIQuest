@@ -38,10 +38,10 @@ export default function App() {
     setIsGlitching(true);
     setTimeout(() => {
       setIsDark(prev => !prev);
-    }, 1000);
+    }, 750);
     setTimeout(() => {
       setIsGlitching(false);
-    }, 2000);
+    }, 1500);
   };
 
   if (!isLoaded) {
