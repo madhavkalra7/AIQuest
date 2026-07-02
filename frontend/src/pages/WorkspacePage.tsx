@@ -10,6 +10,7 @@ import {
   addEdge,
   Handle,
   Position,
+  BackgroundVariant,
 } from '@xyflow/react';
 import type { Connection, Edge, Node } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
@@ -740,7 +741,7 @@ export default function WorkspacePage({
       <main className="flex-grow flex relative z-10 h-[calc(100vh-140px)] overflow-hidden">
         
         {/* React Flow Visual Canvas */}
-        <section className={`flex-grow relative h-full min-h-[400px] transition-colors ${isDark ? 'bg-dark-bg' : 'bg-white'}`}>
+        <section className={`flex-grow relative h-full min-h-[400px] transition-colors ${isDark ? 'bg-[#1e222b]' : 'bg-white'}`}>
           <div className="w-full h-full min-h-[400px] relative">
             {/* Floating button when sidebar panel is hidden */}
             {!sidebarOpen && (
@@ -775,7 +776,12 @@ export default function WorkspacePage({
                 maskColor="rgba(0,0,0,0.5)"
                 bgColor={isDark ? "#18181B" : "#ffffff"}
               />
-              <Background color={isDark ? "#2F2F35" : "#cbd5e1"} gap={16} />
+              <Background 
+                color={isDark ? "rgba(255, 255, 255, 0.22)" : "#cbd5e1"} 
+                gap={20} 
+                size={1.5} 
+                variant={BackgroundVariant.Dots}
+              />
             </ReactFlow>
           </div>
         </section>

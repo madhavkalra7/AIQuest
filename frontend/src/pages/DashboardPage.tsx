@@ -84,7 +84,7 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
   // Quest execution handler
   const handleStartQuest = async (quest: any) => {
     synthAudio.playClick();
-    const initialConfig = JSON.stringify(quest.initialConfig);
+    const initialConfig = JSON.stringify(quest.starterGraph || { nodes: [], edges: [] });
     const projectTitle = `MISSION: ${quest.title}`;
 
     if (isGuest) {
@@ -163,14 +163,15 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
 
       if (response.ok) {
         const created = await response.json();
+        const projectData = created.project || created;
         if (onSelectProject) {
-          onSelectProject(created.id, created.title, created.config, quest.id);
+          onSelectProject(projectData.id, projectData.title, projectData.config, quest.id);
         } else {
-          navigate(`/workspace/${created.id}`, {
+          navigate(`/workspace/${projectData.id}`, {
             state: {
-              projectId: created.id,
-              projectTitle: created.title,
-              initialConfigJson: created.config,
+              projectId: projectData.id,
+              projectTitle: projectData.title,
+              initialConfigJson: projectData.config,
               questId: quest.id
             }
           });
