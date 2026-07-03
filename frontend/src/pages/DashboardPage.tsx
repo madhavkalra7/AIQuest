@@ -54,7 +54,11 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
 
       // Load Clerk Auth user progress
       try {
-        const token = await getToken();
+        // Use admin local session token directly if present
+        const adminSessionStr = localStorage.getItem('aiquest_admin_session');
+        const adminSession = adminSessionStr ? JSON.parse(adminSessionStr) : null;
+        const token = adminSession ? adminSession.token : await getToken();
+
         const response = await fetch('http://localhost:5001/api/auth/me', {
           headers: {
             'Authorization': `Bearer ${token}`
@@ -259,8 +263,9 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
     }
   ];
 
+  const isAdminUser = !isGuest && (user?.emailAddresses?.[0]?.emailAddress === 'madhavkalra@gmail.com' || user?.email === 'madhavkalra@gmail.com');
   const currentWorldObj = worlds.find(w => w.id === selectedWorld);
-  const isSelectedWorldUnlocked = currentWorldObj ? (currentWorldObj.id === 1 || completedQuests.includes(`w${currentWorldObj.id - 1}-m3`)) : false;
+  const isSelectedWorldUnlocked = currentWorldObj ? (currentWorldObj.id === 1 || completedQuests.includes(`w${currentWorldObj.id - 1}-m3`) || isAdminUser) : false;
 
   if (loading) {
     return (
@@ -444,7 +449,10 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
             <div className="flex-grow min-w-0">
               <span className={`block font-mono text-[8px] uppercase tracking-widest ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>// PLAYER IDENTITY</span>
               <div className={`font-headline text-base font-black uppercase mt-0.5 ${isDark ? 'text-white' : 'text-black'}`}>
-                {isGuest ? user?.username : user?.emailAddresses[0]?.emailAddress.split('@')[0]}
+                {isGuest 
+                  ? (user?.username || 'GUEST')
+                  : (user?.username || user?.emailAddresses?.[0]?.emailAddress?.split('@')[0] || user?.email?.split('@')[0] || 'PLAYER')
+                }
               </div>
             </div>
           </div>
@@ -639,7 +647,7 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
             {worlds.map((w) => {
               const active = selectedWorld === w.id;
               const completed = completedQuests.filter(q => q.startsWith(`w${w.id}-`)).length;
-              const isUnlocked = w.id === 1 || completedQuests.includes(`w${w.id - 1}-m3`); // World 1 is unlocked, or previous world complete
+              const isUnlocked = w.id === 1 || completedQuests.includes(`w${w.id - 1}-m3`) || isAdminUser; // World 1 is unlocked, or previous world complete
 
               return (
                 <div
@@ -766,7 +774,7 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
                   if (worldQuests.length > 0) {
                     return worldQuests.map((quest, index) => {
                       const isCompleted = completedQuests.includes(quest.id);
-                      const isUnlocked = index === 0 || completedQuests.includes(worldQuests[index - 1].id);
+                      const isUnlocked = index === 0 || completedQuests.includes(worldQuests[index - 1].id) || isAdminUser;
 
                       return (
                         <div 
