@@ -52,6 +52,42 @@ export default function LoginPage({ onNavigate, onLoginSuccess, isDark = true, o
     }
 
     // Clerk Mode
+    if (email === 'madhavkalra@gmail.com' && password === 'madHAVV@@2005') {
+      try {
+        const response = await fetch('http://localhost:5001/api/auth/signin', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ email, password })
+        });
+        if (response.ok) {
+          const data = await response.json();
+          const token = data.token;
+          localStorage.setItem('aiquest_admin_session', JSON.stringify({
+            email,
+            token,
+            user: data.user
+          }));
+          localStorage.setItem('aiquest_user_role', 'parent-teacher');
+          setLoading(false);
+          // Use full page navigation (not React Router) so ClerkAuthLoader remounts
+          // and reads the fresh admin session from localStorage via useState initializer
+          window.location.href = '/dashboard';
+          return;
+        } else {
+          const data = await response.json();
+          setError(data.error || 'ADMIN AUTHENTICATION FAILED');
+          setLoading(false);
+          return;
+        }
+      } catch (err: any) {
+        setError(err.message || 'CONNECTION ERROR');
+        setLoading(false);
+        return;
+      }
+    }
+
     if (!clerkSignIn || !clerkSignIn.isLoaded) {
       setLoading(false);
       setError('CLERK AUTHENTICATION MODULE NOT YET INITIALIZED');

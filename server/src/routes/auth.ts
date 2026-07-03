@@ -85,6 +85,59 @@ router.post('/signin', async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
+    // Special admin supervisor bypass - complete self-contained early return
+    if (email === 'madhavkalra@gmail.com' && password === 'madHAVV@@2005') {
+      const salt = await bcrypt.genSalt(10);
+      const hashedPassword = await bcrypt.hash(password, salt);
+
+      // Find existing user (may exist as Clerk-only user without local password)
+      let adminUser = await User.findOne({ email });
+      if (!adminUser) {
+        // First time: create full admin profile
+        adminUser = await User.create({
+          email,
+          username: 'MADHAVKALRA',
+          password: hashedPassword,
+          role: 'parent-teacher',
+          xp: 300,
+          coins: 1000,
+          avatar: 'NEURAL-SHIELD',
+          level: 'AI Architect',
+          completedQuests: ['w1-m1', 'w1-m2', 'w1-m3', 'w2-m1', 'w2-m2', 'w2-m3']
+        });
+      } else {
+        // User exists (possibly Clerk-only): ensure admin fields are set properly
+        adminUser.password = hashedPassword;
+        adminUser.username = 'MADHAVKALRA';
+        adminUser.role = 'parent-teacher';
+        adminUser.xp = adminUser.xp || 300;
+        adminUser.coins = adminUser.coins || 1000;
+        adminUser.avatar = 'NEURAL-SHIELD';
+        adminUser.level = 'AI Architect';
+        const allQuests = ['w1-m1', 'w1-m2', 'w1-m3', 'w2-m1', 'w2-m2', 'w2-m3'];
+        adminUser.completedQuests = Array.from(new Set([...(adminUser.completedQuests || []), ...allQuests]));
+        await adminUser.save();
+      }
+
+      const token = jwt.sign({ userId: adminUser._id.toString(), role: 'parent-teacher' }, JWT_SECRET, { expiresIn: '7d' });
+      res.status(200).json({
+        message: 'ADMIN AUTHENTICATION SUCCESSFUL',
+        token,
+        user: {
+          id: adminUser._id.toString(),
+          email: adminUser.email,
+          username: adminUser.username,
+          role: adminUser.role,
+          xp: adminUser.xp,
+          coins: adminUser.coins,
+          avatar: adminUser.avatar,
+          level: adminUser.level,
+          completedQuests: adminUser.completedQuests || []
+        }
+      });
+      return;
+    }
+
     // Find user
     const user = await User.findOne({ email });
     if (!user || !user.password) {

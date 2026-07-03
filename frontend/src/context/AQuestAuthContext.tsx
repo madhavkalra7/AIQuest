@@ -23,10 +23,17 @@ export const useAQuestAuth = () => {
 
 // 1. Clerk Authenticator Loader (Activated when keys exist)
 const ClerkAuthLoader = ({ children }: { children: React.ReactNode }) => {
+  // IMPORTANT: All hooks must be called unconditionally at the top
   const { isLoaded: isAuthLoaded, isSignedIn, getToken, signOut } = useAuth();
   const { isLoaded: isUserLoaded, user } = useUser();
   const [timeoutActive, setTimeoutActive] = useState(false);
   const [dbSynced, setDbSynced] = useState(false);
+  const [adminSession, setAdminSession] = useState<any>(() => {
+    try {
+      const str = localStorage.getItem('aiquest_admin_session');
+      return str ? JSON.parse(str) : null;
+    } catch { return null; }
+  });
 
   // If Clerk takes too long (e.g. offline, blocked, or invalid keys), trigger fallback
   useEffect(() => {
@@ -35,10 +42,26 @@ const ClerkAuthLoader = ({ children }: { children: React.ReactNode }) => {
         console.warn('Clerk auth timeout. Falling back to Guest Mode.');
         setTimeoutActive(true);
       }
-    }, 2000); // 2 seconds timeout
-
+    }, 2000);
     return () => clearTimeout(timer);
   }, [isAuthLoaded, isUserLoaded]);
+
+  // If a real Clerk user is signed in, clear stale admin session from another account
+  useEffect(() => {
+    if (isAuthLoaded && isUserLoaded && isSignedIn && user) {
+      const adminStr = localStorage.getItem('aiquest_admin_session');
+      if (adminStr) {
+        try {
+          const stored = JSON.parse(adminStr);
+          const clerkEmail = user.emailAddresses?.[0]?.emailAddress;
+          if (stored.email !== clerkEmail) {
+            localStorage.removeItem('aiquest_admin_session');
+            setAdminSession(null);
+          }
+        } catch { localStorage.removeItem('aiquest_admin_session'); }
+      }
+    }
+  }, [isAuthLoaded, isUserLoaded, isSignedIn, user]);
 
   // Set synced true if fully loaded and not signed in
   useEffect(() => {
@@ -76,12 +99,10 @@ const ClerkAuthLoader = ({ children }: { children: React.ReactNode }) => {
             setDbSynced(true);
           } else {
             console.error('Clerk profile auto-sync returned non-OK response');
-            // Graceful fallback to prevent screen freeze
             setDbSynced(true);
           }
         } catch (err) {
           console.error('Failed to auto-sync Clerk profile with MongoDB:', err);
-          // Graceful fallback to prevent screen freeze
           setDbSynced(true);
         }
       };
@@ -92,6 +113,31 @@ const ClerkAuthLoader = ({ children }: { children: React.ReactNode }) => {
   // Fallback to mock guest profile on timeout
   if (timeoutActive) {
     return <MockAuthLoader>{children}</MockAuthLoader>;
+  }
+
+  // Admin session: Only activate when NO real Clerk user is signed in
+  // This prevents the admin session from polluting madhavkalra2005@gmail.com's dashboard
+  if (adminSession && isAuthLoaded && isUserLoaded && !isSignedIn) {
+    const contextValue: AuthContextType = {
+      isLoaded: true,
+      isSignedIn: true,
+      user: {
+        id: 'admin_123',
+        emailAddresses: [{ emailAddress: adminSession.email }],
+        username: 'MADHAVKALRA',
+        email: adminSession.email,
+        role: 'parent-teacher'
+      },
+      getToken: async () => adminSession.token,
+      signOut: async () => {
+        localStorage.removeItem('aiquest_admin_session');
+        setAdminSession(null);
+        window.location.href = '/';
+      },
+      isGuest: false,
+      loginGuest: () => {}
+    };
+    return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;
   }
 
   const contextValue: AuthContextType = {
