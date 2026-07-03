@@ -763,9 +763,38 @@ export default function WorkspacePage({
             }
           }
         } else {
-          if (mascotMood !== 'celebrating') {
-            setMascotMood('happy');
-          }
+          // Logged-in user: Update progress in database!
+          const syncProgress = async () => {
+            try {
+              const token = await getToken();
+              const response = await fetch('http://localhost:5001/api/auth/progress', {
+                method: 'PUT',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                  xpToAdd: questId ? 50 : 10,
+                  coinsToAdd: questId ? 20 : 5,
+                  questId: questId || undefined
+                })
+              });
+              if (response.ok) {
+                if (questId) {
+                  synthAudio.playFanfare();
+                  setQuestCompleteModal(true);
+                  setMascotMood('celebrating');
+                } else {
+                  if (mascotMood !== 'celebrating') {
+                    setMascotMood('happy');
+                  }
+                }
+              }
+            } catch (err) {
+              console.error('Failed to sync progress to database:', err);
+            }
+          };
+          syncProgress();
         }
         ws.close();
       } else if (data.type === 'error') {

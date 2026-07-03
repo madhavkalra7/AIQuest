@@ -62,13 +62,14 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
         });
         if (response.ok) {
           const data = await response.json();
-          setCompletedQuests(data.completedQuests || []);
+          const userData = data.user || data;
+          setCompletedQuests(userData.completedQuests || []);
           setProfile({
-            xp: data.xp || 35,
-            coins: data.coins || 120,
-            level: data.level || 'AI Explorer',
-            role: data.role || 'Prompt Apprentice',
-            avatar: data.avatar || 'CORE-BOT'
+            xp: userData.xp || 35,
+            coins: userData.coins || 120,
+            level: userData.level || 'AI Explorer',
+            role: userData.role || 'Prompt Apprentice',
+            avatar: userData.avatar || 'CORE-BOT'
           });
         }
       } catch (err) {
