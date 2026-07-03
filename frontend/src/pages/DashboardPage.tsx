@@ -62,13 +62,14 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
         });
         if (response.ok) {
           const data = await response.json();
-          setCompletedQuests(data.completedQuests || []);
+          const userData = data.user || data;
+          setCompletedQuests(userData.completedQuests || []);
           setProfile({
-            xp: data.xp || 35,
-            coins: data.coins || 120,
-            level: data.level || 'AI Explorer',
-            role: data.role || 'Prompt Apprentice',
-            avatar: data.avatar || 'CORE-BOT'
+            xp: userData.xp || 35,
+            coins: userData.coins || 120,
+            level: userData.level || 'AI Explorer',
+            role: userData.role || 'Prompt Apprentice',
+            avatar: userData.avatar || 'CORE-BOT'
           });
         }
       } catch (err) {
@@ -257,6 +258,9 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
       label: 'WORLD 6'
     }
   ];
+
+  const currentWorldObj = worlds.find(w => w.id === selectedWorld);
+  const isSelectedWorldUnlocked = currentWorldObj ? (currentWorldObj.id === 1 || completedQuests.includes(`w${currentWorldObj.id - 1}-m3`)) : false;
 
   if (loading) {
     return (
@@ -635,7 +639,7 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
             {worlds.map((w) => {
               const active = selectedWorld === w.id;
               const completed = completedQuests.filter(q => q.startsWith(`w${w.id}-`)).length;
-              const isUnlocked = w.id === 1 || completedQuests.includes(`w${w.id - 1}-3`); // World 1 is unlocked, or previous world complete
+              const isUnlocked = w.id === 1 || completedQuests.includes(`w${w.id - 1}-m3`); // World 1 is unlocked, or previous world complete
 
               return (
                 <div
@@ -667,7 +671,7 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
                     whileTap={{ scale: 0.95 }}
                   >
                     {/* Ring glow outline for current world (Prompt Village) or active selection */}
-                    {(active || (w.id === 1 && !completedQuests.includes('w1-3'))) && (
+                    {(active || (w.id === 1 && !completedQuests.includes('w1-m3'))) && (
                       <div className="absolute -inset-3 bg-gradient-to-tr from-primary via-indigo-400 to-cyber-cyan rounded-full blur-[14px] opacity-40 z-0 animate-pulse" />
                     )}
                     {active && (
@@ -757,78 +761,92 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
 
               {/* List entries container */}
               <div className="space-y-4 flex-grow overflow-y-auto min-h-0 pr-1 mt-2">
-                {selectedWorld === 1 ? (
-                  quests.map((quest, index) => {
-                    const isCompleted = completedQuests.includes(quest.id);
-                    const isUnlocked = index === 0 || completedQuests.includes(quests[index - 1].id);
+                {(() => {
+                  const worldQuests = quests.filter(q => q.id.startsWith(`w${selectedWorld}-`));
+                  if (worldQuests.length > 0) {
+                    return worldQuests.map((quest, index) => {
+                      const isCompleted = completedQuests.includes(quest.id);
+                      const isUnlocked = index === 0 || completedQuests.includes(worldQuests[index - 1].id);
 
-                    return (
-                      <div 
-                        key={quest.id} 
-                        className={`border p-4.5 flex gap-4 rounded-2xl transition-all duration-250 relative overflow-hidden shadow-sm ${
-                          isCompleted 
-                            ? 'border-success/35 bg-success/5 text-text-primary' 
-                            : isUnlocked 
-                              ? (isDark ? 'bg-dark-surface/80 border-white/5 hover:border-primary/45 hover:shadow-[0_0_15px_rgba(99,102,241,0.2)] text-text-primary' : 'bg-white border-[#e0e7ff] shadow hover:border-primary/45 hover:shadow-md')
-                              : 'opacity-40 bg-black/10 border-white/5 cursor-not-allowed' // ~40% opacity as requested
-                        }`}
-                      >
-                        {/* Left: Illustration icon container */}
-                        <div className={`shrink-0 flex items-center justify-center w-16 h-16 rounded-2xl border transition-all ${
-                          isDark ? 'bg-black/40 border-white/10 shadow-inner' : 'bg-indigo-50/55 border-indigo-100 shadow-sm'
-                        }`}>
-                          {quest.id === 'w1-m1' && <img src="/2dassets/icon-spellbook.png" alt="spellbook" className="w-11 h-11 object-contain" />}
-                          {quest.id === 'w1-m2' && <img src="/2dassets/icon-robot.png" alt="robot" className="w-11 h-11 object-contain" />}
-                          {quest.id === 'w1-m3' && <img src="/2dassets/icon-spellbook.png" alt="spellbook" className="w-11 h-11 object-contain" />}
-                        </div>
-
-                        {/* Right: Info & Actions */}
-                        <div className="flex-grow flex flex-col justify-between min-w-0">
-                          <div className="flex justify-between items-start">
-                            <h5 className={`font-headline text-[13px] md:text-sm font-black uppercase truncate pr-1 ${isCompleted ? 'text-success' : (isDark ? 'text-white' : 'text-black')}`}>
-                              {quest.title}
-                            </h5>
-                            <span className="font-mono text-[9px] md:text-[10px] font-black text-yellow-500 bg-yellow-500/10 border border-yellow-500/25 px-2 py-0.5 rounded shrink-0 shadow-sm">
-                              +{quest.rewardXp} XP
-                            </span>
+                      return (
+                        <div 
+                          key={quest.id} 
+                          className={`border p-4.5 flex gap-4 rounded-2xl transition-all duration-250 relative overflow-hidden shadow-sm ${
+                            isCompleted 
+                              ? 'border-success/35 bg-success/5 text-text-primary' 
+                              : isUnlocked 
+                                ? (isDark ? 'bg-dark-surface/80 border-white/5 hover:border-primary/45 hover:shadow-[0_0_15px_rgba(99,102,241,0.2)] text-text-primary' : 'bg-white border-[#e0e7ff] shadow hover:border-primary/45 hover:shadow-md')
+                                : 'opacity-40 bg-black/10 border-white/5 cursor-not-allowed' // ~40% opacity as requested
+                          }`}
+                        >
+                          {/* Left: Illustration icon container */}
+                          <div className={`shrink-0 flex items-center justify-center w-16 h-16 rounded-2xl border transition-all ${
+                            isDark ? 'bg-black/40 border-white/10 shadow-inner' : 'bg-indigo-50/55 border-indigo-100 shadow-sm'
+                          }`}>
+                            {quest.id.endsWith('m1') && <img src="/2dassets/icon-spellbook.png" alt="spellbook" className="w-11 h-11 object-contain" />}
+                            {quest.id.endsWith('m2') && <img src="/2dassets/icon-robot.png" alt="robot" className="w-11 h-11 object-contain" />}
+                            {quest.id.endsWith('m3') && <img src="/2dassets/icon-spellbook.png" alt="spellbook" className="w-11 h-11 object-contain" />}
                           </div>
-                          
-                          <p className={`font-body text-xs mt-1 leading-relaxed truncate ${isDark ? 'text-text-secondary' : 'text-slate-500'}`}>
-                            {quest.description}
-                          </p>
 
-                          <div className="mt-4.5 pt-2.5 border-t border-slate-100 dark:border-white/5 flex justify-between items-center">
-                            <span className={`font-mono text-[9px] md:text-[10px] font-black tracking-wider ${isCompleted ? 'text-success' : isUnlocked ? 'text-primary' : 'text-gray-500'}`}>
-                              {isCompleted ? '🔓 COMPLETED' : isUnlocked ? '🚀 READY' : '🔒 LOCKED'}
-                            </span>
-                            {isUnlocked ? (
-                              <motion.button
-                                whileHover={{ scale: 1.06 }}
-                                whileTap={{ scale: 0.94 }}
-                                onClick={() => handleStartQuest(quest)}
-                                className="game-btn-primary px-4 py-1.5 text-[9.5px] rounded-lg font-black"
-                              >
-                                {isCompleted ? 'REPLAY' : 'LAUNCH'}
-                              </motion.button>
-                            ) : (
-                              <div className="text-xs text-gray-500 pr-2">🔒</div>
-                            )}
+                          {/* Right: Info & Actions */}
+                          <div className="flex-grow flex flex-col justify-between min-w-0">
+                            <div className="flex justify-between items-start">
+                              <h5 className={`font-headline text-[13px] md:text-sm font-black uppercase truncate pr-1 ${isCompleted ? 'text-success' : (isDark ? 'text-white' : 'text-black')}`}>
+                                {quest.title}
+                              </h5>
+                              <span className="font-mono text-[9px] md:text-[10px] font-black text-yellow-500 bg-yellow-500/10 border border-yellow-500/25 px-2 py-0.5 rounded shrink-0 shadow-sm">
+                                +{quest.rewardXp} XP
+                              </span>
+                            </div>
+                            
+                            <p className={`font-body text-xs mt-1 leading-relaxed truncate ${isDark ? 'text-text-secondary' : 'text-slate-500'}`}>
+                              {quest.description}
+                            </p>
+
+                            <div className="mt-4.5 pt-2.5 border-t border-slate-100 dark:border-white/5 flex justify-between items-center">
+                              <span className={`font-mono text-[9px] md:text-[10px] font-black tracking-wider ${isCompleted ? 'text-success' : isUnlocked ? 'text-primary' : 'text-gray-500'}`}>
+                                {isCompleted ? '🔓 COMPLETED' : isUnlocked ? '🚀 READY' : '🔒 LOCKED'}
+                              </span>
+                              {isUnlocked ? (
+                                <motion.button
+                                  whileHover={{ scale: 1.06 }}
+                                  whileTap={{ scale: 0.94 }}
+                                  onClick={() => handleStartQuest(quest)}
+                                  className="game-btn-primary px-4 py-1.5 text-[9.5px] rounded-lg font-black"
+                                >
+                                  {isCompleted ? 'REPLAY' : 'LAUNCH'}
+                                </motion.button>
+                              ) : (
+                                <div className="text-xs text-gray-500 pr-2">🔒</div>
+                              )}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    );
-                  })
+                      );
+                    });
+                  }
+                  return isSelectedWorldUnlocked ? (
+                  <div className="flex flex-col items-center justify-center text-center h-full py-14">
+                    <div className="relative p-6 border-2 border-dashed border-[#00C853]/40 bg-[#00C853]/5 rounded-2xl max-w-sm">
+                      <span className="block text-3xl mb-3">🔓</span>
+                      <h4 className="font-headline text-xs font-black uppercase text-[#00C853] tracking-widest">[ SECTOR UNLOCKED ]</h4>
+                      <p className="font-mono text-[9.5px] text-text-secondary uppercase mt-2.5 leading-relaxed">
+                        Sector W{selectedWorld} ({currentWorldObj?.title}) is now fully unlocked! Prepare your nodes for the next coding campaigns.
+                      </p>
+                    </div>
+                  </div>
                 ) : (
                   <div className="flex flex-col items-center justify-center text-center h-full py-14">
                     <div className="relative p-6 border-2 border-dashed border-error/40 bg-error/5 rounded-2xl max-w-sm">
                       <span className="block text-3xl mb-3">🔒</span>
                       <h4 className="font-headline text-xs font-black uppercase text-error tracking-widest">[ RESTRICTED SECTOR ]</h4>
-                      <p className="font-mono text-[9px] text-text-secondary uppercase mt-2.5 leading-relaxed">
-                        Sector W{selectedWorld} is offline. Complete current quests in World 1 to unlock access.
+                      <p className="font-mono text-[9.5px] text-text-secondary uppercase mt-2.5 leading-relaxed">
+                        Sector W{selectedWorld} is offline. Complete current quests in World {selectedWorld ? selectedWorld - 1 : 1} to unlock access.
                       </p>
                     </div>
                   </div>
-                )}
+                );
+              })()}
               </div>
 
               {/* Daily Bonus Progress Card matching reference */}

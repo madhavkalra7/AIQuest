@@ -63,7 +63,7 @@ router.post('/', authenticateToken, async (req: AuthRequest, res: Response) => {
       const updated = await Project.findOneAndUpdate(
         { _id: id, ownerId: req.userId },
         { title, config },
-        { new: true }
+        { returnDocument: 'after' }
       );
       
       if (!updated) {

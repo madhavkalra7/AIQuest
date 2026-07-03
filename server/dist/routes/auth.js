@@ -197,6 +197,53 @@ router.post('/sync', async (req, res) => {
         res.status(500).json({ error: `SYNC ERROR: ${error.message}` });
     }
 });
+// Save user progress (xp, coins, level, completedQuests)
+router.put('/progress', auth_1.authenticateToken, async (req, res) => {
+    try {
+        const { xpToAdd, coinsToAdd, level, questId } = req.body;
+        const user = await User_1.default.findById(req.userId);
+        if (!user) {
+            res.status(404).json({ error: 'USER INSTANCE NOT FOUND IN DATABASE' });
+            return;
+        }
+        if (xpToAdd)
+            user.xp = (user.xp || 0) + Number(xpToAdd);
+        if (coinsToAdd)
+            user.coins = (user.coins || 0) + Number(coinsToAdd);
+        if (level)
+            user.level = level;
+        if (questId && !user.completedQuests.includes(questId)) {
+            user.completedQuests.push(questId);
+        }
+        // Auto calculate level bounds
+        let newLevel = user.level || 'AI Explorer';
+        if (user.xp >= 300)
+            newLevel = 'AI Architect';
+        else if (user.xp >= 150)
+            newLevel = 'Agent Builder';
+        else if (user.xp >= 50)
+            newLevel = 'Prompt Wizard';
+        user.level = newLevel;
+        await user.save();
+        res.json({
+            message: 'USER PROGRESS UPDATED SUCCESSFULLY',
+            user: {
+                id: user._id.toString(),
+                email: user.email,
+                username: user.username,
+                role: user.role,
+                xp: user.xp,
+                coins: user.coins,
+                avatar: user.avatar,
+                level: user.level,
+                completedQuests: user.completedQuests || []
+            }
+        });
+    }
+    catch (error) {
+        res.status(500).json({ error: `PROGRESS UPDATE ERROR: ${error.message}` });
+    }
+});
 // Get user profile details (uses both/either JWT auth or Clerk auth through middleware)
 router.get('/me', auth_1.authenticateToken, async (req, res) => {
     try {

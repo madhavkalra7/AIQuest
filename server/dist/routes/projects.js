@@ -59,7 +59,7 @@ router.post('/', auth_1.authenticateToken, async (req, res) => {
         }
         if (id) {
             // Update existing project
-            const updated = await Project_1.default.findOneAndUpdate({ _id: id, ownerId: req.userId }, { title, config }, { new: true });
+            const updated = await Project_1.default.findOneAndUpdate({ _id: id, ownerId: req.userId }, { title, config }, { returnDocument: 'after' });
             if (!updated) {
                 res.status(404).json({ error: 'PROJECT NOT FOUND OR ACCESS DENIED' });
                 return;

@@ -209,6 +209,52 @@ router.post('/sync', async (req: Request, res: Response) => {
   }
 });
 
+// Save user progress (xp, coins, level, completedQuests)
+router.put('/progress', authenticateToken, async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const { xpToAdd, coinsToAdd, level, questId } = req.body;
+    const user = await User.findById(req.userId);
+    if (!user) {
+      res.status(404).json({ error: 'USER INSTANCE NOT FOUND IN DATABASE' });
+      return;
+    }
+
+    if (xpToAdd) user.xp = (user.xp || 0) + Number(xpToAdd);
+    if (coinsToAdd) user.coins = (user.coins || 0) + Number(coinsToAdd);
+    if (level) user.level = level;
+    
+    if (questId && !user.completedQuests.includes(questId)) {
+      user.completedQuests.push(questId);
+    }
+
+    // Auto calculate level bounds
+    let newLevel = user.level || 'AI Explorer';
+    if (user.xp >= 300) newLevel = 'AI Architect';
+    else if (user.xp >= 150) newLevel = 'Agent Builder';
+    else if (user.xp >= 50) newLevel = 'Prompt Wizard';
+    user.level = newLevel;
+
+    await user.save();
+
+    res.json({
+      message: 'USER PROGRESS UPDATED SUCCESSFULLY',
+      user: {
+        id: user._id.toString(),
+        email: user.email,
+        username: user.username,
+        role: user.role,
+        xp: user.xp,
+        coins: user.coins,
+        avatar: user.avatar,
+        level: user.level,
+        completedQuests: user.completedQuests || []
+      }
+    });
+  } catch (error: any) {
+    res.status(500).json({ error: `PROGRESS UPDATE ERROR: ${error.message}` });
+  }
+});
+
 // Get user profile details (uses both/either JWT auth or Clerk auth through middleware)
 router.get('/me', authenticateToken, async (req: AuthRequest, res: Response): Promise<void> => {
   try {

@@ -7,6 +7,64 @@ exports.handleCompilerConnection = void 0;
 exports.validateQuestGraph = validateQuestGraph;
 const genai_1 = require("@google/genai");
 const User_1 = __importDefault(require("../models/User"));
+async function streamOpenAICompatible(url, apiKey, model, promptText, isOpenAI, onToken) {
+    const bodyPayload = {
+        model,
+        messages: [{ role: 'user', content: promptText }],
+        temperature: 0.7,
+        stream: true
+    };
+    if (isOpenAI) {
+        bodyPayload.max_completion_tokens = 1024;
+    }
+    else {
+        bodyPayload.max_tokens = 1024;
+    }
+    const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${apiKey}`
+        },
+        body: JSON.stringify(bodyPayload)
+    });
+    if (!response.ok) {
+        const errText = await response.text();
+        throw new Error(`API returned status ${response.status}: ${errText}`);
+    }
+    const reader = response.body?.getReader();
+    const decoder = new TextDecoder('utf-8');
+    let buffer = '';
+    if (reader) {
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done)
+                break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split('\n');
+            buffer = lines.pop() || '';
+            for (const line of lines) {
+                const cleaned = line.trim();
+                if (!cleaned)
+                    continue;
+                if (cleaned === 'data: [DONE]')
+                    continue;
+                if (cleaned.startsWith('data: ')) {
+                    try {
+                        const parsed = JSON.parse(cleaned.slice(6));
+                        const token = parsed.choices?.[0]?.delta?.content || '';
+                        if (token) {
+                            onToken(token);
+                        }
+                    }
+                    catch (e) {
+                        // Ignore parsing errors for incomplete lines
+                    }
+                }
+            }
+        }
+    }
+}
 function validateQuestGraph(questId, nodes, edges) {
     const inputNode = nodes.find(n => n.type === 'input');
     const promptNode = nodes.find(n => n.data?.label?.includes('PROMPT') || n.type === 'prompt');
@@ -125,10 +183,40 @@ const handleCompilerConnection = (socket) => {
             socket.send(JSON.stringify({ type: 'log', content: '> EXECUTING LLM COGNITIVE INFERENCE LAYER...' }));
             const startTime = Date.now();
             let streamOutput = '';
-            if (ai) {
-                // Run actual Google Gemini inference stream
-                try {
-                    const modelName = llmNode?.data?.label?.includes('Flash') ? 'gemini-1.5-flash' : 'gemini-1.5-flash';
+            let tokensCount = 0;
+            const provider = llmNode?.data?.provider || 'openai'; // default to openai
+            try {
+                if (provider === 'openai') {
+                    const openaiApiKey = process.env.OPENAI_API_KEY;
+                    if (!openaiApiKey) {
+                        throw new Error('OPENAI_API_KEY is not defined in server environment.');
+                    }
+                    socket.send(JSON.stringify({ type: 'log', content: '> CALLING OPENAI COMPILER INFRASTRUCTURE (gpt-5.4-mini)...' }));
+                    await streamOpenAICompatible('https://api.openai.com/v1/chat/completions', openaiApiKey, 'gpt-5.4-mini-2026-03-17', promptText, true, (token) => {
+                        tokensCount += token.split(/\s+/).length;
+                        streamOutput += token;
+                        socket.send(JSON.stringify({ type: 'token', content: token }));
+                    });
+                }
+                else if (provider === 'groq') {
+                    const groqApiKey = process.env.GROQ_API_KEY;
+                    if (!groqApiKey) {
+                        throw new Error('GROQ_API_KEY is not defined in server environment.');
+                    }
+                    socket.send(JSON.stringify({ type: 'log', content: '> CALLING GROQ CHIP DECK CORE (llama-3.3-70b)...' }));
+                    await streamOpenAICompatible('https://api.groq.com/openai/v1/chat/completions', groqApiKey, 'llama-3.3-70b-versatile', promptText, false, (token) => {
+                        tokensCount += token.split(/\s+/).length;
+                        streamOutput += token;
+                        socket.send(JSON.stringify({ type: 'token', content: token }));
+                    });
+                }
+                else {
+                    // gemini
+                    if (!ai) {
+                        throw new Error('GEMINI_API_KEY is not defined in server environment.');
+                    }
+                    socket.send(JSON.stringify({ type: 'log', content: '> CALLING GEMINI COGNITIVE INTERFACE (gemini-2.5-flash)...' }));
+                    const modelName = 'gemini-2.5-flash';
                     const responseStream = await ai.models.generateContentStream({
                         model: modelName,
                         contents: [promptText],
@@ -136,7 +224,6 @@ const handleCompilerConnection = (socket) => {
                             temperature: 0.7,
                         }
                     });
-                    let tokensCount = 0;
                     for await (const chunk of responseStream) {
                         const text = chunk.text;
                         if (text) {
@@ -145,26 +232,21 @@ const handleCompilerConnection = (socket) => {
                             socket.send(JSON.stringify({ type: 'token', content: text }));
                         }
                     }
-                    const latency = Date.now() - startTime;
-                    // Write metrics & success back to the user
-                    socket.send(JSON.stringify({
-                        type: 'xray',
-                        stats: {
-                            latency: `${latency}ms`,
-                            tokens: `${tokensCount} out`,
-                            status: 'SUCCESS'
-                        }
-                    }));
                 }
-                catch (apiError) {
-                    socket.send(JSON.stringify({ type: 'error', content: `API INFERENCE ERROR: ${apiError.message}` }));
-                    // Fall back to simulation if API call fails
-                    streamOutput = await runSimulation(socket, startTime);
-                }
+                const latency = Date.now() - startTime;
+                // Write metrics & success back to the user
+                socket.send(JSON.stringify({
+                    type: 'xray',
+                    stats: {
+                        latency: `${latency}ms`,
+                        tokens: `${tokensCount} out`,
+                        status: 'SUCCESS'
+                    }
+                }));
             }
-            else {
-                // Fallback simulation mode if GEMINI_API_KEY is not defined
-                socket.send(JSON.stringify({ type: 'log', content: '> SIMULATION MODE ACTIVE (GEMINI_API_KEY MISSING)' }));
+            catch (apiError) {
+                socket.send(JSON.stringify({ type: 'error', content: `API INFERENCE ERROR: ${apiError.message}` }));
+                // Fall back to simulation if API call fails
                 streamOutput = await runSimulation(socket, startTime);
             }
             // Final output validator
@@ -184,7 +266,7 @@ const handleCompilerConnection = (socket) => {
                     if (isQuest) {
                         updateObj.$addToSet = { completedQuests: questId };
                     }
-                    const updatedUser = await User_1.default.findOneAndUpdate({ clerkId }, updateObj, { new: true });
+                    const updatedUser = await User_1.default.findOneAndUpdate({ clerkId }, updateObj, { returnDocument: 'after' });
                     if (updatedUser) {
                         // Check if level milestones are unlocked
                         let newLevel = updatedUser.level;

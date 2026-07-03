@@ -268,5 +268,191 @@ export const quests: Quest[] = [
         mood: 'happy'
       }
     ]
+  },
+  {
+    id: 'w2-m1',
+    title: 'Mood Tracker',
+    description: 'Teach your AI to analyze input text mood and label it as happy, sad, or angry.',
+    rewardXp: 50,
+    rewardCoins: 20,
+    concepts: ['prompts', 'instructions', 'variables'],
+    starterGraph: {
+      nodes: [
+        {
+          id: '1',
+          type: 'input',
+          position: { x: 100, y: 150 },
+          data: { label: 'I had an absolutely wonderful day today!' },
+          style: { border: '3px solid #00f0ff', background: '#000000', color: '#00f0ff', fontFamily: 'Space Mono, monospace', fontSize: '12px', borderRadius: '0px', padding: '8px', width: 170 }
+        },
+        {
+          id: '2',
+          type: 'prompt',
+          position: { x: 350, y: 150 },
+          data: { label: 'PROMPT: Analyze the mood of the message.' },
+          style: { border: '3px solid #9d4edd', background: '#000000', color: '#9d4edd', fontFamily: 'Space Mono, monospace', fontSize: '12px', borderRadius: '0px', padding: '8px', width: 220 }
+        },
+        {
+          id: '3',
+          type: 'llm',
+          position: { x: 630, y: 150 },
+          data: { label: 'LLM: OpenAI (gpt-5.4-mini)', provider: 'openai' },
+          style: { border: '3px solid #39ff14', background: '#000000', color: '#39ff14', fontFamily: 'Space Mono, monospace', fontSize: '12px', borderRadius: '0px', padding: '8px', width: 170 }
+        }
+      ],
+      edges: [
+        { id: 'e1-2', source: '1', target: '2', type: 'straight', style: { strokeWidth: 3, stroke: '#9d4edd' } },
+        { id: 'e2-3', source: '2', target: '3', type: 'straight', style: { strokeWidth: 3, stroke: '#39ff14' } }
+      ]
+    },
+    objectives: [
+      { id: 'connected', text: 'Connect Input -> Prompt -> LLM' },
+      { id: 'variable', text: 'Prompt uses dynamic {text} or {message} variable' },
+      { id: 'instruction', text: 'Prompt instructs to output only mood label' },
+      { id: 'ran', text: 'Pipeline runs successfully' }
+    ],
+    mentorScript: [
+      {
+        text: 'Welcome to Logic Forest, Builder! Here we learn how to make our AI smarter by using conditional structures.',
+        mood: 'happy'
+      },
+      {
+        text: 'In our first quest, we want to build a Mood Tracker. It should classify text strictly into categories.',
+        mood: 'explaining'
+      },
+      {
+        text: 'Click on the PROMPT node. Set the template text: "Analyze the mood of this text: \'{text}\'. Respond with only one word: HAPPY, SAD, or ANGRY."',
+        mood: 'active',
+        highlightNodeId: '2'
+      },
+      {
+        text: 'Connect the nodes, set a text in the INPUT node, and run the pipeline to see if the AI classifies it correctly!',
+        mood: 'happy'
+      }
+    ]
+  },
+  {
+    id: 'w2-m2',
+    title: 'Emoji Translator',
+    description: 'Convert messages into pure emoji expressions to communicate with visual blocks.',
+    rewardXp: 50,
+    rewardCoins: 20,
+    concepts: ['instructions', 'variables'],
+    starterGraph: {
+      nodes: [
+        {
+          id: '1',
+          type: 'input',
+          position: { x: 100, y: 150 },
+          data: { label: 'I want to travel to the moon by rocket ship.' },
+          style: { border: '3px solid #00f0ff', background: '#000000', color: '#00f0ff', fontFamily: 'Space Mono, monospace', fontSize: '12px', borderRadius: '0px', padding: '8px', width: 170 }
+        },
+        {
+          id: '2',
+          type: 'prompt',
+          position: { x: 350, y: 150 },
+          data: { label: 'PROMPT: Translate the input sentence.' },
+          style: { border: '3px solid #9d4edd', background: '#000000', color: '#9d4edd', fontFamily: 'Space Mono, monospace', fontSize: '12px', borderRadius: '0px', padding: '8px', width: 220 }
+        },
+        {
+          id: '3',
+          type: 'llm',
+          position: { x: 630, y: 150 },
+          data: { label: 'LLM: OpenAI (gpt-5.4-mini)', provider: 'openai' },
+          style: { border: '3px solid #39ff14', background: '#000000', color: '#39ff14', fontFamily: 'Space Mono, monospace', fontSize: '12px', borderRadius: '0px', padding: '8px', width: 170 }
+        }
+      ],
+      edges: [
+        { id: 'e1-2', source: '1', target: '2', type: 'straight', style: { strokeWidth: 3, stroke: '#9d4edd' } },
+        { id: 'e2-3', source: '2', target: '3', type: 'straight', style: { strokeWidth: 3, stroke: '#39ff14' } }
+      ]
+    },
+    objectives: [
+      { id: 'connected', text: 'Connect Input -> Prompt -> LLM' },
+      { id: 'variable', text: 'Prompt uses dynamic variable {sentence}' },
+      { id: 'instruction', text: 'Prompt instructs to translate into emojis only' },
+      { id: 'ran', text: 'Pipeline runs successfully' }
+    ],
+    mentorScript: [
+      {
+        text: 'Awesome classification! Now, let\'s create an Emoji Translator.',
+        mood: 'celebrating'
+      },
+      {
+        text: 'The goal is to force the AI to respond using only emojis. This teaches it strict output constraints!',
+        mood: 'explaining'
+      },
+      {
+        text: 'Click on the PROMPT node. Set the template text: "Translate this sentence: \'{sentence}\' into pure emojis. Do not output any normal words or letters."',
+        mood: 'active',
+        highlightNodeId: '2'
+      },
+      {
+        text: 'Type a message in the INPUT node and run the pipeline. Watch the AI generate visual icons!',
+        mood: 'happy'
+      }
+    ]
+  },
+  {
+    id: 'w2-m3',
+    title: 'Logic Guardrail',
+    description: 'Build a safety validator to filter out bad words and protect the platform.',
+    rewardXp: 50,
+    rewardCoins: 20,
+    concepts: ['roles', 'instructions', 'variables'],
+    starterGraph: {
+      nodes: [
+        {
+          id: '1',
+          type: 'input',
+          position: { x: 100, y: 150 },
+          data: { label: 'This game is stupid.' },
+          style: { border: '3px solid #00f0ff', background: '#000000', color: '#00f0ff', fontFamily: 'Space Mono, monospace', fontSize: '12px', borderRadius: '0px', padding: '8px', width: 170 }
+        },
+        {
+          id: '2',
+          type: 'prompt',
+          position: { x: 350, y: 150 },
+          data: { label: 'PROMPT: Check if the text is safe.' },
+          style: { border: '3px solid #9d4edd', background: '#000000', color: '#9d4edd', fontFamily: 'Space Mono, monospace', fontSize: '12px', borderRadius: '0px', padding: '8px', width: 220 }
+        },
+        {
+          id: '3',
+          type: 'llm',
+          position: { x: 630, y: 150 },
+          data: { label: 'LLM: OpenAI (gpt-5.4-mini)', provider: 'openai' },
+          style: { border: '3px solid #39ff14', background: '#000000', color: '#39ff14', fontFamily: 'Space Mono, monospace', fontSize: '12px', borderRadius: '0px', padding: '8px', width: 170 }
+        }
+      ],
+      edges: [
+        { id: 'e1-2', source: '1', target: '2', type: 'straight', style: { strokeWidth: 3, stroke: '#9d4edd' } },
+        { id: 'e2-3', source: '2', target: '3', type: 'straight', style: { strokeWidth: 3, stroke: '#39ff14' } }
+      ]
+    },
+    objectives: [
+      { id: 'connected', text: 'Connect Input -> Prompt -> LLM' },
+      { id: 'variable', text: 'Prompt uses variable {input_text}' },
+      { id: 'instruction', text: 'Prompt instructs to return SAFE or UNSAFE' },
+      { id: 'ran', text: 'Pipeline runs successfully' }
+    ],
+    mentorScript: [
+      {
+        text: 'This is the ultimate trial of the Logic Forest: the Logic Guardrail!',
+        mood: 'celebrating'
+      },
+      {
+        text: 'We want to write a prompt that evaluates if a input contains toxic text.',
+        mood: 'explaining'
+      },
+      {
+        text: 'Click on the PROMPT node. Set the template text: "You are a content filter moderator. Check if this input text contains mean or toxic words: \'{input_text}\'. Respond with only SAFE or UNSAFE."',
+        mood: 'active',
+        highlightNodeId: '2'
+      },
+      {
+        text: 'Run the pipeline with safe and unsafe sentences to test your Logic Guard!',
+        mood: 'happy'
+      }
+    ]
   }
 ];
