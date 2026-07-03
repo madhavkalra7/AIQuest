@@ -16,40 +16,77 @@ import type { Connection, Edge, Node } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
 // Custom Visual Node Components to conform strictly to Purple Stream (Design.md)
-const InputNode = ({ data }: any) => (
+// Custom Visual Node Components to conform strictly to Purple Stream (Design.md)
+const InputNode = ({ data, selected }: any) => (
   <div className="border border-gray-300 dark:border-border-color bg-gray-100 dark:bg-dark-surface text-black dark:text-text-primary font-body text-xs p-sp-2 text-left relative min-w-[170px] select-text rounded-[6px] hover:shadow-[0_0_0_2px_#9146FF] transition-shadow duration-100">
     <div className="text-[10px] font-semibold text-primary dark:text-secondary uppercase tracking-wider mb-1">Input Node</div>
     <div className="leading-snug text-black dark:text-text-primary">{data.label}</div>
     <Handle type="source" position={Position.Right} style={{ top: '50%', background: '#9146FF', border: '2px solid #0E0E10', width: '10px', height: '10px' }} />
+    {selected && (
+      <button
+        onClick={(e) => { e.stopPropagation(); if (data.onDelete) data.onDelete(); }}
+        className="absolute -top-3 -right-3 bg-red-500 hover:bg-red-600 text-white rounded-full w-5 h-5 flex items-center justify-center border border-white dark:border-[#0E0E10] shadow cursor-pointer transition-transform duration-100 hover:scale-110 z-40 font-mono text-[9px]"
+        title="Delete Node"
+      >
+        🗑️
+      </button>
+    )}
   </div>
 );
 
-const PromptNode = ({ data }: any) => (
+const PromptNode = ({ data, selected }: any) => (
   <div className="border border-gray-300 dark:border-border-color bg-gray-100 dark:bg-dark-surface text-black dark:text-text-primary font-body text-xs p-sp-2 text-left relative min-w-[220px] select-text rounded-[6px] hover:shadow-[0_0_0_2px_#9146FF] transition-shadow duration-100">
     <div className="text-[10px] font-semibold text-primary dark:text-secondary uppercase tracking-wider mb-1">Prompt Template</div>
     <div className="leading-snug break-words whitespace-pre-wrap text-black dark:text-text-primary">{data.label}</div>
     <Handle type="target" position={Position.Left} style={{ top: '50%', background: '#9146FF', border: '2px solid #0E0E10', width: '10px', height: '10px' }} />
     <Handle type="source" position={Position.Right} style={{ top: '50%', background: '#9146FF', border: '2px solid #0E0E10', width: '10px', height: '10px' }} />
+    {selected && (
+      <button
+        onClick={(e) => { e.stopPropagation(); if (data.onDelete) data.onDelete(); }}
+        className="absolute -top-3 -right-3 bg-red-500 hover:bg-red-600 text-white rounded-full w-5 h-5 flex items-center justify-center border border-white dark:border-[#0E0E10] shadow cursor-pointer transition-transform duration-100 hover:scale-110 z-40 font-mono text-[9px]"
+        title="Delete Node"
+      >
+        🗑️
+      </button>
+    )}
   </div>
 );
 
-const ContextNode = ({ data }: any) => (
+const ContextNode = ({ data, selected }: any) => (
   <div className="border border-gray-300 dark:border-border-color bg-gray-100 dark:bg-dark-surface text-black dark:text-text-primary font-body text-xs p-sp-2 text-left relative min-w-[200px] select-text rounded-[6px] hover:shadow-[0_0_0_2px_#9146FF] transition-shadow duration-100">
     <div className="text-[10px] font-semibold text-primary dark:text-secondary uppercase tracking-wider mb-1">Context Reference</div>
     <div className="leading-snug break-words whitespace-pre-wrap text-black dark:text-text-primary">{data.label}</div>
     <Handle type="source" position={Position.Right} style={{ top: '50%', background: '#9146FF', border: '2px solid #0E0E10', width: '10px', height: '10px' }} />
+    {selected && (
+      <button
+        onClick={(e) => { e.stopPropagation(); if (data.onDelete) data.onDelete(); }}
+        className="absolute -top-3 -right-3 bg-red-500 hover:bg-red-600 text-white rounded-full w-5 h-5 flex items-center justify-center border border-white dark:border-[#0E0E10] shadow cursor-pointer transition-transform duration-100 hover:scale-110 z-40 font-mono text-[9px]"
+        title="Delete Node"
+      >
+        🗑️
+      </button>
+    )}
   </div>
 );
 
-const LlmNode = ({ data }: any) => (
+const LlmNode = ({ data, selected }: any) => (
   <div className="border border-gray-300 dark:border-border-color bg-gray-100 dark:bg-dark-surface text-black dark:text-text-primary font-body text-xs p-sp-2 text-left relative min-w-[170px] select-text rounded-[6px] hover:shadow-[0_0_0_2px_#9146FF] transition-shadow duration-100">
     <div className="text-[10px] font-semibold text-primary dark:text-secondary uppercase tracking-wider mb-1">LLM Processor</div>
     <div className="leading-snug text-black dark:text-text-primary">{data.label}</div>
     <Handle type="target" position={Position.Left} style={{ top: '50%', background: '#9146FF', border: '2px solid #0E0E10', width: '10px', height: '10px' }} />
+    {selected && (
+      <button
+        onClick={(e) => { e.stopPropagation(); if (data.onDelete) data.onDelete(); }}
+        className="absolute -top-3 -right-3 bg-red-500 hover:bg-red-600 text-white rounded-full w-5 h-5 flex items-center justify-center border border-white dark:border-[#0E0E10] shadow cursor-pointer transition-transform duration-100 hover:scale-110 z-40 font-mono text-[9px]"
+        title="Delete Node"
+      >
+        🗑️
+      </button>
+    )}
   </div>
 );
 
-const OutputNode = ({ data }: any) => {
+const OutputNode = ({ data, selected }: any) => {
   const isError = data.status === 'ERROR';
   return (
     <div className={`border bg-gray-100 dark:bg-dark-surface text-black dark:text-text-primary font-body text-xs p-sp-2 text-left relative min-w-[200px] select-text rounded-[6px] transition-all duration-150 ${isError ? 'border-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]' : 'border-[#00C853] shadow-[0_0_8px_rgba(0,200,83,0.5)]'} hover:shadow-[0_0_0_2px_#9146FF]`}>
@@ -63,6 +100,15 @@ const OutputNode = ({ data }: any) => {
         {isError ? 'Click to inspect error' : 'Click to read full story'}
       </div>
       <Handle type="target" position={Position.Top} style={{ left: '50%', transform: 'translateX(-50%)', background: '#00C853', border: '2px solid #0E0E10', width: '10px', height: '10px' }} />
+      {selected && (
+        <button
+          onClick={(e) => { e.stopPropagation(); if (data.onDelete) data.onDelete(); }}
+          className="absolute -top-3 -right-3 bg-red-500 hover:bg-red-600 text-white rounded-full w-5 h-5 flex items-center justify-center border border-white dark:border-[#0E0E10] shadow cursor-pointer transition-transform duration-100 hover:scale-110 z-40 font-mono text-[9px]"
+          title="Delete Node"
+        >
+          🗑️
+        </button>
+      )}
     </div>
   );
 };
@@ -271,16 +317,23 @@ export default function WorkspacePage({
     }
   };
 
-  // Delete node on double click (and clean connected edges)
-  const onNodeDoubleClick = useCallback((_e: any, node: Node) => {
+  // Delete node handler (triggered by selection trash can icon click)
+  const deleteNode = useCallback((id: string) => {
     synthAudio.playClick();
-    setNodes(nds => nds.filter(n => n.id !== node.id));
-    setEdges(eds => eds.filter(e => e.source !== node.id && e.target !== node.id));
-    if (selectedNodeId === node.id) {
+    setNodes(nds => nds.filter(n => n.id !== id));
+    setEdges(eds => eds.filter(e => e.source !== id && e.target !== id));
+    if (selectedNodeId === id) {
       setSelectedNodeId(null);
     }
     setSaveStatus('UNSAVED CHANGES');
   }, [selectedNodeId, setNodes, setEdges]);
+
+  // Delete edge on double click
+  const onEdgeDoubleClick = useCallback((_e: any, edge: Edge) => {
+    synthAudio.playClick();
+    setEdges(eds => eds.filter(e => e.id !== edge.id));
+    setSaveStatus('UNSAVED CHANGES');
+  }, [setEdges]);
 
   const handleUpdateNodeLabel = () => {
     if (!selectedNodeId) return;
@@ -749,7 +802,13 @@ export default function WorkspacePage({
             )}
 
             <ReactFlow
-              nodes={nodes}
+              nodes={nodes.map(n => ({
+                ...n,
+                data: {
+                  ...n.data,
+                  onDelete: () => deleteNode(n.id)
+                }
+              }))}
               edges={edges}
               nodeTypes={nodeTypes}
               onNodesChange={onNodesChange}
@@ -757,7 +816,7 @@ export default function WorkspacePage({
               onConnect={onConnect}
               onNodeClick={onNodeClick}
               onPaneClick={onPaneClick}
-              onNodeDoubleClick={onNodeDoubleClick}
+              onEdgeDoubleClick={onEdgeDoubleClick}
               fitView
             >
               <Controls className={`border rounded-[4px] shadow-lg transition-colors ${isDark ? 'border-border-color text-text-primary bg-dark-surface' : 'border-gray-300 text-black bg-white'}`} />
