@@ -259,6 +259,9 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
     }
   ];
 
+  const currentWorldObj = worlds.find(w => w.id === selectedWorld);
+  const isSelectedWorldUnlocked = currentWorldObj ? (currentWorldObj.id === 1 || completedQuests.includes(`w${currentWorldObj.id - 1}-m3`)) : false;
+
   if (loading) {
     return (
       <div className="min-h-screen bg-[#080B15] flex flex-col items-center justify-center font-mono text-xs uppercase tracking-widest text-[#9CA3AF]">
@@ -636,7 +639,7 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
             {worlds.map((w) => {
               const active = selectedWorld === w.id;
               const completed = completedQuests.filter(q => q.startsWith(`w${w.id}-`)).length;
-              const isUnlocked = w.id === 1 || completedQuests.includes(`w${w.id - 1}-3`); // World 1 is unlocked, or previous world complete
+              const isUnlocked = w.id === 1 || completedQuests.includes(`w${w.id - 1}-m3`); // World 1 is unlocked, or previous world complete
 
               return (
                 <div
@@ -668,7 +671,7 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
                     whileTap={{ scale: 0.95 }}
                   >
                     {/* Ring glow outline for current world (Prompt Village) or active selection */}
-                    {(active || (w.id === 1 && !completedQuests.includes('w1-3'))) && (
+                    {(active || (w.id === 1 && !completedQuests.includes('w1-m3'))) && (
                       <div className="absolute -inset-3 bg-gradient-to-tr from-primary via-indigo-400 to-cyber-cyan rounded-full blur-[14px] opacity-40 z-0 animate-pulse" />
                     )}
                     {active && (
@@ -819,13 +822,23 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
                       </div>
                     );
                   })
+                ) : isSelectedWorldUnlocked ? (
+                  <div className="flex flex-col items-center justify-center text-center h-full py-14">
+                    <div className="relative p-6 border-2 border-dashed border-[#00C853]/40 bg-[#00C853]/5 rounded-2xl max-w-sm">
+                      <span className="block text-3xl mb-3">🔓</span>
+                      <h4 className="font-headline text-xs font-black uppercase text-[#00C853] tracking-widest">[ SECTOR UNLOCKED ]</h4>
+                      <p className="font-mono text-[9.5px] text-text-secondary uppercase mt-2.5 leading-relaxed">
+                        Sector W{selectedWorld} ({currentWorldObj?.title}) is now fully unlocked! Prepare your nodes for the next coding campaigns.
+                      </p>
+                    </div>
+                  </div>
                 ) : (
                   <div className="flex flex-col items-center justify-center text-center h-full py-14">
                     <div className="relative p-6 border-2 border-dashed border-error/40 bg-error/5 rounded-2xl max-w-sm">
                       <span className="block text-3xl mb-3">🔒</span>
                       <h4 className="font-headline text-xs font-black uppercase text-error tracking-widest">[ RESTRICTED SECTOR ]</h4>
-                      <p className="font-mono text-[9px] text-text-secondary uppercase mt-2.5 leading-relaxed">
-                        Sector W{selectedWorld} is offline. Complete current quests in World 1 to unlock access.
+                      <p className="font-mono text-[9.5px] text-text-secondary uppercase mt-2.5 leading-relaxed">
+                        Sector W{selectedWorld} is offline. Complete current quests in World {selectedWorld ? selectedWorld - 1 : 1} to unlock access.
                       </p>
                     </div>
                   </div>
