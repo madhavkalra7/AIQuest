@@ -24,6 +24,75 @@ interface RunPayload {
   questId?: string;
 }
 
+async function streamOpenAICompatible(
+  url: string,
+  apiKey: string,
+  model: string,
+  promptText: string,
+  isOpenAI: boolean,
+  onToken: (token: string) => void
+) {
+  const bodyPayload: any = {
+    model,
+    messages: [{ role: 'user', content: promptText }],
+    temperature: 0.7,
+    stream: true
+  };
+
+  if (isOpenAI) {
+    bodyPayload.max_completion_tokens = 1024;
+  } else {
+    bodyPayload.max_tokens = 1024;
+  }
+
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${apiKey}`
+    },
+    body: JSON.stringify(bodyPayload)
+  });
+
+  if (!response.ok) {
+    const errText = await response.text();
+    throw new Error(`API returned status ${response.status}: ${errText}`);
+  }
+
+  const reader = (response.body as any)?.getReader();
+  const decoder = new TextDecoder('utf-8');
+  let buffer = '';
+
+  if (reader) {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+
+      for (const line of lines) {
+        const cleaned = line.trim();
+        if (!cleaned) continue;
+        if (cleaned === 'data: [DONE]') continue;
+
+        if (cleaned.startsWith('data: ')) {
+          try {
+             const parsed = JSON.parse(cleaned.slice(6));
+             const token = parsed.choices?.[0]?.delta?.content || '';
+             if (token) {
+               onToken(token);
+             }
+          } catch (e) {
+             // Ignore parsing errors for incomplete lines
+          }
+        }
+      }
+    }
+  }
+}
+
 export function validateQuestGraph(questId: string, nodes: PipelineNode[], edges: PipelineEdge[]): { success: boolean; error?: string } {
   const inputNode = nodes.find(n => n.type === 'input');
   const promptNode = nodes.find(n => n.data?.label?.includes('PROMPT') || n.type === 'prompt');
@@ -162,10 +231,52 @@ export const handleCompilerConnection = (socket: WebSocket) => {
 
       const startTime = Date.now();
       let streamOutput = '';
+      let tokensCount = 0;
+      const provider = llmNode?.data?.provider || 'openai'; // default to openai
 
-      if (ai) {
-        // Run actual Google Gemini inference stream
-        try {
+      try {
+        if (provider === 'openai') {
+          const openaiApiKey = process.env.OPENAI_API_KEY;
+          if (!openaiApiKey) {
+            throw new Error('OPENAI_API_KEY is not defined in server environment.');
+          }
+          socket.send(JSON.stringify({ type: 'log', content: '> CALLING OPENAI COMPILER INFRASTRUCTURE (gpt-5.4-mini)...' }));
+          await streamOpenAICompatible(
+            'https://api.openai.com/v1/chat/completions',
+            openaiApiKey,
+            'gpt-5.4-mini-2026-03-17',
+            promptText,
+            true,
+            (token) => {
+              tokensCount += token.split(/\s+/).length;
+              streamOutput += token;
+              socket.send(JSON.stringify({ type: 'token', content: token }));
+            }
+          );
+        } else if (provider === 'groq') {
+          const groqApiKey = process.env.GROQ_API_KEY;
+          if (!groqApiKey) {
+            throw new Error('GROQ_API_KEY is not defined in server environment.');
+          }
+          socket.send(JSON.stringify({ type: 'log', content: '> CALLING GROQ CHIP DECK CORE (llama-3.3-70b)...' }));
+          await streamOpenAICompatible(
+            'https://api.groq.com/openai/v1/chat/completions',
+            groqApiKey,
+            'llama-3.3-70b-versatile',
+            promptText,
+            false,
+            (token) => {
+              tokensCount += token.split(/\s+/).length;
+              streamOutput += token;
+              socket.send(JSON.stringify({ type: 'token', content: token }));
+            }
+          );
+        } else {
+          // gemini
+          if (!ai) {
+            throw new Error('GEMINI_API_KEY is not defined in server environment.');
+          }
+          socket.send(JSON.stringify({ type: 'log', content: '> CALLING GEMINI COGNITIVE INTERFACE (gemini-2.5-flash)...' }));
           const modelName = 'gemini-2.5-flash';
           const responseStream = await ai.models.generateContentStream({
             model: modelName,
@@ -175,7 +286,6 @@ export const handleCompilerConnection = (socket: WebSocket) => {
             }
           });
 
-          let tokensCount = 0;
           for await (const chunk of responseStream) {
             const text = chunk.text;
             if (text) {
@@ -184,27 +294,23 @@ export const handleCompilerConnection = (socket: WebSocket) => {
               socket.send(JSON.stringify({ type: 'token', content: text }));
             }
           }
-
-          const latency = Date.now() - startTime;
-
-          // Write metrics & success back to the user
-          socket.send(JSON.stringify({
-            type: 'xray',
-            stats: {
-              latency: `${latency}ms`,
-              tokens: `${tokensCount} out`,
-              status: 'SUCCESS'
-            }
-          }));
-
-        } catch (apiError: any) {
-          socket.send(JSON.stringify({ type: 'error', content: `API INFERENCE ERROR: ${apiError.message}` }));
-          // Fall back to simulation if API call fails
-          streamOutput = await runSimulation(socket, startTime);
         }
-      } else {
-        // Fallback simulation mode if GEMINI_API_KEY is not defined
-        socket.send(JSON.stringify({ type: 'log', content: '> SIMULATION MODE ACTIVE (GEMINI_API_KEY MISSING)' }));
+
+        const latency = Date.now() - startTime;
+
+        // Write metrics & success back to the user
+        socket.send(JSON.stringify({
+          type: 'xray',
+          stats: {
+            latency: `${latency}ms`,
+            tokens: `${tokensCount} out`,
+            status: 'SUCCESS'
+          }
+        }));
+
+      } catch (apiError: any) {
+        socket.send(JSON.stringify({ type: 'error', content: `API INFERENCE ERROR: ${apiError.message}` }));
+        // Fall back to simulation if API call fails
         streamOutput = await runSimulation(socket, startTime);
       }
 

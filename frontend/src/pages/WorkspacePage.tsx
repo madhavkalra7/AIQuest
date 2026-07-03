@@ -25,10 +25,25 @@ const InputNode = ({ data, selected }: any) => (
     {selected && (
       <button
         onClick={(e) => { e.stopPropagation(); if (data.onDelete) data.onDelete(); }}
-        className="absolute -top-3 -right-3 bg-red-500 hover:bg-red-600 text-white rounded-full w-5 h-5 flex items-center justify-center border border-white dark:border-[#0E0E10] shadow cursor-pointer transition-transform duration-100 hover:scale-110 z-40 font-mono text-[9px]"
+        className="absolute -top-3.5 -right-3.5 bg-transparent text-text-secondary hover:text-red-500 p-1 outline-none cursor-pointer transition-colors z-50 flex items-center justify-center"
         title="Delete Node"
       >
-        🗑️
+        <svg 
+          xmlns="http://www.w3.org/2000/svg" 
+          viewBox="0 0 24 24" 
+          fill="none" 
+          stroke="currentColor" 
+          strokeWidth="2" 
+          strokeLinecap="round" 
+          strokeLinejoin="round" 
+          className="w-4 h-4"
+        >
+          <path d="M3 6h18" />
+          <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+          <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+          <line x1="10" y1="11" x2="10" y2="17" />
+          <line x1="14" y1="11" x2="14" y2="17" />
+        </svg>
       </button>
     )}
   </div>
@@ -43,10 +58,25 @@ const PromptNode = ({ data, selected }: any) => (
     {selected && (
       <button
         onClick={(e) => { e.stopPropagation(); if (data.onDelete) data.onDelete(); }}
-        className="absolute -top-3 -right-3 bg-red-500 hover:bg-red-600 text-white rounded-full w-5 h-5 flex items-center justify-center border border-white dark:border-[#0E0E10] shadow cursor-pointer transition-transform duration-100 hover:scale-110 z-40 font-mono text-[9px]"
+        className="absolute -top-3.5 -right-3.5 bg-transparent text-text-secondary hover:text-red-500 p-1 outline-none cursor-pointer transition-colors z-50 flex items-center justify-center"
         title="Delete Node"
       >
-        🗑️
+        <svg 
+          xmlns="http://www.w3.org/2000/svg" 
+          viewBox="0 0 24 24" 
+          fill="none" 
+          stroke="currentColor" 
+          strokeWidth="2" 
+          strokeLinecap="round" 
+          strokeLinejoin="round" 
+          className="w-4 h-4"
+        >
+          <path d="M3 6h18" />
+          <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+          <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+          <line x1="10" y1="11" x2="10" y2="17" />
+          <line x1="14" y1="11" x2="14" y2="17" />
+        </svg>
       </button>
     )}
   </div>
@@ -60,31 +90,130 @@ const ContextNode = ({ data, selected }: any) => (
     {selected && (
       <button
         onClick={(e) => { e.stopPropagation(); if (data.onDelete) data.onDelete(); }}
-        className="absolute -top-3 -right-3 bg-red-500 hover:bg-red-600 text-white rounded-full w-5 h-5 flex items-center justify-center border border-white dark:border-[#0E0E10] shadow cursor-pointer transition-transform duration-100 hover:scale-110 z-40 font-mono text-[9px]"
+        className="absolute -top-3.5 -right-3.5 bg-transparent text-text-secondary hover:text-red-500 p-1 outline-none cursor-pointer transition-colors z-50 flex items-center justify-center"
         title="Delete Node"
       >
-        🗑️
+        <svg 
+          xmlns="http://www.w3.org/2000/svg" 
+          viewBox="0 0 24 24" 
+          fill="none" 
+          stroke="currentColor" 
+          strokeWidth="2" 
+          strokeLinecap="round" 
+          strokeLinejoin="round" 
+          className="w-4 h-4"
+        >
+          <path d="M3 6h18" />
+          <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+          <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+          <line x1="10" y1="11" x2="10" y2="17" />
+          <line x1="14" y1="11" x2="14" y2="17" />
+        </svg>
       </button>
     )}
   </div>
 );
 
-const LlmNode = ({ data, selected }: any) => (
-  <div className="border border-gray-300 dark:border-border-color bg-gray-100 dark:bg-dark-surface text-black dark:text-text-primary font-body text-xs p-sp-2 text-left relative min-w-[170px] select-text rounded-[6px] hover:shadow-[0_0_0_2px_#9146FF] transition-shadow duration-100">
-    <div className="text-[10px] font-semibold text-primary dark:text-secondary uppercase tracking-wider mb-1">LLM Processor</div>
-    <div className="leading-snug text-black dark:text-text-primary">{data.label}</div>
-    <Handle type="target" position={Position.Left} style={{ top: '50%', background: '#9146FF', border: '2px solid #0E0E10', width: '10px', height: '10px' }} />
-    {selected && (
-      <button
-        onClick={(e) => { e.stopPropagation(); if (data.onDelete) data.onDelete(); }}
-        className="absolute -top-3 -right-3 bg-red-500 hover:bg-red-600 text-white rounded-full w-5 h-5 flex items-center justify-center border border-white dark:border-[#0E0E10] shadow cursor-pointer transition-transform duration-100 hover:scale-110 z-40 font-mono text-[9px]"
-        title="Delete Node"
-      >
-        🗑️
-      </button>
-    )}
-  </div>
-);
+const LlmNode = ({ data, selected }: any) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const provider = data.provider || 'openai';
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // Close dropdown on click outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as any)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const options = [
+    { value: 'openai', label: 'OpenAI (gpt-5.4-mini)' },
+    { value: 'gemini', label: 'Gemini (gemini-2.5-flash)' },
+    { value: 'groq', label: 'Groq (llama-3.3-70b)' }
+  ];
+
+  const currentOption = options.find(opt => opt.value === provider) || options[0];
+
+  return (
+    <div 
+      ref={containerRef}
+      className="border border-gray-300 dark:border-border-color bg-gray-100 dark:bg-dark-surface text-black dark:text-text-primary font-body text-xs p-sp-2 text-left relative min-w-[210px] select-text rounded-[6px] hover:shadow-[0_0_0_2px_#9146FF] transition-shadow duration-100"
+    >
+      <div className="text-[10px] font-semibold text-primary dark:text-secondary uppercase tracking-wider mb-2">LLM Processor</div>
+      
+      {/* Custom Premium Dropdown Container */}
+      <div className="relative mb-1" onPointerDown={e => e.stopPropagation()}>
+        <button
+          onClick={() => setIsOpen(!isOpen)}
+          className="w-full bg-white dark:bg-[#1E222B] text-black dark:text-text-primary text-[10px] py-1.5 px-2.5 rounded-[4px] border border-[#cbd5e1] dark:border-[#3f3f46] outline-none focus:border-primary flex justify-between items-center cursor-pointer transition-colors hover:bg-gray-50 dark:hover:bg-[#272b35] font-medium"
+        >
+          <span>{currentOption.label}</span>
+          <svg 
+            className={`w-3.5 h-3.5 fill-current opacity-80 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} 
+            viewBox="0 0 20 20"
+          >
+            <path d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" />
+          </svg>
+        </button>
+
+        {/* Floating Dropdown Panel */}
+        {isOpen && (
+          <div className="absolute left-0 right-0 mt-1 bg-white dark:bg-[#1E222B] border border-[#cbd5e1] dark:border-[#3f3f46] rounded-[4px] shadow-xl z-55 overflow-hidden py-1 animate-in fade-in slide-in-from-top-1 duration-150">
+            {options.map((opt) => (
+              <button
+                key={opt.value}
+                onClick={() => {
+                  if (data.onProviderChange) data.onProviderChange(opt.value);
+                  setIsOpen(false);
+                }}
+                className={`w-full text-left px-2.5 py-1.5 text-[10px] font-medium transition-colors hover:bg-primary hover:text-white flex items-center justify-between ${
+                  provider === opt.value 
+                    ? 'bg-primary/10 text-primary dark:text-[#9146FF]' 
+                    : 'text-black dark:text-text-primary'
+                }`}
+              >
+                <span>{opt.label}</span>
+                {provider === opt.value && <span className="text-[8px]">✓</span>}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      
+      <Handle type="target" position={Position.Left} style={{ top: '50%', background: '#9146FF', border: '2px solid #0E0E10', width: '10px', height: '10px' }} />
+      <Handle type="source" position={Position.Right} style={{ top: '50%', background: '#9146FF', border: '2px solid #0E0E10', width: '10px', height: '10px' }} />
+      
+      {selected && (
+        <button
+          onClick={(e) => { e.stopPropagation(); if (data.onDelete) data.onDelete(); }}
+          className="absolute -top-3.5 -right-3.5 bg-transparent text-text-secondary hover:text-red-500 p-1 outline-none cursor-pointer transition-colors z-50 flex items-center justify-center"
+          title="Delete Node"
+        >
+          <svg 
+            xmlns="http://www.w3.org/2000/svg" 
+            viewBox="0 0 24 24" 
+            fill="none" 
+            stroke="currentColor" 
+            strokeWidth="2" 
+            strokeLinecap="round" 
+            strokeLinejoin="round" 
+            className="w-4 h-4"
+          >
+            <path d="M3 6h18" />
+            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+            <line x1="10" y1="11" x2="10" y2="17" />
+            <line x1="14" y1="11" x2="14" y2="17" />
+          </svg>
+        </button>
+      )}
+    </div>
+  );
+};
 
 const OutputNode = ({ data, selected }: any) => {
   const isError = data.status === 'ERROR';
@@ -103,10 +232,25 @@ const OutputNode = ({ data, selected }: any) => {
       {selected && (
         <button
           onClick={(e) => { e.stopPropagation(); if (data.onDelete) data.onDelete(); }}
-          className="absolute -top-3 -right-3 bg-red-500 hover:bg-red-600 text-white rounded-full w-5 h-5 flex items-center justify-center border border-white dark:border-[#0E0E10] shadow cursor-pointer transition-transform duration-100 hover:scale-110 z-40 font-mono text-[9px]"
+          className="absolute -top-3.5 -right-3.5 bg-transparent text-text-secondary hover:text-red-500 p-1 outline-none cursor-pointer transition-colors z-50 flex items-center justify-center"
           title="Delete Node"
         >
-          🗑️
+          <svg 
+            xmlns="http://www.w3.org/2000/svg" 
+            viewBox="0 0 24 24" 
+            fill="none" 
+            stroke="currentColor" 
+            strokeWidth="2" 
+            strokeLinecap="round" 
+            strokeLinejoin="round" 
+            className="w-4 h-4"
+          >
+            <path d="M3 6h18" />
+            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+            <line x1="10" y1="11" x2="10" y2="17" />
+            <line x1="14" y1="11" x2="14" y2="17" />
+          </svg>
         </button>
       )}
     </div>
@@ -237,16 +381,24 @@ export default function WorkspacePage({
     }
   };
 
-  const cleanNodes = (nds: Node[]) => nds.map(n => ({
-    ...n,
-    style: {
-      ...n.style,
-      background: 'transparent',
-      border: 'none',
-      padding: 0,
-      boxShadow: 'none',
-    }
-  }));
+  const cleanNodes = (nds: Node[]) => nds.map(n => {
+    const isLlm = n.type === 'llm';
+    return {
+      ...n,
+      data: {
+        ...n.data,
+        provider: isLlm ? (n.data?.provider || 'openai') : n.data?.provider,
+        label: isLlm ? (n.data?.provider ? n.data.label : 'LLM: OpenAI (gpt-5.4-mini)') : n.data?.label
+      },
+      style: {
+        ...n.style,
+        background: 'transparent',
+        border: 'none',
+        padding: 0,
+        boxShadow: 'none',
+      }
+    };
+  });
 
   const config = parseConfig();
 
@@ -365,14 +517,17 @@ export default function WorkspacePage({
     } else if (type === 'context') {
       label = 'CONTEXT: Reference data facts';
     } else {
-      label = 'LLM: Gemini Flash';
+      label = 'LLM: OpenAI (gpt-5.4-mini)';
     }
 
     const newNode: Node = {
       id,
       type,
       position: { x: 100 + nodes.length * 30, y: 100 + nodes.length * 30 },
-      data: { label },
+      data: { 
+        label,
+        provider: type === 'llm' ? 'openai' : undefined
+      },
       style: {
         background: 'transparent',
         border: 'none',
@@ -699,58 +854,10 @@ export default function WorkspacePage({
   }
 
   return (
-    <div className={`min-h-screen font-body flex flex-col justify-between select-none relative overflow-hidden transition-colors duration-150 ${isDark ? 'bg-dark-bg text-text-primary' : 'bg-white text-black'}`}>
-      
-      {/* Success Fanfare Quest Complete Modal */}
-      {questCompleteModal && activeQuest && (
-        <div className="fixed inset-0 bg-black/45 z-50 flex items-center justify-center p-sp-4 crt-effect">
-          <div className={`border p-sp-5 max-w-md w-full text-center space-y-sp-4 rounded-[6px] shadow-2xl relative transition-colors ${isDark ? 'border-border-color bg-dark-surface text-text-primary' : 'border-gray-200 bg-white text-black'}`}>
-            <div className="absolute top-2 right-2 font-mono text-[8px] text-primary animate-pulse">
-              SYSTEM_QUEST_COMPLETE_DECRYPTION
-            </div>
-            
-            <div className="flex justify-center">
-              <RobotCompanion size={120} mood="celebrating" />
-            </div>
-
-            <h3 className="font-headline text-lg text-primary tracking-wider uppercase font-bold">
-              MISSION ACCOMPLISHED!
-            </h3>
-
-            <p className={`font-mono text-xs uppercase leading-relaxed transition-colors ${isDark ? 'text-text-secondary' : 'text-gray-600'}`}>
-              Quest "{activeQuest.title}" has been successfully compiled and validated in the Purple Stream core.
-            </p>
-
-            <div className={`border p-sp-3 grid grid-cols-2 gap-2 text-center rounded-[4px] transition-colors ${isDark ? 'border-border-color bg-dark-bg' : 'border-gray-200 bg-gray-50'}`}>
-              <div>
-                <span className={`block font-mono text-[10px] uppercase transition-colors ${isDark ? 'text-text-secondary' : 'text-gray-500'}`}>CREDITS EARNED</span>
-                <span className="font-headline text-lg text-yellow-500">+{activeQuest.rewardCoins} COINS</span>
-              </div>
-              <div>
-                <span className={`block font-mono text-[10px] uppercase transition-colors ${isDark ? 'text-text-secondary' : 'text-gray-500'}`}>EXPERIENCE GAIN</span>
-                <span className="font-headline text-lg text-primary">+{activeQuest.rewardXp} XP</span>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <button
-                onClick={() => { synthAudio.playClick(); if (onNavigate) onNavigate('dashboard'); else navigate('/dashboard'); }}
-                className="w-full bg-primary hover:bg-primary-hover text-white border border-transparent py-sp-2 font-headline font-bold text-xs uppercase tracking-wider rounded-[4px] transition-colors"
-              >
-                [ RETURN TO MAP ROADMAP ]
-              </button>
-              <button
-                onClick={() => { synthAudio.playClick(); setQuestCompleteModal(false); }}
-                className={`w-full border py-sp-2 font-headline font-bold text-xs uppercase tracking-wider rounded-[4px] transition-colors ${isDark ? 'border-border-color bg-dark-bg hover:bg-border-color text-text-primary' : 'border-gray-300 bg-white hover:bg-gray-100 text-black'}`}
-              >
-                [ STAY & INSPECT CANVAS ]
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Top Navigation Toolbar */}
+    <>
+      <div className={`min-h-screen font-body flex flex-col justify-between select-none relative overflow-hidden transition-colors duration-150 ${isDark ? 'bg-dark-bg text-text-primary' : 'bg-white text-black'}`}>
+        
+        {/* Top Navigation Toolbar */}
       <header className={`border-b px-sp-4 py-3 flex justify-between items-center relative z-10 transition-colors ${isDark ? 'border-border-color bg-dark-surface text-text-primary' : 'border-gray-200 bg-gray-50 text-black'}`}>
         <div className="flex items-center space-x-sp-4">
           <button
@@ -806,7 +913,30 @@ export default function WorkspacePage({
                 ...n,
                 data: {
                   ...n.data,
-                  onDelete: () => deleteNode(n.id)
+                  onDelete: () => deleteNode(n.id),
+                  onProviderChange: (provider: string) => {
+                    let label = 'LLM: OpenAI (gpt-5.4-mini)';
+                    if (provider === 'gemini') {
+                      label = 'LLM: Gemini (gemini-2.5-flash)';
+                    } else if (provider === 'groq') {
+                      label = 'LLM: Groq (llama-3.3-70b)';
+                    }
+                    
+                    setNodes(nds => nds.map(node => {
+                      if (node.id === n.id) {
+                        return {
+                          ...node,
+                          data: { ...node.data, provider, label }
+                        };
+                      }
+                      return node;
+                    }));
+                    
+                    if (selectedNodeId === n.id) {
+                      setNodeLabel(label);
+                    }
+                    setSaveStatus('UNSAVED CHANGES');
+                  }
                 }
               }))}
               edges={edges}
@@ -1183,5 +1313,55 @@ export default function WorkspacePage({
         STREAM COMPILER channels online • system security active
       </footer>
     </div>
+
+    {/* Success Fanfare Quest Complete Modal */}
+    {questCompleteModal && activeQuest && (
+      <div className="fixed inset-0 bg-black/45 z-55 flex items-center justify-center p-sp-4">
+        <div className={`border p-sp-5 max-w-md w-full text-center space-y-sp-4 rounded-[6px] shadow-2xl relative crt-effect transition-colors ${isDark ? 'border-border-color bg-dark-surface text-text-primary' : 'border-gray-200 bg-white text-black'}`}>
+          <div className="absolute top-2 right-2 font-mono text-[8px] text-primary animate-pulse">
+            SYSTEM_QUEST_COMPLETE_DECRYPTION
+          </div>
+          
+          <div className="flex justify-center">
+            <RobotCompanion size={120} mood="celebrating" />
+          </div>
+
+          <h3 className="font-headline text-lg text-primary tracking-wider uppercase font-bold">
+            MISSION ACCOMPLISHED!
+          </h3>
+
+          <p className={`font-mono text-xs uppercase leading-relaxed transition-colors ${isDark ? 'text-text-secondary' : 'text-gray-600'}`}>
+            Quest "{activeQuest.title}" has been successfully compiled and validated in the Purple Stream core.
+          </p>
+
+          <div className={`border p-sp-3 grid grid-cols-2 gap-2 text-center rounded-[4px] transition-colors ${isDark ? 'border-border-color bg-dark-bg' : 'border-gray-200 bg-gray-50'}`}>
+            <div>
+              <span className={`block font-mono text-[10px] uppercase transition-colors ${isDark ? 'text-text-secondary' : 'text-gray-500'}`}>CREDITS EARNED</span>
+              <span className="font-headline text-lg text-yellow-500">+{activeQuest.rewardCoins} COINS</span>
+            </div>
+            <div>
+              <span className={`block font-mono text-[10px] uppercase transition-colors ${isDark ? 'text-text-secondary' : 'text-gray-500'}`}>EXPERIENCE GAIN</span>
+              <span className="font-headline text-lg text-primary">+{activeQuest.rewardXp} XP</span>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <button
+              onClick={() => { synthAudio.playClick(); if (onNavigate) onNavigate('dashboard'); else navigate('/dashboard'); }}
+              className="w-full bg-primary hover:bg-primary-hover text-white border border-transparent py-sp-2 font-headline font-bold text-xs uppercase tracking-wider rounded-[4px] transition-colors"
+            >
+              [ RETURN TO MAP ROADMAP ]
+            </button>
+            <button
+              onClick={() => { synthAudio.playClick(); setQuestCompleteModal(false); }}
+              className={`w-full border py-sp-2 font-headline font-bold text-xs uppercase tracking-wider rounded-[4px] transition-colors ${isDark ? 'border-border-color bg-dark-bg hover:bg-border-color text-text-primary' : 'border-gray-300 bg-white hover:bg-gray-100 text-black'}`}
+            >
+              [ STAY & INSPECT CANVAS ]
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
+  </>
   );
 }
