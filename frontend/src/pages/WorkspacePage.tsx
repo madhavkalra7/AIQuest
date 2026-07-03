@@ -49,11 +49,30 @@ const LlmNode = ({ data }: any) => (
   </div>
 );
 
+const OutputNode = ({ data }: any) => {
+  const isError = data.status === 'ERROR';
+  return (
+    <div className={`border bg-gray-100 dark:bg-dark-surface text-black dark:text-text-primary font-body text-xs p-sp-2 text-left relative min-w-[200px] select-text rounded-[6px] transition-all duration-150 ${isError ? 'border-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]' : 'border-[#00C853] shadow-[0_0_8px_rgba(0,200,83,0.5)]'} hover:shadow-[0_0_0_2px_#9146FF]`}>
+      <div className={`text-[10px] font-semibold uppercase tracking-wider mb-1 ${isError ? 'text-red-500' : 'text-[#00C853]'}`}>
+        {isError ? '⚠️ OUTPUT ERROR' : '✨ PIPELINE OUTPUT'}
+      </div>
+      <div className="leading-snug text-black dark:text-text-primary truncate max-w-[220px]">
+        {data.label || 'Running inference...'}
+      </div>
+      <div className="text-[9px] text-text-secondary mt-1 font-mono uppercase">
+        {isError ? 'Click to inspect error' : 'Click to read full story'}
+      </div>
+      <Handle type="target" position={Position.Top} style={{ left: '50%', transform: 'translateX(-50%)', background: '#00C853', border: '2px solid #0E0E10', width: '10px', height: '10px' }} />
+    </div>
+  );
+};
+
 const nodeTypes = {
   input: InputNode,
   prompt: PromptNode,
   context: ContextNode,
   llm: LlmNode,
+  output: OutputNode,
 };
 
 // Import curriculum configs and synth sfx
@@ -213,7 +232,7 @@ export default function WorkspacePage({
   const [sidebarOpen, setSidebarOpen] = useState(true); // Open by default for guided tasks
 
   // Quest UI States
-  const [activeSidebarTab, setActiveSidebarTab] = useState<'mentor' | 'properties' | 'concepts'>(questId ? 'mentor' : 'properties');
+  const [activeSidebarTab, setActiveSidebarTab] = useState<'mentor' | 'properties' | 'concepts' | 'output'>(questId ? 'mentor' : 'properties');
   const [currentStep, setCurrentStep] = useState(0);
   const [mascotMood, setMascotMood] = useState<'neutral' | 'happy' | 'active' | 'thinking' | 'celebrating' | 'error' | 'explaining'>('neutral');
   const [questCompleteModal, setQuestCompleteModal] = useState(false);
@@ -235,7 +254,10 @@ export default function WorkspacePage({
     synthAudio.playClick();
     setSelectedNodeId(node.id);
     setNodeLabel((node.data as any)?.label as string || '');
-    if (questId) {
+    
+    if (node.type === 'output') {
+      setActiveSidebarTab('output');
+    } else if (questId) {
       setActiveSidebarTab('properties');
     }
     setSidebarOpen(true); // Automatically open tools panel when editing a node
@@ -248,6 +270,17 @@ export default function WorkspacePage({
       setActiveSidebarTab('mentor');
     }
   };
+
+  // Delete node on double click (and clean connected edges)
+  const onNodeDoubleClick = useCallback((_e: any, node: Node) => {
+    synthAudio.playClick();
+    setNodes(nds => nds.filter(n => n.id !== node.id));
+    setEdges(eds => eds.filter(e => e.source !== node.id && e.target !== node.id));
+    if (selectedNodeId === node.id) {
+      setSelectedNodeId(null);
+    }
+    setSaveStatus('UNSAVED CHANGES');
+  }, [selectedNodeId, setNodes, setEdges]);
 
   const handleUpdateNodeLabel = () => {
     if (!selectedNodeId) return;
@@ -365,182 +398,74 @@ export default function WorkspacePage({
     }
   };
 
-  // Run client-side simulation (Active in Guest Mode)
-  const runClientSimulation = async () => {
-    setIsRunning(true);
-    setTokenOutput('');
-    setMetrics(null);
-    setTerminalLogs(['GUEST EMULATOR ACTIVE. DISPATCHING COMPILER PIPELINE CHANNELS...']);
-    setMascotMood('thinking');
-
-    await new Promise(resolve => setTimeout(resolve, 800));
-    setTerminalLogs(prev => [...prev, '> COMPILING COMPONENT TEMPLATES... OK.']);
-    
-    // If quest, run compile validation checks
-    if (questId) {
-      setTerminalLogs(prev => [...prev, '> RUNNING PEDAGOGICAL COMPILE CHECKS...']);
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
-      const inputNode = nodes.find(n => n.type === 'input');
-      const promptNode = nodes.find(n => n.type === 'prompt' || (n.data as any)?.label?.includes('PROMPT'));
-      const llmNode = nodes.find(n => n.type === 'llm' || (n.data as any)?.label?.includes('LLM'));
-      const contextNode = nodes.find(n => n.type === 'context' || (n.type === 'input' && n.id !== inputNode?.id));
-      const promptText = (((promptNode?.data as any)?.label || '') as string);
-
-      if (!inputNode || !promptNode || !llmNode) {
-        setTerminalLogs(prev => [...prev, '>> ERROR: MISSING REQUIRED NODES.']);
-        synthAudio.playFailure();
-        setMascotMood('error');
-        setIsRunning(false);
-        return;
-      }
-
-      if (questId === 'w1-m1') {
-        const hasInputToPrompt = edges.some(e => e.source === inputNode.id && e.target === promptNode.id);
-        const hasPromptToLlm = edges.some(e => e.source === promptNode.id && e.target === llmNode.id);
-        if (!hasInputToPrompt || !hasPromptToLlm) {
-          setTerminalLogs(prev => [...prev, '>> ERROR: PIPELINE CONNECTION BREAK DETECTED.']);
-          synthAudio.playFailure();
-          setMascotMood('error');
-          setIsRunning(false);
-          return;
-        }
-        const hasRole = /writer|story\s*teller|author|creator|narrator|poet/i.test(promptText);
-        if (!hasRole) {
-          setTerminalLogs(prev => [...prev, '>> ERROR: ROLE REQUIREMENT FAILED.']);
-          synthAudio.playFailure();
-          setMascotMood('error');
-          setIsRunning(false);
-          return;
-        }
-      }
-
-      if (questId === 'w1-m2') {
-        const hasInputToPrompt = edges.some(e => e.source === inputNode.id && e.target === promptNode.id);
-        const hasPromptToLlm = edges.some(e => e.source === promptNode.id && e.target === llmNode.id);
-        if (!hasInputToPrompt || !hasPromptToLlm) {
-          setTerminalLogs(prev => [...prev, '>> ERROR: PIPELINE CONNECTION BREAK DETECTED.']);
-          synthAudio.playFailure();
-          setMascotMood('error');
-          setIsRunning(false);
-          return;
-        }
-        const hasVar = /\{topic\}|\{subject\}/i.test(promptText);
-        const hasInstruction = /joke|funny|laugh|comedy/i.test(promptText);
-        if (!hasVar || !hasInstruction) {
-          setTerminalLogs(prev => [...prev, '>> ERROR: VARIABLE OR INSTRUCTION CRITERIA FAILED.']);
-          synthAudio.playFailure();
-          setMascotMood('error');
-          setIsRunning(false);
-          return;
-        }
-      }
-
-      if (questId === 'w1-m3') {
-        const hasTwoInputs = edges.some(e => e.source === inputNode.id && e.target === promptNode.id) &&
-          edges.some(e => e.source === contextNode?.id && e.target === promptNode.id) &&
-          edges.some(e => e.source === promptNode.id && e.target === llmNode.id);
-        const hasVars = /\{context\}/i.test(promptText) && /\{question\}|\{input\}/i.test(promptText);
-        const hasRole = /tutor|teacher|instructor|helper|assistant/i.test(promptText);
-        if (!hasTwoInputs || !hasVars || !hasRole) {
-          setTerminalLogs(prev => [...prev, '>> ERROR: GUEST PIPELINE CRITERIA FAILED.']);
-          synthAudio.playFailure();
-          setMascotMood('error');
-          setIsRunning(false);
-          return;
-        }
-      }
-      setTerminalLogs(prev => [...prev, '> COMPILE CHECKS PASSED. RUNNING INFERENCE...']);
-    }
-
-    await new Promise(resolve => setTimeout(resolve, 600));
-    setTerminalLogs(prev => [...prev, '> EXECUTING LLM COGNITIVE INFERENCE LAYER...']);
-    
-    const startTime = Date.now();
-    const chunks = questId === 'w1-m2' ? 
-      ["Here ", "is ", "a ", "joke: ", "Why ", "do ", "we ", "tell ", "actors ", "to ", "break ", "a ", "leg? ", "Because ", "every ", "play ", "has ", "a ", "cast!"] :
-      questId === 'w1-m3' ?
-      ["Colder ", "at ", "the ", "poles ", "because ", "sunlight ", "hits ", "at ", "a ", "shallow ", "angle, ", "spreading ", "heat ", "over ", "larger ", "area, ", "and ", "travels ", "through ", "more ", "atmosphere."] :
-      [
-        "Once ", "upon ", "a ", "cosmic ", "grid, ", "a ", "young ", "AI ",
-        "agent ", "named ", "Agent-X11 ", "embarked ", "on ", "a ", "quest. ",
-        "Surrounded ", "by ", "monospaced ", "stars, ", "they ", "connected ",
-        "variables ", "and ", "compiled ", "dreams ", "into ", "reality."
-      ];
-
-    for (const chunk of chunks) {
-      setTokenOutput(prev => prev + chunk);
-      await new Promise(resolve => setTimeout(resolve, 50));
-    }
-
-    const latency = Date.now() - startTime;
-    setMetrics({
-      latency: `${latency}ms`,
-      tokens: `${chunks.length} out`,
-      status: 'SUCCESS'
-    });
-
-    if (questId) {
-      const localCompleted = JSON.parse(localStorage.getItem('aiquest_completed_quests') || '[]');
-      if (!localCompleted.includes(questId)) {
-        localCompleted.push(questId);
-        localStorage.setItem('aiquest_completed_quests', JSON.stringify(localCompleted));
-
-        const localXp = Number(localStorage.getItem('aiquest_user_xp') || '35') + 50;
-        const localCoins = Number(localStorage.getItem('aiquest_user_coins') || '120') + 20;
-
-        let newLevel = localStorage.getItem('aiquest_user_level') || 'AI Explorer';
-        if (localXp >= 300) newLevel = 'AI Architect';
-        else if (localXp >= 150) newLevel = 'Agent Builder';
-        else if (localXp >= 50) newLevel = 'Prompt Wizard';
-
-        localStorage.setItem('aiquest_user_xp', localXp.toString());
-        localStorage.setItem('aiquest_user_coins', localCoins.toString());
-        localStorage.setItem('aiquest_user_level', newLevel);
-      }
-
-      setTerminalLogs(prev => [...prev, `>> QUEST ${questId.toUpperCase()} ACCOMPLISHED! (+50 XP, +20 COINS)`]);
-      synthAudio.playFanfare();
-      setQuestCompleteModal(true);
-      setMascotMood('celebrating');
-    } else {
-      const localXp = Number(localStorage.getItem('aiquest_user_xp') || '35') + 10;
-      const localCoins = Number(localStorage.getItem('aiquest_user_coins') || '120') + 5;
-      
-      let newLevel = localStorage.getItem('aiquest_user_level') || 'AI Explorer';
-      if (localXp >= 300) newLevel = 'AI Architect';
-      else if (localXp >= 150) newLevel = 'Agent Builder';
-      else if (localXp >= 50) newLevel = 'Prompt Wizard';
-
-      localStorage.setItem('aiquest_user_xp', localXp.toString());
-      localStorage.setItem('aiquest_user_coins', localCoins.toString());
-      localStorage.setItem('aiquest_user_level', newLevel);
-
-      setTerminalLogs(prev => [...prev, '>> SUCCESS: PIPELINE RUN COMPLETED. (+10 XP)']);
-      synthAudio.playSuccess();
-      setMascotMood('happy');
-    }
-    
-    setIsRunning(false);
-  };
-
   // Execute flow pipeline compiler run
   const handleRunPipeline = () => {
     if (isRunning) return;
     synthAudio.playClick();
 
-    // GUEST MODE EMULATION
-    if (isGuest) {
-      runClientSimulation();
-      return;
-    }
-
-    // CLERK MODE SOCKET CALL
     setIsRunning(true);
     setTokenOutput('');
     setMetrics(null);
     setTerminalLogs(['ESTABLISHING WEBSOCKET COMPILER COGNITIVE LINK...']);
     setMascotMood('thinking');
+
+    // Auto-open sidebar and focus Output tab
+    setSidebarOpen(true);
+    setActiveSidebarTab('output');
+
+    // Find or create output node
+    const promptNode = nodes.find(n => n.type === 'prompt' || (n.data as any)?.label?.includes('PROMPT'));
+    const llmNode = nodes.find(n => n.type === 'llm');
+    const existingOutput = nodes.find(n => n.type === 'output');
+    
+    const outputNodeId = existingOutput?.id || `output_${Date.now()}`;
+    const outputNodePosition = {
+      x: promptNode ? promptNode.position.x + 80 : 360,
+      y: promptNode ? promptNode.position.y + 190 : 340
+    };
+
+    if (!existingOutput) {
+      // Create new output node
+      const newOutputNode: Node = {
+        id: outputNodeId,
+        type: 'output',
+        position: outputNodePosition,
+        data: { label: 'Running inference...', status: 'RUNNING' },
+        style: {
+          background: 'transparent',
+          border: 'none',
+          padding: 0,
+          boxShadow: 'none',
+        }
+      };
+
+      setNodes(nds => [...nds, newOutputNode]);
+
+      // Connect LLM node to output node
+      if (llmNode) {
+        const newEdge: Edge = {
+          id: `edge_llm_output_${Date.now()}`,
+          source: llmNode.id,
+          target: outputNodeId,
+          type: 'straight',
+          style: { strokeWidth: 3, stroke: '#00C853' }
+        };
+        setEdges(eds => [...eds, newEdge]);
+      }
+    } else {
+      // Reset existing output node status and force position & transparent styling
+      setNodes(nds => nds.map(n => n.type === 'output' ? { 
+        ...n, 
+        position: outputNodePosition,
+        style: {
+          background: 'transparent',
+          border: 'none',
+          padding: 0,
+          boxShadow: 'none',
+        },
+        data: { ...n.data, label: 'Running inference...', status: 'RUNNING' } 
+      } : n));
+    }
 
     const ws = new WebSocket('ws://localhost:5001/ws/execute');
     socketRef.current = ws;
@@ -548,9 +473,20 @@ export default function WorkspacePage({
     ws.onopen = () => {
       setTerminalLogs(prev => [...prev, 'LINK SECURED. DISPATCHING SCHEMATIC CANVASES...']);
       ws.send(JSON.stringify({
-        clerkId: user?.id || '',
-        nodes,
-        edges,
+        clerkId: isGuest ? '' : (user?.id || ''),
+        nodes: nodes.some(n => n.type === 'output') ? nodes : [...nodes, { 
+          id: outputNodeId, 
+          type: 'output', 
+          position: outputNodePosition, 
+          data: { label: 'Running inference...', status: 'RUNNING' },
+          style: {
+            background: 'transparent',
+            border: 'none',
+            padding: 0,
+            boxShadow: 'none',
+          }
+        }],
+        edges: edges.some(e => e.target === outputNodeId) ? edges : (llmNode ? [...edges, { id: `edge_llm_output_${Date.now()}`, source: llmNode.id, target: outputNodeId, type: 'straight', style: { strokeWidth: 3, stroke: '#00C853' } }] : edges),
         questId
       }));
     };
@@ -561,7 +497,11 @@ export default function WorkspacePage({
       if (data.type === 'log') {
         setTerminalLogs(prev => [...prev, data.content]);
       } else if (data.type === 'token') {
-        setTokenOutput(prev => prev + data.content);
+        setTokenOutput(prev => {
+          const next = prev + data.content;
+          setNodes(nds => nds.map(n => n.type === 'output' ? { ...n, data: { ...n.data, label: next } } : n));
+          return next;
+        });
       } else if (data.type === 'xray') {
         setMetrics(data.stats);
       } else if (data.type === 'quest_complete') {
@@ -571,14 +511,61 @@ export default function WorkspacePage({
       } else if (data.type === 'success') {
         setTerminalLogs(prev => [...prev, `>> SUCCESS: ${data.content}`]);
         synthAudio.playSuccess();
-        if (mascotMood !== 'celebrating') {
-          setMascotMood('happy');
+        
+        // Mark output node as success
+        setNodes(nds => nds.map(n => n.type === 'output' ? { ...n, data: { ...n.data, status: 'SUCCESS' } } : n));
+        
+        if (isGuest) {
+          if (questId) {
+            const localCompleted = JSON.parse(localStorage.getItem('aiquest_completed_quests') || '[]');
+            if (!localCompleted.includes(questId)) {
+              localCompleted.push(questId);
+              localStorage.setItem('aiquest_completed_quests', JSON.stringify(localCompleted));
+
+              const localXp = Number(localStorage.getItem('aiquest_user_xp') || '35') + 50;
+              const localCoins = Number(localStorage.getItem('aiquest_user_coins') || '120') + 20;
+
+              let newLevel = localStorage.getItem('aiquest_user_level') || 'AI Explorer';
+              if (localXp >= 300) newLevel = 'AI Architect';
+              else if (localXp >= 150) newLevel = 'Agent Builder';
+              else if (localXp >= 50) newLevel = 'Prompt Wizard';
+
+              localStorage.setItem('aiquest_user_xp', localXp.toString());
+              localStorage.setItem('aiquest_user_coins', localCoins.toString());
+              localStorage.setItem('aiquest_user_level', newLevel);
+            }
+            synthAudio.playFanfare();
+            setQuestCompleteModal(true);
+            setMascotMood('celebrating');
+          } else {
+            const localXp = Number(localStorage.getItem('aiquest_user_xp') || '35') + 10;
+            const localCoins = Number(localStorage.getItem('aiquest_user_coins') || '120') + 5;
+
+            let newLevel = localStorage.getItem('aiquest_user_level') || 'AI Explorer';
+            if (localXp >= 300) newLevel = 'AI Architect';
+            else if (localXp >= 150) newLevel = 'Agent Builder';
+            else if (localXp >= 50) newLevel = 'Prompt Wizard';
+
+            localStorage.setItem('aiquest_user_xp', localXp.toString());
+            localStorage.setItem('aiquest_user_coins', localCoins.toString());
+            localStorage.setItem('aiquest_user_level', newLevel);
+
+            if (mascotMood !== 'celebrating') {
+              setMascotMood('happy');
+            }
+          }
+        } else {
+          if (mascotMood !== 'celebrating') {
+            setMascotMood('happy');
+          }
         }
         ws.close();
       } else if (data.type === 'error') {
         setTerminalLogs(prev => [...prev, `>> EXCEPTION: ${data.content}`]);
         synthAudio.playFailure();
         setMascotMood('error');
+        // Mark output node as error
+        setNodes(nds => nds.map(n => n.type === 'output' ? { ...n, data: { label: data.content, status: 'ERROR' } } : n));
         ws.close();
       }
     };
@@ -663,7 +650,7 @@ export default function WorkspacePage({
       
       {/* Success Fanfare Quest Complete Modal */}
       {questCompleteModal && activeQuest && (
-        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-sp-4 crt-effect backdrop-blur-sm">
+        <div className="fixed inset-0 bg-black/45 z-50 flex items-center justify-center p-sp-4 crt-effect">
           <div className={`border p-sp-5 max-w-md w-full text-center space-y-sp-4 rounded-[6px] shadow-2xl relative transition-colors ${isDark ? 'border-border-color bg-dark-surface text-text-primary' : 'border-gray-200 bg-white text-black'}`}>
             <div className="absolute top-2 right-2 font-mono text-[8px] text-primary animate-pulse">
               SYSTEM_QUEST_COMPLETE_DECRYPTION
@@ -692,12 +679,20 @@ export default function WorkspacePage({
               </div>
             </div>
 
-            <button
-              onClick={() => { synthAudio.playClick(); if (onNavigate) onNavigate('dashboard'); else navigate('/dashboard'); }}
-              className="w-full bg-primary hover:bg-primary-hover text-white border border-transparent py-sp-2 font-headline font-bold text-xs uppercase tracking-wider rounded-[4px] transition-colors"
-            >
-              [ RETURN TO MAP ROADMAP ]
-            </button>
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => { synthAudio.playClick(); if (onNavigate) onNavigate('dashboard'); else navigate('/dashboard'); }}
+                className="w-full bg-primary hover:bg-primary-hover text-white border border-transparent py-sp-2 font-headline font-bold text-xs uppercase tracking-wider rounded-[4px] transition-colors"
+              >
+                [ RETURN TO MAP ROADMAP ]
+              </button>
+              <button
+                onClick={() => { synthAudio.playClick(); setQuestCompleteModal(false); }}
+                className={`w-full border py-sp-2 font-headline font-bold text-xs uppercase tracking-wider rounded-[4px] transition-colors ${isDark ? 'border-border-color bg-dark-bg hover:bg-border-color text-text-primary' : 'border-gray-300 bg-white hover:bg-gray-100 text-black'}`}
+              >
+                [ STAY & INSPECT CANVAS ]
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -762,6 +757,7 @@ export default function WorkspacePage({
               onConnect={onConnect}
               onNodeClick={onNodeClick}
               onPaneClick={onPaneClick}
+              onNodeDoubleClick={onNodeDoubleClick}
               fitView
             >
               <Controls className={`border rounded-[4px] shadow-lg transition-colors ${isDark ? 'border-border-color text-text-primary bg-dark-surface' : 'border-gray-300 text-black bg-white'}`} />
@@ -824,11 +820,28 @@ export default function WorkspacePage({
                 >
                   CONCEPTS
                 </button>
+                <button
+                  onClick={() => { synthAudio.playClick(); setActiveSidebarTab('output'); }}
+                  className={`flex-grow py-1.5 font-headline text-[9px] uppercase tracking-wider rounded-[4px] border text-center transition-colors ${activeSidebarTab === 'output' ? 'bg-primary border-transparent text-white font-bold' : (isDark ? 'bg-dark-bg border-border-color text-text-secondary hover:text-text-primary' : 'bg-gray-100 border-gray-200 text-gray-500 hover:text-black')}`}
+                >
+                  OUTPUT
+                </button>
               </div>
             ) : (
-              <h3 className={`font-headline text-xs font-semibold uppercase tracking-wider mb-2 block border-b pb-2 shrink-0 ${isDark ? 'border-border-color' : 'border-gray-200'}`}>
-                NODE CONFIGURATOR
-              </h3>
+              <div className={`flex space-x-2 border-b pb-3 shrink-0 ${isDark ? 'border-border-color' : 'border-gray-200'}`}>
+                <button
+                  onClick={() => { synthAudio.playClick(); setActiveSidebarTab('properties'); }}
+                  className={`flex-grow py-1.5 font-headline text-[9px] uppercase tracking-wider rounded-[4px] border text-center transition-colors ${activeSidebarTab === 'properties' ? 'bg-primary border-transparent text-white font-bold' : (isDark ? 'bg-dark-bg border-border-color text-text-secondary hover:text-text-primary' : 'bg-gray-100 border-gray-200 text-gray-500 hover:text-black')}`}
+                >
+                  PROPERTIES
+                </button>
+                <button
+                  onClick={() => { synthAudio.playClick(); setActiveSidebarTab('output'); }}
+                  className={`flex-grow py-1.5 font-headline text-[9px] uppercase tracking-wider rounded-[4px] border text-center transition-colors ${activeSidebarTab === 'output' ? 'bg-primary border-transparent text-white font-bold' : (isDark ? 'bg-dark-bg border-border-color text-text-secondary hover:text-text-primary' : 'bg-gray-100 border-gray-200 text-gray-500 hover:text-black')}`}
+                >
+                  OUTPUT
+                </button>
+              </div>
             )}
 
             {/* Tab Contents */}
@@ -998,6 +1011,58 @@ export default function WorkspacePage({
                       </div>
                     );
                   })}
+                </div>
+              )}
+
+              {/* Tab 4: Live Compiler Output Viewer */}
+              {activeSidebarTab === 'output' && (
+                <div className="space-y-sp-3 flex flex-col h-full justify-between">
+                  <div className={`border p-sp-3 rounded-[6px] flex-grow overflow-y-auto max-h-[500px] scrollbar-thin transition-colors ${isDark ? 'border-border-color bg-dark-bg text-text-primary' : 'border-gray-200 bg-gray-50 text-black'}`}>
+                    <div className="flex justify-between items-center border-b border-border-color pb-2 mb-3 shrink-0">
+                      <span className="font-headline text-[9px] font-bold text-primary uppercase tracking-wider">
+                        ✨ Generated Output
+                      </span>
+                      {tokenOutput && (
+                        <button
+                          onClick={() => {
+                            synthAudio.playClick();
+                            navigator.clipboard.writeText(tokenOutput);
+                            alert("Copied to clipboard!");
+                          }}
+                          className={`px-2 py-0.5 font-mono text-[8px] uppercase rounded-[2px] border ${isDark ? 'border-border-color hover:bg-dark-surface' : 'border-gray-300 hover:bg-gray-100'}`}
+                        >
+                          📋 Copy
+                        </button>
+                      )}
+                    </div>
+
+                    {tokenOutput ? (
+                      <div className="whitespace-pre-wrap font-body text-xs leading-relaxed select-text text-black dark:text-text-primary">
+                        {tokenOutput}
+                      </div>
+                    ) : (
+                      <div className="h-full flex items-center justify-center text-center font-mono text-[10px] text-text-secondary uppercase">
+                        {isRunning ? (
+                          <span className="animate-pulse">🔄 Streaming from Gemini Core...</span>
+                        ) : (
+                          "No output generated yet. Click Run Pipeline to compile."
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {metrics && (
+                    <div className={`border p-3 rounded-[6px] grid grid-cols-2 gap-2 text-center text-[10px] uppercase shrink-0 transition-colors ${isDark ? 'border-border-color bg-dark-bg' : 'border-gray-200 bg-gray-50'}`}>
+                      <div>
+                        <span className={`block font-mono text-[8px] transition-colors ${isDark ? 'text-text-secondary' : 'text-gray-500'}`}>Latency</span>
+                        <span className="font-headline font-bold text-primary">{metrics.latency}</span>
+                      </div>
+                      <div>
+                        <span className={`block font-mono text-[8px] transition-colors ${isDark ? 'text-text-secondary' : 'text-gray-500'}`}>Tokens Out</span>
+                        <span className="font-headline font-bold text-secondary">{metrics.tokens}</span>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 

@@ -166,7 +166,7 @@ export const handleCompilerConnection = (socket: WebSocket) => {
       if (ai) {
         // Run actual Google Gemini inference stream
         try {
-          const modelName = llmNode?.data?.label?.includes('Flash') ? 'gemini-1.5-flash' : 'gemini-1.5-flash';
+          const modelName = 'gemini-2.5-flash';
           const responseStream = await ai.models.generateContentStream({
             model: modelName,
             contents: [promptText],
@@ -232,7 +232,7 @@ export const handleCompilerConnection = (socket: WebSocket) => {
           const updatedUser = await User.findOneAndUpdate(
             { clerkId },
             updateObj,
-            { new: true }
+            { returnDocument: 'after' }
           );
 
           if (updatedUser) {
