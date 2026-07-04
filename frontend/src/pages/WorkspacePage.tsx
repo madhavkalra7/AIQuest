@@ -269,6 +269,8 @@ const nodeTypes = {
 import { quests, conceptCards } from '../data/curriculum';
 import { synthAudio } from '../utils/synthAudio';
 import RobotCompanion from '../components/RobotCompanion';
+import LibrarianGame from '../components/games/LibrarianGame';
+import { completeQuest } from '../utils/progress';
 
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 
@@ -879,6 +881,26 @@ export default function WorkspacePage({
       <div className="min-h-screen bg-[#0b0f19] text-[#00f0ff] flex items-center justify-center font-mono text-xs uppercase select-none animate-pulse">
         [+] LOADING DECK SCHEMATICS...
       </div>
+    );
+  }
+
+  // ---- Mini-game worlds render their own bespoke engine, not the node builder ----
+  if (activeQuest && activeQuest.kind === 'librarian') {
+    return (
+      <LibrarianGame
+        quest={activeQuest}
+        isDark={isDark}
+        onExit={() => { if (onNavigate) onNavigate('dashboard'); else navigate('/dashboard'); }}
+        onComplete={() =>
+          completeQuest({
+            questId: activeQuest.id,
+            rewardXp: activeQuest.rewardXp,
+            rewardCoins: activeQuest.rewardCoins,
+            isGuest,
+            getToken,
+          }).then(() => undefined)
+        }
+      />
     );
   }
 
