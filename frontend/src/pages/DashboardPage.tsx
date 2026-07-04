@@ -219,7 +219,7 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
     },
     {
       id: 3,
-      title: 'Code Canyon',
+      title: 'Memory Castle',
       image: '/2dassets/world-code-canyon.png',
       missionsText: '0/3 Missions',
       x: '32%',
