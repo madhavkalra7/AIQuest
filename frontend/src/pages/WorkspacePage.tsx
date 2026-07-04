@@ -270,6 +270,7 @@ import { quests, conceptCards } from '../data/curriculum';
 import { synthAudio } from '../utils/synthAudio';
 import RobotCompanion from '../components/RobotCompanion';
 import LibrarianGame from '../components/games/LibrarianGame';
+import AgentCityGame from '../components/games/AgentCityGame';
 import { completeQuest } from '../utils/progress';
 
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
@@ -888,6 +889,25 @@ export default function WorkspacePage({
   if (activeQuest && activeQuest.kind === 'librarian') {
     return (
       <LibrarianGame
+        quest={activeQuest}
+        isDark={isDark}
+        onExit={() => { if (onNavigate) onNavigate('dashboard'); else navigate('/dashboard'); }}
+        onComplete={() =>
+          completeQuest({
+            questId: activeQuest.id,
+            rewardXp: activeQuest.rewardXp,
+            rewardCoins: activeQuest.rewardCoins,
+            isGuest,
+            getToken,
+          }).then(() => undefined)
+        }
+      />
+    );
+  }
+
+  if (activeQuest && activeQuest.kind === 'toolcity') {
+    return (
+      <AgentCityGame
         quest={activeQuest}
         isDark={isDark}
         onExit={() => { if (onNavigate) onNavigate('dashboard'); else navigate('/dashboard'); }}

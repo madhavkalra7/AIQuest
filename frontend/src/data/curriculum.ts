@@ -59,6 +59,76 @@ export interface LibrarianConfig {
   recap: string;
 }
 
+// ===================== WORLD 4 — AGENT CITY (Agents / Tool Calling / ReAct loop) =====================
+// "Live Agent City Map": a top-down city canvas where an AI robot physically
+// travels to tool-stations, running a visible Think -> Act -> Observe loop.
+// The player configures the agent (equip tools / plan route / recover from
+// failures) and watches it autonomously reach the goal.
+
+/** A building on the city map that houses one tool. */
+export interface CityStation {
+  id: string;
+  name: string;
+  icon: string;
+  x: number; // 0..100 (% of canvas width)
+  y: number; // 0..100 (% of canvas height)
+}
+
+/** A tool the agent can equip onto its toolbelt. */
+export interface CityTool {
+  id: string;
+  name: string;
+  icon: string;
+  desc: string;
+  /** Which station on the map this tool lives at (robot walks there to use it). */
+  stationId: string;
+}
+
+/** One step of the agent's ReAct loop, played as an animation. */
+export interface ReactStep {
+  /** Which equipped tool this step needs (undefined = pure reasoning, no travel). */
+  toolId?: string;
+  thought: string;      // shown as a thought bubble before acting
+  action: string;       // e.g. weather("Delhi")
+  observation: string;  // the tool's returned result
+}
+
+/** Which interaction a mission uses on the shared city canvas. */
+export type AgentCityMode = 'equip' | 'route' | 'reflect';
+
+export interface AgentRound {
+  goal: string;
+  stations: CityStation[];
+  /** Tools offered in the shed (includes distractors the goal does NOT need). */
+  toolShed: CityTool[];
+  /** Tools genuinely required to complete the goal. */
+  requiredToolIds: string[];
+  /** The successful ReAct trace (ordered). Each tool step maps to a station. */
+  trace: ReactStep[];
+  /** 'route' mode: the correct order of tool ids the agent must visit. */
+  routeOrder?: string[];
+  /** 'reflect' mode: a mid-run breakdown the player must resolve. */
+  obstacle?: {
+    atStep: number; // trace index where it strikes
+    prompt: string;
+    options: { text: string; correct: boolean }[];
+    explain: string;
+  };
+  success: string;
+  bluff: string;
+}
+
+export interface ToolCityConfig {
+  mode: AgentCityMode;
+  rounds: AgentRound[];
+  conceptCheck: {
+    question: string;
+    options: { text: string; correct: boolean }[];
+    explain: string;
+  };
+  recap: string;
+}
+
 export interface Quest {
   id: string;
   title: string;
@@ -75,6 +145,8 @@ export interface Quest {
   };
   /** Only used by 'librarian' quests (World 3). */
   librarian?: LibrarianConfig;
+  /** Only used by 'toolcity' quests (World 4 — Agent City). */
+  toolcity?: ToolCityConfig;
   objectives: { id: string; text: string }[];
   mentorScript: DialogueStep[];
 }
@@ -139,6 +211,30 @@ export const conceptCards: Record<string, ConceptCard> = {
     title: 'Hallucination',
     definition: 'When an AI confidently makes up an answer because it had no real information to rely on.',
     example: 'Ask an AI about a made-up book and it may invent a fake author and plot.'
+  },
+  tools: {
+    id: 'tools',
+    title: 'Tools',
+    definition: 'Extra abilities an AI can call — like weather, a calculator, or a clock — to do things its own brain cannot.',
+    example: 'An AI can’t feel today’s weather, so it calls a Weather tool to fetch it.'
+  },
+  'function-calling': {
+    id: 'function-calling',
+    title: 'Function Calling',
+    definition: 'The AI decides WHICH tool to use and fills in the right inputs (arguments), like filling a form.',
+    example: 'weather(city = "Paris", when = "tomorrow")'
+  },
+  agents: {
+    id: 'agents',
+    title: 'Agents',
+    definition: 'An AI that doesn’t just answer once — it makes a plan, uses tools step by step, and works toward a goal.',
+    example: 'To plan a picnic: check weather → find a park → set a reminder.'
+  },
+  planning: {
+    id: 'planning',
+    title: 'Planning',
+    definition: 'Breaking a big goal into an ordered list of smaller steps the agent can carry out one by one.',
+    example: 'Goal: bake cookies → find recipe → measure amounts → set a timer.'
   }
 };
 
@@ -838,6 +934,498 @@ export const quests: Quest[] = [
       { text: 'DRAG chunks up or down. The top few (highlighted) are what the AI RETRIEVES.', mood: 'explaining' },
       { text: 'Trap chunks are close-ish but off-topic — keep them below the retrieval line. Watch the meters.', mood: 'active' },
       { text: 'Ask AI for the grounded answer. Clear all 5 and you are a true RAG Engineer!', mood: 'happy' }
+    ]
+  }
+,
+
+  // ===================================================================
+  // WORLD 4 — AGENT CITY :: "Live Agent City Map" (Agents / ReAct loop)
+  // High-canvas game: a top-down city where an AI robot physically walks to
+  // tool-stations, running a visible Think -> Act -> Observe loop.
+  //   m1 equip   — equip the agent with the right tools, then watch it solve
+  //   m2 route   — plan the ORDER the agent visits stations (dependencies)
+  //   m3 reflect — the agent hits a failure mid-run; choose how it re-plans
+  // ===================================================================
+  {
+    id: 'w4-m1',
+    title: 'Equip the Agent',
+    description: 'Give your AI robot the right tools, then watch it think, walk the city, and solve the goal on its own. 5 missions.',
+    kind: 'toolcity',
+    rewardXp: 50,
+    rewardCoins: 20,
+    concepts: ['agents', 'tools', 'function-calling'],
+    objectives: [
+      { id: 'equip', text: 'Equip the agent with the tools its goal needs' },
+      { id: 'no-extra', text: 'Leave out tools the goal does NOT need' },
+      { id: 'clear-all', text: 'Watch the agent complete all 5 goals' }
+    ],
+    toolcity: {
+      mode: 'equip',
+      recap: 'You built an AGENT! It doesn’t answer in one shot — it makes a plan and uses tools step by step (Think → Act → Observe) until the goal is done. Equip only the tools the job needs.',
+      conceptCheck: {
+        question: 'What is the agent doing when it "Thinks → Acts → Observes" over and over?',
+        options: [
+          { text: 'Wasting time', correct: false },
+          { text: 'Running its agent loop: plan a step, use a tool, read the result', correct: true },
+          { text: 'Answering instantly from memory', correct: false }
+        ],
+        explain: 'Right! That repeating loop is what makes an AGENT. It reasons, calls a tool, reads the result, then decides the next step.'
+      },
+      rounds: [
+        {
+          goal: 'Tell the citizen if they need an umbrella tomorrow.',
+          requiredToolIds: ['weather'],
+          stations: [
+            { id: 'st-weather', name: 'Weather Tower', icon: '🌦️', x: 22, y: 24 },
+            { id: 'st-bank', name: 'Bank', icon: '🏦', x: 74, y: 30 },
+            { id: 'st-lib', name: 'Library', icon: '📚', x: 70, y: 74 },
+            { id: 'st-map', name: 'Map Office', icon: '🗺️', x: 26, y: 72 }
+          ],
+          toolShed: [
+            { id: 'weather', name: 'Weather', icon: '🌦️', desc: 'Live forecast', stationId: 'st-weather' },
+            { id: 'calc', name: 'Calculator', icon: '🧮', desc: 'Exact math', stationId: 'st-bank' },
+            { id: 'books', name: 'Library', icon: '📚', desc: 'Look up facts', stationId: 'st-lib' }
+          ],
+          trace: [
+            { toolId: 'weather', thought: 'To answer about an umbrella I need tomorrow’s forecast.', action: 'weather(city="here", when="tomorrow")', observation: '70% chance of rain ☔' },
+            { thought: 'Rain is likely, so the answer is yes.', action: 'reply()', observation: '"Yes — take an umbrella tomorrow!"' }
+          ],
+          success: 'Agent fetched the forecast and answered correctly — take an umbrella!',
+          bluff: 'With no Weather tool, the agent just guessed "probably fine?" — agents need the right tool to know live facts.'
+        },
+        {
+          goal: 'Split a $84 pizza bill evenly among 6 friends.',
+          requiredToolIds: ['calc'],
+          stations: [
+            { id: 'st-weather', name: 'Weather Tower', icon: '🌦️', x: 24, y: 26 },
+            { id: 'st-bank', name: 'Bank', icon: '🏦', x: 72, y: 28 },
+            { id: 'st-lib', name: 'Library', icon: '📚', x: 68, y: 72 },
+            { id: 'st-clock', name: 'Clock Tower', icon: '⏰', x: 28, y: 70 }
+          ],
+          toolShed: [
+            { id: 'weather', name: 'Weather', icon: '🌦️', desc: 'Live forecast', stationId: 'st-weather' },
+            { id: 'calc', name: 'Calculator', icon: '🧮', desc: 'Exact math', stationId: 'st-bank' },
+            { id: 'clock', name: 'Clock', icon: '⏰', desc: 'Time & date', stationId: 'st-clock' }
+          ],
+          trace: [
+            { toolId: 'calc', thought: 'Even split means divide the total by the number of friends.', action: 'calc(84 / 6)', observation: '14' },
+            { thought: 'Each friend pays $14.', action: 'reply()', observation: '"Each friend pays $14."' }
+          ],
+          success: 'Agent used the Calculator for an exact split — $14 each!',
+          bluff: 'Without the Calculator the agent guessed "about $15?" — LLMs fumble exact math, so agents call a calc tool.'
+        },
+        {
+          goal: 'What time is sunrise, and is it before 6 AM here?',
+          requiredToolIds: ['clock', 'calc'],
+          stations: [
+            { id: 'st-weather', name: 'Weather Tower', icon: '🌦️', x: 22, y: 22 },
+            { id: 'st-bank', name: 'Bank', icon: '🏦', x: 74, y: 26 },
+            { id: 'st-clock', name: 'Clock Tower', icon: '⏰', x: 70, y: 72 },
+            { id: 'st-lib', name: 'Library', icon: '📚', x: 26, y: 70 }
+          ],
+          toolShed: [
+            { id: 'clock', name: 'Clock', icon: '⏰', desc: 'Time & sunrise', stationId: 'st-clock' },
+            { id: 'calc', name: 'Calculator', icon: '🧮', desc: 'Compare numbers', stationId: 'st-bank' },
+            { id: 'weather', name: 'Weather', icon: '🌦️', desc: 'Live forecast', stationId: 'st-weather' },
+            { id: 'books', name: 'Library', icon: '📚', desc: 'Look up facts', stationId: 'st-lib' }
+          ],
+          trace: [
+            { toolId: 'clock', thought: 'First I need the real sunrise time.', action: 'clock(query="sunrise")', observation: '05:42 AM' },
+            { toolId: 'calc', thought: 'Now compare 05:42 with 06:00.', action: 'calc(05:42 < 06:00)', observation: 'true' },
+            { thought: 'Sunrise is 5:42, which is before 6 AM.', action: 'reply()', observation: '"Sunrise is 5:42 AM — yes, before 6 AM."' }
+          ],
+          success: 'Agent chained two tools: read the clock, then compared — sunrise is before 6 AM!',
+          bluff: 'Missing a tool, the agent couldn’t both read the time AND compare it. Multi-step goals need multiple tools.'
+        },
+        {
+          goal: 'Translate "thank you" to Japanese and say it politely.',
+          requiredToolIds: ['translate'],
+          stations: [
+            { id: 'st-embassy', name: 'Embassy', icon: '🌐', x: 24, y: 24 },
+            { id: 'st-bank', name: 'Bank', icon: '🏦', x: 74, y: 30 },
+            { id: 'st-lib', name: 'Library', icon: '📚', x: 70, y: 74 },
+            { id: 'st-weather', name: 'Weather Tower', icon: '🌦️', x: 26, y: 72 }
+          ],
+          toolShed: [
+            { id: 'translate', name: 'Translate', icon: '🌐', desc: 'Any language', stationId: 'st-embassy' },
+            { id: 'calc', name: 'Calculator', icon: '🧮', desc: 'Exact math', stationId: 'st-bank' },
+            { id: 'weather', name: 'Weather', icon: '🌦️', desc: 'Live forecast', stationId: 'st-weather' }
+          ],
+          trace: [
+            { toolId: 'translate', thought: 'I need the Japanese word for "thank you".', action: 'translate("thank you", to="Japanese")', observation: '"Arigatō" (ありがとう)' },
+            { thought: 'I’ll add a polite tone.', action: 'reply()', observation: '"Arigatō gozaimasu — thank you very much!"' }
+          ],
+          success: 'Agent used the Translate tool and answered politely — arigatō gozaimasu!',
+          bluff: 'Without Translate the agent invented a fake word — agents call a tool instead of guessing languages.'
+        },
+        {
+          goal: 'Find how far the museum is, and how long to walk there.',
+          requiredToolIds: ['maps', 'calc'],
+          stations: [
+            { id: 'st-map', name: 'Map Office', icon: '🗺️', x: 22, y: 26 },
+            { id: 'st-bank', name: 'Bank', icon: '🏦', x: 74, y: 24 },
+            { id: 'st-weather', name: 'Weather Tower', icon: '🌦️', x: 70, y: 72 },
+            { id: 'st-lib', name: 'Library', icon: '📚', x: 26, y: 70 }
+          ],
+          toolShed: [
+            { id: 'maps', name: 'Maps', icon: '🗺️', desc: 'Distances', stationId: 'st-map' },
+            { id: 'calc', name: 'Calculator', icon: '🧮', desc: 'Exact math', stationId: 'st-bank' },
+            { id: 'weather', name: 'Weather', icon: '🌦️', desc: 'Live forecast', stationId: 'st-weather' },
+            { id: 'books', name: 'Library', icon: '📚', desc: 'Look up facts', stationId: 'st-lib' }
+          ],
+          trace: [
+            { toolId: 'maps', thought: 'First, how far is the museum?', action: 'maps(distance to="museum")', observation: '2 km' },
+            { toolId: 'calc', thought: 'Walking is ~12 min per km, so 2 × 12.', action: 'calc(2 * 12)', observation: '24' },
+            { thought: 'It’s 2 km, about a 24-minute walk.', action: 'reply()', observation: '"The museum is 2 km away — about a 24-minute walk."' }
+          ],
+          success: 'Agent measured the distance, then computed the walking time — great chaining!',
+          bluff: 'Missing a tool, the agent could measure OR compute, not both. Complex goals need the full toolbelt.'
+        }
+      ]
+    },
+    mentorScript: [
+      { text: 'Welcome to Agent City! This robot is an AGENT — give it a goal and it works on its own, using tools around the city.', mood: 'happy' },
+      { text: 'From the Tool Shed, EQUIP the agent with the tools its goal needs. Drag them onto the toolbelt.', mood: 'active' },
+      { text: 'Don’t over-equip! Leave out tools the goal doesn’t need — a smart agent only carries what it uses.', mood: 'thinking' },
+      { text: 'Press Run. Watch it Think, walk to each tool-station, Act, and Observe — the agent loop in action!', mood: 'explaining' }
+    ]
+  },
+  {
+    id: 'w4-m2',
+    title: 'Plan the Route',
+    description: 'The agent is equipped — now YOU plan the order it visits stations. Later steps need earlier results. 5 missions.',
+    kind: 'toolcity',
+    rewardXp: 50,
+    rewardCoins: 20,
+    concepts: ['planning', 'agents', 'function-calling'],
+    objectives: [
+      { id: 'order', text: 'Drag the plan steps into the right order' },
+      { id: 'deps', text: 'Put steps that depend on others AFTER them' },
+      { id: 'clear-all', text: 'Complete all 5 city routes' }
+    ],
+    toolcity: {
+      mode: 'route',
+      recap: 'You learned PLANNING! An agent lines up its tool steps in an order where each step can use the results of the ones before it. Wrong order = broken plan.',
+      conceptCheck: {
+        question: 'Why must an agent order its steps carefully?',
+        options: [
+          { text: 'Order never matters', correct: false },
+          { text: 'A later step often needs the result of an earlier step', correct: true },
+          { text: 'To make the walk shorter', correct: false }
+        ],
+        explain: 'Exactly! You must find the park BEFORE you can set a reminder to meet there. Steps depend on earlier results.'
+      },
+      rounds: [
+        {
+          goal: 'Plan a sunny picnic and remind everyone.',
+          requiredToolIds: ['weather', 'maps', 'remind'],
+          routeOrder: ['weather', 'maps', 'remind'],
+          stations: [
+            { id: 'st-weather', name: 'Weather Tower', icon: '🌦️', x: 20, y: 24 },
+            { id: 'st-map', name: 'Map Office', icon: '🗺️', x: 74, y: 26 },
+            { id: 'st-clock', name: 'Clock Tower', icon: '⏰', x: 68, y: 74 }
+          ],
+          toolShed: [
+            { id: 'weather', name: 'Check weather', icon: '🌦️', desc: 'Is it sunny?', stationId: 'st-weather' },
+            { id: 'maps', name: 'Find a park', icon: '🗺️', desc: 'Pick a spot', stationId: 'st-map' },
+            { id: 'remind', name: 'Set reminder', icon: '⏰', desc: 'Tell friends', stationId: 'st-clock' }
+          ],
+          trace: [
+            { toolId: 'weather', thought: 'A picnic needs good weather first.', action: 'weather(when="tomorrow")', observation: 'Sunny ☀️' },
+            { toolId: 'maps', thought: 'Now pick a park to meet at.', action: 'maps(find="park")', observation: 'Riverside Park' },
+            { toolId: 'remind', thought: 'Finally, remind everyone where and when.', action: 'remind("Picnic at Riverside Park")', observation: 'Reminder sent 🔔' }
+          ],
+          success: 'Perfect plan: weather → park → reminder. Picnic is on!',
+          bluff: 'Out of order! You can’t send a "meet at the park" reminder before you’ve picked the park.'
+        },
+        {
+          goal: 'Buy a book online and track its delivery.',
+          requiredToolIds: ['search', 'pay', 'track'],
+          routeOrder: ['search', 'pay', 'track'],
+          stations: [
+            { id: 'st-lib', name: 'Bookshop', icon: '🔎', x: 22, y: 26 },
+            { id: 'st-bank', name: 'Bank', icon: '💳', x: 74, y: 24 },
+            { id: 'st-post', name: 'Post Office', icon: '🚚', x: 68, y: 72 }
+          ],
+          toolShed: [
+            { id: 'search', name: 'Search book', icon: '🔎', desc: 'Find the title', stationId: 'st-lib' },
+            { id: 'pay', name: 'Pay', icon: '💳', desc: 'Checkout', stationId: 'st-bank' },
+            { id: 'track', name: 'Track order', icon: '🚚', desc: 'Follow delivery', stationId: 'st-post' }
+          ],
+          trace: [
+            { toolId: 'search', thought: 'First find the book.', action: 'search("space atlas")', observation: 'Found: Space Atlas $12' },
+            { toolId: 'pay', thought: 'Now pay for it.', action: 'pay(12)', observation: 'Order #A19 placed' },
+            { toolId: 'track', thought: 'Then track the delivery.', action: 'track("#A19")', observation: 'Ships tomorrow 🚚' }
+          ],
+          success: 'Great order: search → pay → track. Book is on its way!',
+          bluff: 'Out of order! You can’t track a delivery for a book you haven’t bought yet.'
+        },
+        {
+          goal: 'Cook pasta: get a recipe, buy items, set a timer.',
+          requiredToolIds: ['recipe', 'shop', 'timer'],
+          routeOrder: ['recipe', 'shop', 'timer'],
+          stations: [
+            { id: 'st-lib', name: 'Library', icon: '📖', x: 20, y: 22 },
+            { id: 'st-shop', name: 'Grocery', icon: '🛒', x: 74, y: 28 },
+            { id: 'st-clock', name: 'Clock Tower', icon: '⏲️', x: 66, y: 74 }
+          ],
+          toolShed: [
+            { id: 'recipe', name: 'Get recipe', icon: '📖', desc: 'Find steps', stationId: 'st-lib' },
+            { id: 'shop', name: 'Buy items', icon: '🛒', desc: 'Ingredients', stationId: 'st-shop' },
+            { id: 'timer', name: 'Set timer', icon: '⏲️', desc: 'Cook time', stationId: 'st-clock' }
+          ],
+          trace: [
+            { toolId: 'recipe', thought: 'I need the recipe to know the ingredients.', action: 'recipe("pasta")', observation: 'Needs pasta, sauce; boil 10 min' },
+            { toolId: 'shop', thought: 'Buy the listed ingredients.', action: 'shop(["pasta","sauce"])', observation: 'Bought ✅' },
+            { toolId: 'timer', thought: 'Set the cooking timer from the recipe.', action: 'timer(10)', observation: 'Timer: 10:00 ⏲️' }
+          ],
+          success: 'Nice plan: recipe → shop → timer. Pasta time!',
+          bluff: 'Out of order! You can’t shop for ingredients before the recipe tells you what to buy.'
+        },
+        {
+          goal: 'Send a birthday gift to a friend abroad.',
+          requiredToolIds: ['contacts', 'convert', 'ship'],
+          routeOrder: ['contacts', 'convert', 'ship'],
+          stations: [
+            { id: 'st-lib', name: 'Records', icon: '📇', x: 22, y: 24 },
+            { id: 'st-bank', name: 'Bank', icon: '💱', x: 74, y: 26 },
+            { id: 'st-post', name: 'Post Office', icon: '📦', x: 68, y: 72 }
+          ],
+          toolShed: [
+            { id: 'contacts', name: 'Get address', icon: '📇', desc: 'Friend’s address', stationId: 'st-lib' },
+            { id: 'convert', name: 'Convert cost', icon: '💱', desc: 'Shipping in local money', stationId: 'st-bank' },
+            { id: 'ship', name: 'Ship gift', icon: '📦', desc: 'Send parcel', stationId: 'st-post' }
+          ],
+          trace: [
+            { toolId: 'contacts', thought: 'First I need where to send it.', action: 'contacts(find="friend")', observation: 'Tokyo, Japan' },
+            { toolId: 'convert', thought: 'Find shipping cost to Japan in yen.', action: 'convert(ship_cost, to="JPY")', observation: '¥1,500' },
+            { toolId: 'ship', thought: 'Now send the parcel.', action: 'ship(to="Tokyo")', observation: 'Parcel sent 📦' }
+          ],
+          success: 'Well planned: address → cost → ship. Gift is on its way!',
+          bluff: 'Out of order! You can’t ship or price the delivery before you know the address.'
+        },
+        {
+          goal: 'Catch the museum before it closes today.',
+          requiredToolIds: ['hours', 'maps', 'traffic', 'alarm'],
+          routeOrder: ['hours', 'maps', 'traffic', 'alarm'],
+          stations: [
+            { id: 'st-lib', name: 'Info Desk', icon: '🕑', x: 20, y: 22 },
+            { id: 'st-map', name: 'Map Office', icon: '🗺️', x: 76, y: 24 },
+            { id: 'st-traffic', name: 'Traffic Ctrl', icon: '🚦', x: 72, y: 70 },
+            { id: 'st-clock', name: 'Clock Tower', icon: '🔔', x: 24, y: 72 }
+          ],
+          toolShed: [
+            { id: 'hours', name: 'Closing time', icon: '🕑', desc: 'When it shuts', stationId: 'st-lib' },
+            { id: 'maps', name: 'Map route', icon: '🗺️', desc: 'Find the path', stationId: 'st-map' },
+            { id: 'traffic', name: 'Check traffic', icon: '🚦', desc: 'Live delays', stationId: 'st-traffic' },
+            { id: 'alarm', name: 'Set leave-alarm', icon: '🔔', desc: 'When to go', stationId: 'st-clock' }
+          ],
+          trace: [
+            { toolId: 'hours', thought: 'When does the museum close?', action: 'hours("museum")', observation: 'Closes 5:00 PM' },
+            { toolId: 'maps', thought: 'Find the route there.', action: 'maps(route="museum")', observation: '20 min drive' },
+            { toolId: 'traffic', thought: 'Check for live delays.', action: 'traffic()', observation: '+10 min jam' },
+            { toolId: 'alarm', thought: '30 min travel before 5 PM → leave by 4:30.', action: 'alarm("4:30 PM")', observation: 'Alarm set 🔔' }
+          ],
+          success: '4-step plan nailed: hours → route → traffic → alarm. You’ll make it!',
+          bluff: 'Out of order! The leave-by alarm needs the closing time, route AND traffic first.'
+        }
+      ]
+    },
+    mentorScript: [
+      { text: 'The agent has its tools — now YOU are the planner. Decide the ORDER it visits the city stations.', mood: 'explaining' },
+      { text: 'Drag the step cards up or down. Ask: does this step need something an earlier step produces?', mood: 'active' },
+      { text: 'Press Run Plan. The robot follows your route across the map, step by step.', mood: 'thinking' },
+      { text: 'Get the order right and the goal completes. Wrong order breaks the plan — try again!', mood: 'happy' }
+    ]
+  },
+  {
+    id: 'w4-m3',
+    title: 'When Things Break',
+    description: 'The final trial: the agent hits problems mid-mission. Help it REFLECT and re-plan to still reach the goal. 5 missions.',
+    kind: 'toolcity',
+    rewardXp: 50,
+    rewardCoins: 20,
+    concepts: ['agents', 'planning', 'tools'],
+    objectives: [
+      { id: 'run', text: 'Run the agent and watch its live loop' },
+      { id: 'reflect', text: 'Solve each breakdown by choosing a smart recovery' },
+      { id: 'clear-all', text: 'Recover through all 5 missions' }
+    ],
+    toolcity: {
+      mode: 'reflect',
+      recap: 'You saw REFLECTION! Real agents don’t give up when a step fails — they notice the problem, rethink, and pick a new action. Loop + reflection is what makes an agent robust.',
+      conceptCheck: {
+        question: 'When a tool fails, what should a good agent do?',
+        options: [
+          { text: 'Repeat the exact same failing step forever', correct: false },
+          { text: 'Notice the failure, reflect, and try a different action', correct: true },
+          { text: 'Make up a fake answer', correct: false }
+        ],
+        explain: 'Exactly! Reflection means the agent reads the failed result, rethinks its plan, and chooses a better next step.'
+      },
+      rounds: [
+        {
+          goal: 'Get today’s weather — but the Weather Tower is offline.',
+          requiredToolIds: ['weather', 'search'],
+          stations: [
+            { id: 'st-weather', name: 'Weather Tower', icon: '🌦️', x: 22, y: 24 },
+            { id: 'st-search', name: 'Web Kiosk', icon: '🔎', x: 74, y: 28 },
+            { id: 'st-lib', name: 'Library', icon: '📚', x: 68, y: 74 }
+          ],
+          toolShed: [
+            { id: 'weather', name: 'Weather', icon: '🌦️', desc: 'Live forecast', stationId: 'st-weather' },
+            { id: 'search', name: 'Web Search', icon: '🔎', desc: 'Look up online', stationId: 'st-search' }
+          ],
+          trace: [
+            { toolId: 'weather', thought: 'I’ll check the Weather Tower.', action: 'weather()', observation: '❌ ERROR: tower offline' },
+            { toolId: 'search', thought: 'Weather failed — I’ll look it up online instead.', action: 'search("weather today")', observation: 'Sunny, 30°C' },
+            { thought: 'Got it from another source.', action: 'reply()', observation: '"It’s sunny, 30°C today."' }
+          ],
+          obstacle: {
+            atStep: 0,
+            prompt: 'The Weather Tower is offline! What should the agent do?',
+            options: [
+              { text: 'Keep calling the broken Weather tool again', correct: false },
+              { text: 'Reflect and use Web Search to find the weather', correct: true },
+              { text: 'Guess the weather and move on', correct: false }
+            ],
+            explain: 'Yes! A broken tool means rethink, not repeat. The agent switches to Web Search to still reach the goal.'
+          },
+          success: 'The agent reflected, switched tools, and still answered — that’s a robust agent!',
+          bluff: 'Repeating a broken tool just fails again. Agents must reflect and change their action.'
+        },
+        {
+          goal: 'Buy the book — but your first payment is declined.',
+          requiredToolIds: ['search', 'pay', 'wallet'],
+          stations: [
+            { id: 'st-lib', name: 'Bookshop', icon: '🔎', x: 20, y: 24 },
+            { id: 'st-bank', name: 'Bank', icon: '💳', x: 74, y: 26 },
+            { id: 'st-wallet', name: 'Wallet App', icon: '👛', x: 68, y: 72 }
+          ],
+          toolShed: [
+            { id: 'search', name: 'Search book', icon: '🔎', desc: 'Find it', stationId: 'st-lib' },
+            { id: 'pay', name: 'Pay by card', icon: '💳', desc: 'Card checkout', stationId: 'st-bank' },
+            { id: 'wallet', name: 'Pay by wallet', icon: '👛', desc: 'Backup payment', stationId: 'st-wallet' }
+          ],
+          trace: [
+            { toolId: 'search', thought: 'Find the book first.', action: 'search("robot tales")', observation: 'Found: $9' },
+            { toolId: 'pay', thought: 'Pay with the card.', action: 'pay(card)', observation: '❌ Card declined' },
+            { toolId: 'wallet', thought: 'Card failed — try the wallet instead.', action: 'pay(wallet)', observation: 'Paid ✅' },
+            { thought: 'Payment went through the backup.', action: 'reply()', observation: '"Book purchased!"' }
+          ],
+          obstacle: {
+            atStep: 1,
+            prompt: 'The card was declined. What now?',
+            options: [
+              { text: 'Try the same declined card 10 more times', correct: false },
+              { text: 'Reflect and pay with the backup wallet', correct: true },
+              { text: 'Cancel and pretend it’s bought', correct: false }
+            ],
+            explain: 'Right! The agent reflects on the failure and switches to a working payment method.'
+          },
+          success: 'The agent recovered with a backup payment — goal reached!',
+          bluff: 'Retrying a declined card won’t work. Reflect and choose a different action.'
+        },
+        {
+          goal: 'Meet at the park — but it’s closed for repairs.',
+          requiredToolIds: ['maps', 'search', 'remind'],
+          stations: [
+            { id: 'st-map', name: 'Map Office', icon: '🗺️', x: 22, y: 22 },
+            { id: 'st-search', name: 'Web Kiosk', icon: '🔎', x: 74, y: 26 },
+            { id: 'st-clock', name: 'Clock Tower', icon: '⏰', x: 66, y: 74 }
+          ],
+          toolShed: [
+            { id: 'maps', name: 'Find park', icon: '🗺️', desc: 'Locate a park', stationId: 'st-map' },
+            { id: 'search', name: 'Web Search', icon: '🔎', desc: 'Find alternatives', stationId: 'st-search' },
+            { id: 'remind', name: 'Set reminder', icon: '⏰', desc: 'Tell friends', stationId: 'st-clock' }
+          ],
+          trace: [
+            { toolId: 'maps', thought: 'Find the nearest park.', action: 'maps(find="park")', observation: '❌ Central Park CLOSED' },
+            { toolId: 'search', thought: 'That park is closed — search for another open one.', action: 'search("open park nearby")', observation: 'Riverside Park is open' },
+            { toolId: 'remind', thought: 'Remind friends of the new spot.', action: 'remind("Meet at Riverside Park")', observation: 'Sent 🔔' }
+          ],
+          obstacle: {
+            atStep: 0,
+            prompt: 'The park is closed! What should the agent do?',
+            options: [
+              { text: 'Send everyone to the closed park anyway', correct: false },
+              { text: 'Reflect and search for another open park', correct: true },
+              { text: 'Give up on the meetup', correct: false }
+            ],
+            explain: 'Yes! The agent adapts its plan and finds an open alternative before reminding friends.'
+          },
+          success: 'The agent found an open park and updated the plan — meetup saved!',
+          bluff: 'Sending friends to a closed park fails the goal. Reflect and adapt.'
+        },
+        {
+          goal: 'Answer a math question — but you grabbed the wrong tool.',
+          requiredToolIds: ['weather', 'calc'],
+          stations: [
+            { id: 'st-weather', name: 'Weather Tower', icon: '🌦️', x: 24, y: 24 },
+            { id: 'st-bank', name: 'Bank', icon: '🧮', x: 74, y: 28 },
+            { id: 'st-lib', name: 'Library', icon: '📚', x: 66, y: 74 }
+          ],
+          toolShed: [
+            { id: 'weather', name: 'Weather', icon: '🌦️', desc: 'Forecast (wrong here)', stationId: 'st-weather' },
+            { id: 'calc', name: 'Calculator', icon: '🧮', desc: 'Exact math', stationId: 'st-bank' }
+          ],
+          trace: [
+            { toolId: 'weather', thought: 'Let me try the Weather tool… ', action: 'weather()', observation: '❌ Not a math tool' },
+            { toolId: 'calc', thought: 'Wrong tool — a math question needs the Calculator.', action: 'calc(15 * 8)', observation: '120' },
+            { thought: 'Now I have the answer.', action: 'reply()', observation: '"15 × 8 = 120."' }
+          ],
+          obstacle: {
+            atStep: 0,
+            prompt: 'The Weather tool can’t do math. What should the agent do?',
+            options: [
+              { text: 'Force the Weather tool to do math', correct: false },
+              { text: 'Reflect and switch to the Calculator', correct: true },
+              { text: 'Guess the math answer', correct: false }
+            ],
+            explain: 'Correct! The agent notices the tool mismatch and picks the right tool for the job.'
+          },
+          success: 'The agent caught its own mistake and switched to the Calculator — 120!',
+          bluff: 'The wrong tool can’t solve the task. Reflect and pick the correct one.'
+        },
+        {
+          goal: 'Translate a sign — but the Embassy has a long queue (times out).',
+          requiredToolIds: ['translate', 'camera', 'search'],
+          stations: [
+            { id: 'st-embassy', name: 'Embassy', icon: '🌐', x: 22, y: 22 },
+            { id: 'st-cam', name: 'Camera Booth', icon: '📷', x: 74, y: 26 },
+            { id: 'st-search', name: 'Web Kiosk', icon: '🔎', x: 66, y: 74 }
+          ],
+          toolShed: [
+            { id: 'translate', name: 'Translate', icon: '🌐', desc: 'Type & translate', stationId: 'st-embassy' },
+            { id: 'camera', name: 'Camera OCR', icon: '📷', desc: 'Read sign text', stationId: 'st-cam' },
+            { id: 'search', name: 'Web Search', icon: '🔎', desc: 'Translate online', stationId: 'st-search' }
+          ],
+          trace: [
+            { toolId: 'translate', thought: 'I’ll use the Embassy translate desk.', action: 'translate(sign)', observation: '❌ Timeout: long queue' },
+            { toolId: 'camera', thought: 'Timed out — first capture the sign text with the camera.', action: 'camera(read=sign)', observation: 'Text: "Salida"' },
+            { toolId: 'search', thought: 'Translate the captured text online.', action: 'search("Salida meaning")', observation: '"Exit"' },
+            { thought: 'Solved it another way.', action: 'reply()', observation: '"The sign means: Exit."' }
+          ],
+          obstacle: {
+            atStep: 0,
+            prompt: 'The Embassy translate desk timed out. Best recovery?',
+            options: [
+              { text: 'Wait in the same queue forever', correct: false },
+              { text: 'Reflect: capture the text, then translate it online', correct: true },
+              { text: 'Guess what the sign says', correct: false }
+            ],
+            explain: 'Great! The agent re-plans a new path — camera to read, then web to translate — to still reach the goal.'
+          },
+          success: 'The agent re-planned around the timeout and translated the sign — "Exit"!',
+          bluff: 'Waiting on a timed-out tool never finishes. Reflect and find another route to the goal.'
+        }
+      ]
+    },
+    mentorScript: [
+      { text: 'Final trial, Agent Builder! Out in the real world, tools fail, places close, plans break.', mood: 'celebrating' },
+      { text: 'Run the agent and watch. When a step FAILS (❌), the mission pauses and asks you what to do.', mood: 'explaining' },
+      { text: 'A great agent REFLECTS: it reads the failure, rethinks, and picks a smarter next action.', mood: 'active' },
+      { text: 'Choose the smart recovery each time. Get the agent to its goal in all 5 — you’ll be a true Agent Master!', mood: 'happy' }
     ]
   }
 ];
