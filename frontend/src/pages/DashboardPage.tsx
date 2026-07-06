@@ -241,7 +241,7 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
     },
     {
       id: 5,
-      title: 'Model Mountain',
+      title: 'RAG Station',
       image: '/2dassets/world-model-mountain.png',
       missionsText: '0/3 Missions',
       x: '62%',

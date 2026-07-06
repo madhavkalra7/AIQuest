@@ -11,7 +11,7 @@ export interface DialogueStep {
   highlightNodeId?: string;
 }
 
-export type QuestKind = 'pipeline' | 'librarian' | 'toolcity' | 'maze' | 'assembly';
+export type QuestKind = 'pipeline' | 'librarian' | 'toolcity' | 'maze' | 'assembly' | 'ragstation';
 
 /** A single piece of knowledge the player files into the Meaning Map (World 3 / RAG). */
 export interface KnowledgeCard {
@@ -129,6 +129,57 @@ export interface ToolCityConfig {
   recap: string;
 }
 
+// ===================== WORLD 5 — RAG STATION (3D, Among-Us-style RAG walk) =====================
+// A 3D space station. The player's robot walks room-to-room; each room is one
+// STAGE of the RAG pipeline. At each station it does a mini interactive task and
+// learns that step. Complete all stations in order to answer a question with RAG.
+
+/** The kind of interactive mini-task a RAG station presents. */
+export type RagTaskType =
+  | 'intake'   // pick the right source document
+  | 'chunk'    // split a document into good-sized chunks
+  | 'embed'    // map a chunk's meaning to a coordinate (embeddings)
+  | 'store'    // place embedded chunks into the vector database
+  | 'retrieve' // pull the top-k chunks nearest the question
+  | 'generate';// combine retrieved chunks into a grounded answer
+
+/** One physical station in the 3D map = one RAG stage. */
+export interface RagStation {
+  id: string;
+  stage: RagTaskType;
+  name: string;       // room name, e.g. "Chunking Bay"
+  icon: string;
+  color: string;      // neon accent for this room
+  pos: [number, number]; // grid cell (x, z) on the 3D floor
+  /** What this stage teaches, in kid language. */
+  teach: string;
+  /** The task payload (shape depends on `stage`). */
+  task: RagTask;
+}
+
+/** Discriminated task payloads for each stage. */
+export type RagTask =
+  | { type: 'intake'; prompt: string; options: { id: string; label: string; correct: boolean; why: string }[] }
+  | { type: 'chunk'; prompt: string; document: string; sentences: string[]; correctChunks: number[][] /* indices grouped */; explain: string }
+  | { type: 'embed'; prompt: string; chunkText: string; choices: { id: string; label: string; x: number; y: number; correct: boolean }[]; explain: string }
+  | { type: 'store'; prompt: string; chunks: { id: string; text: string; x: number; y: number }[]; explain: string }
+  | { type: 'retrieve'; prompt: string; question: string; chunks: { id: string; text: string; meaning: number; trap?: boolean }[]; topK: number; correctIds: string[]; explain: string }
+  | { type: 'generate'; prompt: string; retrieved: string[]; grounded: string; hallucinated: string; explain: string };
+
+export interface RagStationConfig {
+  /** The end-goal question this RAG pipeline will answer. */
+  question: string;
+  /** The stations the robot must complete, in pipeline order. */
+  stations: RagStation[];
+  /** Mid-mission concept check. */
+  conceptCheck: {
+    question: string;
+    options: { text: string; correct: boolean }[];
+    explain: string;
+  };
+  recap: string;
+}
+
 export interface Quest {
   id: string;
   title: string;
@@ -147,6 +198,8 @@ export interface Quest {
   librarian?: LibrarianConfig;
   /** Only used by 'toolcity' quests (World 4 — Agent City). */
   toolcity?: ToolCityConfig;
+  /** Only used by 'ragstation' quests (World 5 — 3D RAG Station). */
+  ragstation?: RagStationConfig;
   objectives: { id: string; text: string }[];
   mentorScript: DialogueStep[];
 }
@@ -1426,6 +1479,316 @@ export const quests: Quest[] = [
       { text: 'Run the agent and watch. When a step FAILS (❌), the mission pauses and asks you what to do.', mood: 'explaining' },
       { text: 'A great agent REFLECTS: it reads the failure, rethinks, and picks a smarter next action.', mood: 'active' },
       { text: 'Choose the smart recovery each time. Get the agent to its goal in all 5 — you’ll be a true Agent Master!', mood: 'happy' }
+    ]
+  }
+,
+
+  // ===================================================================
+  // WORLD 5 — RAG STATION :: 3D "Among-Us"-style RAG walk (Model Mountain)
+  // The robot walks a 3D space station, room by room, completing each stage of
+  // the RAG pipeline as an interactive task:
+  //   intake -> chunk -> embed -> store -> retrieve -> generate
+  // 3 missions, each a full pipeline that answers a real question with RAG.
+  // ===================================================================
+  {
+    id: 'w5-m1',
+    title: 'RAG Station: First Boot',
+    description: 'Walk the 3D station and run the full RAG pipeline — document to grounded answer — one room at a time.',
+    kind: 'ragstation',
+    rewardXp: 50,
+    rewardCoins: 20,
+    concepts: ['retrieval', 'chunking', 'embeddings', 'hallucination'],
+    objectives: [
+      { id: 'visit-all', text: 'Complete every station of the RAG pipeline' },
+      { id: 'grounded', text: 'Produce a grounded answer at the Generator' },
+      { id: 'concept', text: 'Pass the RAG concept check' }
+    ],
+    ragstation: {
+      question: 'How do honeybees make honey?',
+      recap: 'You ran a full RAG pipeline! Load a document → chunk it → embed the meaning → store it → retrieve the closest chunks → generate a grounded answer. This is exactly how an AI reads a document to answer you.',
+      conceptCheck: {
+        question: 'Put the RAG steps in the right order.',
+        options: [
+          { text: 'Chunk → Retrieve → Answer, with no storing', correct: false },
+          { text: 'Load → Chunk → Embed → Store → Retrieve → Generate', correct: true },
+          { text: 'Just ask the AI and hope it knows', correct: false }
+        ],
+        explain: 'Right! RAG loads and splits a document, turns chunks into meaning-coordinates, stores them, retrieves the closest to your question, and only then generates the answer.'
+      },
+      stations: [
+        {
+          id: 's1', stage: 'intake', name: 'Intake Bay', icon: '📄', color: '#22d3ee', pos: [0, 0],
+          teach: 'RAG starts with a SOURCE. The AI can only answer from documents you actually give it.',
+          task: { type: 'intake', prompt: 'The question is about honeybees. Which document should we load?', options: [
+            { id: 'a', label: '🐝 "All About Honeybees" (guide)', correct: true, why: 'It’s the source that actually covers honeybees.' },
+            { id: 'b', label: '🚗 "Car Engine Manual"', correct: false, why: 'Wrong topic — RAG can only use relevant sources.' },
+            { id: 'c', label: '🍕 "Pizza Recipes"', correct: false, why: 'Off-topic; the AI would find nothing useful.' }
+          ] }
+        },
+        {
+          id: 's2', stage: 'chunk', name: 'Chunking Bay', icon: '✂️', color: '#a78bfa', pos: [1, 0],
+          teach: 'Big documents are CHUNKED into small pieces so the AI can fetch only the exact bit it needs.',
+          task: { type: 'chunk', prompt: 'Split the page into 3 clean chunks (one idea each). Tap a cut-line between sentences.',
+            document: 'Bees collect nectar from flowers. They store the nectar in a special stomach. Back at the hive, they pass it mouth to mouth. Enzymes slowly turn the nectar into honey. The bees fan it with their wings to dry it. Finally the honey is sealed in wax cells.',
+            sentences: [
+              'Bees collect nectar from flowers.',
+              'They store the nectar in a special stomach.',
+              'Back at the hive, they pass it mouth to mouth.',
+              'Enzymes slowly turn the nectar into honey.',
+              'The bees fan it with their wings to dry it.',
+              'Finally the honey is sealed in wax cells.'
+            ],
+            correctChunks: [[0,1],[2,3],[4,5]],
+            explain: 'Good chunks keep one idea together and aren’t too big — that makes retrieval precise.' }
+        },
+        {
+          id: 's3', stage: 'embed', name: 'Embedding Lab', icon: '🧭', color: '#34d399', pos: [2, 0],
+          teach: 'EMBEDDING turns a chunk’s MEANING into a coordinate. Similar meanings land close together.',
+          task: { type: 'embed', prompt: 'Where on the meaning-map does this chunk belong?', chunkText: 'Enzymes slowly turn the nectar into honey.',
+            choices: [
+              { id: 'a', label: 'Near “making honey”', x: 72, y: 34, correct: true },
+              { id: 'b', label: 'Near “car engines”', x: 20, y: 78, correct: false },
+              { id: 'c', label: 'Near “ocean tides”', x: 30, y: 20, correct: false }
+            ],
+            explain: 'Meaning, not words: this chunk is about turning nectar into honey, so it sits by other honey-making ideas.' }
+        },
+        {
+          id: 's4', stage: 'store', name: 'Vector Vault', icon: '🗄️', color: '#fbbf24', pos: [2, 1],
+          teach: 'The embedded chunks are STORED in a vector database, ready to be searched later.',
+          task: { type: 'store', prompt: 'Drop each chunk into the Vault to store its meaning-coordinate.', chunks: [
+            { id: 'c1', text: 'Bees collect nectar…', x: 66, y: 40 },
+            { id: 'c2', text: 'Enzymes turn nectar into honey…', x: 74, y: 32 },
+            { id: 'c3', text: 'Honey is sealed in wax…', x: 70, y: 48 }
+          ], explain: 'Now every chunk lives in the vector store and can be found by meaning.' }
+        },
+        {
+          id: 's5', stage: 'retrieve', name: 'Retrieval Deck', icon: '🎯', color: '#f472b6', pos: [1, 1],
+          teach: 'RETRIEVAL pulls the chunks whose meaning is CLOSEST to your question.',
+          task: { type: 'retrieve', prompt: 'Question: “How do bees make honey?” Retrieve the 2 closest chunks.', question: 'How do bees make honey?', topK: 2,
+            chunks: [
+              { id: 'c1', text: 'Enzymes slowly turn the nectar into honey.', meaning: 0.95 },
+              { id: 'c2', text: 'Bees collect nectar from flowers.', meaning: 0.88 },
+              { id: 'c3', text: 'Bees have five eyes and two wings.', meaning: 0.15, trap: true }
+            ], correctIds: ['c1', 'c2'],
+            explain: 'The two nectar/honey chunks are closest in meaning. The “five eyes” chunk is about bee bodies — a trap.' }
+        },
+        {
+          id: 's6', stage: 'generate', name: 'Generator Core', icon: '✨', color: '#60a5fa', pos: [0, 1],
+          teach: 'GENERATION writes the answer using ONLY the retrieved chunks — grounded, not guessed.',
+          task: { type: 'generate', prompt: 'Feed the retrieved chunks to the AI and read the grounded answer.',
+            retrieved: ['Bees collect nectar from flowers.', 'Enzymes slowly turn the nectar into honey.'],
+            grounded: 'Bees collect nectar from flowers, then enzymes slowly turn that nectar into honey back at the hive.',
+            hallucinated: 'Bees buy honey from the honey shop and repaint it yellow. (⚠️ what the AI says with NO retrieved chunks!)',
+            explain: 'With real retrieved chunks the answer is grounded and correct. With none, the AI hallucinates.' }
+        }
+      ]
+    },
+    mentorScript: [
+      { text: 'Welcome aboard RAG Station! Walk your robot room to room — each room is one step of RAG.', mood: 'happy' },
+      { text: 'Move with WASD or the arrow pad, and step onto a glowing pad to start that room’s task.', mood: 'explaining' },
+      { text: 'Intake → Chunk → Embed → Store → Retrieve → Generate. Do them in order to answer the question!', mood: 'active' },
+      { text: 'Finish all six rooms to see a grounded answer light up the Generator Core.', mood: 'happy' }
+    ]
+  },
+  {
+    id: 'w5-m2',
+    title: 'RAG Station: Trap Sector',
+    description: 'Run the pipeline again — but this sector is full of traps: wrong sources, bad chunks and lookalike vectors.',
+    kind: 'ragstation',
+    rewardXp: 50,
+    rewardCoins: 20,
+    concepts: ['chunking', 'embeddings', 'similarity', 'retrieval'],
+    objectives: [
+      { id: 'visit-all', text: 'Clear every station without falling for a trap' },
+      { id: 'grounded', text: 'Generate the correct grounded answer' },
+      { id: 'concept', text: 'Pass the concept check' }
+    ],
+    ragstation: {
+      question: 'Why do volcanoes erupt?',
+      recap: 'Even with traps, RAG works because it ranks by MEANING. Clean chunks + correct embeddings + top-k retrieval keep the answer grounded.',
+      conceptCheck: {
+        question: 'A chunk shares the word “rock” but is about music. Why is it wrong for a volcano question?',
+        options: [
+          { text: 'It uses too many letters', correct: false },
+          { text: 'Same word, but different MEANING — embeddings place it far away', correct: true },
+          { text: 'Music is always wrong', correct: false }
+        ],
+        explain: 'Right! Embeddings compare meaning, not spelling. “Rock music” sits far from “molten rock”, so retrieval skips it.'
+      },
+      stations: [
+        {
+          id: 's1', stage: 'intake', name: 'Intake Bay', icon: '📄', color: '#22d3ee', pos: [0, 0],
+          teach: 'Pick the source that truly matches the question — topic overlap by WORDS can fool you.',
+          task: { type: 'intake', prompt: 'Question is about volcanoes erupting. Which source?', options: [
+            { id: 'a', label: '🌋 "How Volcanoes Work"', correct: true, why: 'Directly about eruptions.' },
+            { id: 'b', label: '🎸 "History of Rock Music"', correct: false, why: 'Shares the word “rock” but wrong meaning!' },
+            { id: 'c', label: '🧊 "Glaciers & Ice"', correct: false, why: 'Related to geology but not eruptions.' }
+          ] }
+        },
+        {
+          id: 's2', stage: 'chunk', name: 'Chunking Bay', icon: '✂️', color: '#a78bfa', pos: [1, 0],
+          teach: 'Chunk by idea. Cutting mid-idea or making giant chunks hurts retrieval.',
+          task: { type: 'chunk', prompt: 'Split into 3 idea-sized chunks by tapping the cut-lines.',
+            document: 'Deep underground, heat melts rock into magma. Gas builds up pressure inside the magma. When pressure is too high, magma pushes upward. It bursts through a weak spot in the crust. Lava, ash and gas shoot out. That burst is called an eruption.',
+            sentences: [
+              'Deep underground, heat melts rock into magma.',
+              'Gas builds up pressure inside the magma.',
+              'When pressure is too high, magma pushes upward.',
+              'It bursts through a weak spot in the crust.',
+              'Lava, ash and gas shoot out.',
+              'That burst is called an eruption.'
+            ],
+            correctChunks: [[0,1],[2,3],[4,5]],
+            explain: 'Each chunk holds one cause→effect idea, so retrieval can grab exactly the right part.' }
+        },
+        {
+          id: 's3', stage: 'embed', name: 'Embedding Lab', icon: '🧭', color: '#34d399', pos: [2, 0],
+          teach: 'Embed by MEANING. Watch for word-traps that look similar but mean different things.',
+          task: { type: 'embed', prompt: 'Place this chunk on the meaning-map.', chunkText: 'Gas builds up pressure inside the magma.',
+            choices: [
+              { id: 'a', label: 'Near “volcano pressure”', x: 70, y: 30, correct: true },
+              { id: 'b', label: 'Near “rock band on stage”', x: 24, y: 74, correct: false },
+              { id: 'c', label: 'Near “balloon party games”', x: 34, y: 22, correct: false }
+            ],
+            explain: 'It’s about pressure inside magma, so it lives near volcano ideas — not “rock music” or “balloons”.' }
+        },
+        {
+          id: 's4', stage: 'store', name: 'Vector Vault', icon: '🗄️', color: '#fbbf24', pos: [2, 1],
+          teach: 'Store all good chunks. A trap chunk stored here would pollute later searches.',
+          task: { type: 'store', prompt: 'Store the 3 volcano chunks (skip the trap if you see one).', chunks: [
+            { id: 'c1', text: 'Heat melts rock into magma…', x: 66, y: 34 },
+            { id: 'c2', text: 'Pressure pushes magma up…', x: 72, y: 28 },
+            { id: 'c3', text: 'Lava and ash burst out…', x: 68, y: 40 }
+          ], explain: 'Clean chunks stored → reliable retrieval later.' }
+        },
+        {
+          id: 's5', stage: 'retrieve', name: 'Retrieval Deck', icon: '🎯', color: '#f472b6', pos: [1, 1],
+          teach: 'Retrieve top-k by meaning and IGNORE the sneaky lookalike.',
+          task: { type: 'retrieve', prompt: 'Question: “Why do volcanoes erupt?” Retrieve the 2 closest chunks.', question: 'Why do volcanoes erupt?', topK: 2,
+            chunks: [
+              { id: 'c1', text: 'Pressure pushes magma upward until it bursts.', meaning: 0.96 },
+              { id: 'c2', text: 'Heat melts rock into magma underground.', meaning: 0.9 },
+              { id: 'c3', text: 'Rock music became popular in the 1950s.', meaning: 0.08, trap: true }
+            ], correctIds: ['c1', 'c2'],
+            explain: 'Pressure + magma chunks are closest. The “rock music” chunk is a pure word-trap.' }
+        },
+        {
+          id: 's6', stage: 'generate', name: 'Generator Core', icon: '✨', color: '#60a5fa', pos: [0, 1],
+          teach: 'Generate strictly from retrieved chunks so the answer stays grounded.',
+          task: { type: 'generate', prompt: 'Generate the grounded answer from your retrieved chunks.',
+            retrieved: ['Heat melts rock into magma underground.', 'Pressure pushes magma upward until it bursts.'],
+            grounded: 'Volcanoes erupt because underground heat melts rock into magma, and rising pressure pushes that magma up until it bursts through the crust.',
+            hallucinated: 'Volcanoes erupt when rock bands play too loudly nearby. (⚠️ what happens if a word-trap sneaks in!)',
+            explain: 'Grounded on the right chunks = correct science. A trap chunk would ruin the answer.' }
+        }
+      ]
+    },
+    mentorScript: [
+      { text: 'Trap Sector online! Same six rooms, but decoys are hiding among the sources, chunks and vectors.', mood: 'explaining' },
+      { text: 'Judge everything by MEANING, not matching words. A word-trap looks right but sits far away in vector space.', mood: 'thinking' },
+      { text: 'Clear each room carefully and keep the traps out of your vault.', mood: 'active' },
+      { text: 'Reach the Generator with clean chunks for a perfectly grounded answer!', mood: 'happy' }
+    ]
+  },
+  {
+    id: 'w5-m3',
+    title: 'RAG Station: Core Reactor',
+    description: 'The final run: a longer document, tighter chunking, top-3 retrieval and a hallucination test at the core.',
+    kind: 'ragstation',
+    rewardXp: 50,
+    rewardCoins: 20,
+    concepts: ['chunking', 'embeddings', 'similarity', 'retrieval', 'hallucination'],
+    objectives: [
+      { id: 'visit-all', text: 'Complete the advanced pipeline end to end' },
+      { id: 'grounded', text: 'Beat the hallucination test at the Generator' },
+      { id: 'concept', text: 'Pass the final concept check' }
+    ],
+    ragstation: {
+      question: 'How does the water cycle work?',
+      recap: 'You’re a RAG Engineer! You handled a bigger document, tighter chunks, top-3 retrieval, and proved you know grounded vs hallucinated answers. This is real production RAG, kid-sized.',
+      conceptCheck: {
+        question: 'Why does RAG give better answers than asking the AI with no documents?',
+        options: [
+          { text: 'It doesn’t; guessing is fine', correct: false },
+          { text: 'It grounds the answer in retrieved real chunks, cutting hallucination', correct: true },
+          { text: 'It makes the AI type faster', correct: false }
+        ],
+        explain: 'Exactly! Retrieval gives the AI real facts to base its answer on, so it stops making things up.'
+      },
+      stations: [
+        {
+          id: 's1', stage: 'intake', name: 'Intake Bay', icon: '📄', color: '#22d3ee', pos: [0, 0],
+          teach: 'Choose the best-matching source for a water-cycle question.',
+          task: { type: 'intake', prompt: 'Question is about the water cycle. Which source?', options: [
+            { id: 'a', label: '💧 "Earth’s Water Cycle"', correct: true, why: 'Exactly on topic.' },
+            { id: 'b', label: '🚰 "How to Fix a Leaky Tap"', correct: false, why: 'About plumbing, not the cycle.' },
+            { id: 'c', label: '🌊 "Famous Surfing Beaches"', correct: false, why: 'Water-themed but off-topic.' }
+          ] }
+        },
+        {
+          id: 's2', stage: 'chunk', name: 'Chunking Bay', icon: '✂️', color: '#a78bfa', pos: [1, 0],
+          teach: 'Tighter chunking: split this into 3 stages of the cycle.',
+          task: { type: 'chunk', prompt: 'Cut into 3 chunks: evaporation, condensation, precipitation.',
+            document: 'The sun heats water in oceans and lakes. The warm water evaporates into vapor and rises. High up, the vapor cools down. It condenses into tiny droplets that form clouds. When droplets get heavy they fall. This falling water is rain or snow.',
+            sentences: [
+              'The sun heats water in oceans and lakes.',
+              'The warm water evaporates into vapor and rises.',
+              'High up, the vapor cools down.',
+              'It condenses into tiny droplets that form clouds.',
+              'When droplets get heavy they fall.',
+              'This falling water is rain or snow.'
+            ],
+            correctChunks: [[0,1],[2,3],[4,5]],
+            explain: 'Each chunk is one stage of the cycle — perfect for precise retrieval.' }
+        },
+        {
+          id: 's3', stage: 'embed', name: 'Embedding Lab', icon: '🧭', color: '#34d399', pos: [2, 0],
+          teach: 'Embed this stage by meaning.',
+          task: { type: 'embed', prompt: 'Place this chunk on the meaning-map.', chunkText: 'It condenses into tiny droplets that form clouds.',
+            choices: [
+              { id: 'a', label: 'Near “clouds & condensation”', x: 68, y: 30, correct: true },
+              { id: 'b', label: 'Near “desert sand dunes”', x: 26, y: 72, correct: false },
+              { id: 'c', label: 'Near “computer clouds (servers)”', x: 34, y: 24, correct: false }
+            ],
+            explain: 'Weather clouds ≠ computer “cloud”. Meaning places it with condensation ideas.' }
+        },
+        {
+          id: 's4', stage: 'store', name: 'Vector Vault', icon: '🗄️', color: '#fbbf24', pos: [2, 1],
+          teach: 'Store the three cycle chunks.',
+          task: { type: 'store', prompt: 'Store all three water-cycle chunks.', chunks: [
+            { id: 'c1', text: 'Sun evaporates water into vapor…', x: 64, y: 36 },
+            { id: 'c2', text: 'Vapor cools and condenses into clouds…', x: 70, y: 30 },
+            { id: 'c3', text: 'Heavy droplets fall as rain or snow…', x: 66, y: 44 }
+          ], explain: 'All stored → ready for retrieval.' }
+        },
+        {
+          id: 's5', stage: 'retrieve', name: 'Retrieval Deck', icon: '🎯', color: '#f472b6', pos: [1, 1],
+          teach: 'Top-3 retrieval: pull all three stages, skip the trap.',
+          task: { type: 'retrieve', prompt: 'Question: “How does the water cycle work?” Retrieve the 3 closest chunks.', question: 'How does the water cycle work?', topK: 3,
+            chunks: [
+              { id: 'c1', text: 'Sun evaporates water into vapor.', meaning: 0.94 },
+              { id: 'c2', text: 'Vapor cools and condenses into clouds.', meaning: 0.93 },
+              { id: 'c3', text: 'Heavy droplets fall as rain or snow.', meaning: 0.9 },
+              { id: 'c4', text: 'Cloud storage keeps your files online.', meaning: 0.1, trap: true }
+            ], correctIds: ['c1', 'c2', 'c3'],
+            explain: 'All three cycle stages are needed. “Cloud storage” is a computing word-trap.' }
+        },
+        {
+          id: 's6', stage: 'generate', name: 'Generator Core', icon: '✨', color: '#60a5fa', pos: [0, 1],
+          teach: 'Final test: grounded answer vs hallucination.',
+          task: { type: 'generate', prompt: 'Generate the grounded answer from your 3 retrieved chunks.',
+            retrieved: ['Sun evaporates water into vapor.', 'Vapor cools and condenses into clouds.', 'Heavy droplets fall as rain or snow.'],
+            grounded: 'The sun evaporates water into vapor, which cools and condenses into clouds, and when the droplets get heavy they fall back down as rain or snow — then it repeats.',
+            hallucinated: 'The water cycle is when servers upload rain to the cloud for download later. (⚠️ a word-trap hallucination!)',
+            explain: 'Three grounded chunks → a complete, correct water-cycle answer. Traps would derail it.' }
+        }
+      ]
+    },
+    mentorScript: [
+      { text: 'Core Reactor: the final run! Bigger document, tighter chunks, top-3 retrieval — the real deal.', mood: 'celebrating' },
+      { text: 'Walk the full pipeline once more and keep every step grounded in meaning.', mood: 'explaining' },
+      { text: 'At the Generator, you’ll compare a grounded answer against a hallucination — pick the truth.', mood: 'active' },
+      { text: 'Clear it and you graduate as a true RAG Engineer!', mood: 'happy' }
     ]
   }
 ];
