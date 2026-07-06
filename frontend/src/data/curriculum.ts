@@ -11,7 +11,7 @@ export interface DialogueStep {
   highlightNodeId?: string;
 }
 
-export type QuestKind = 'pipeline' | 'librarian' | 'toolcity' | 'maze' | 'assembly';
+export type QuestKind = 'pipeline' | 'librarian' | 'toolcity' | 'maze' | 'assembly' | 'ragstation';
 
 /** A single piece of knowledge the player files into the Meaning Map (World 3 / RAG). */
 export interface KnowledgeCard {
@@ -59,6 +59,127 @@ export interface LibrarianConfig {
   recap: string;
 }
 
+// ===================== WORLD 4 — AGENT CITY (Agents / Tool Calling / ReAct loop) =====================
+// "Live Agent City Map": a top-down city canvas where an AI robot physically
+// travels to tool-stations, running a visible Think -> Act -> Observe loop.
+// The player configures the agent (equip tools / plan route / recover from
+// failures) and watches it autonomously reach the goal.
+
+/** A building on the city map that houses one tool. */
+export interface CityStation {
+  id: string;
+  name: string;
+  icon: string;
+  x: number; // 0..100 (% of canvas width)
+  y: number; // 0..100 (% of canvas height)
+}
+
+/** A tool the agent can equip onto its toolbelt. */
+export interface CityTool {
+  id: string;
+  name: string;
+  icon: string;
+  desc: string;
+  /** Which station on the map this tool lives at (robot walks there to use it). */
+  stationId: string;
+}
+
+/** One step of the agent's ReAct loop, played as an animation. */
+export interface ReactStep {
+  /** Which equipped tool this step needs (undefined = pure reasoning, no travel). */
+  toolId?: string;
+  thought: string;      // shown as a thought bubble before acting
+  action: string;       // e.g. weather("Delhi")
+  observation: string;  // the tool's returned result
+}
+
+/** Which interaction a mission uses on the shared city canvas. */
+export type AgentCityMode = 'equip' | 'route' | 'reflect';
+
+export interface AgentRound {
+  goal: string;
+  stations: CityStation[];
+  /** Tools offered in the shed (includes distractors the goal does NOT need). */
+  toolShed: CityTool[];
+  /** Tools genuinely required to complete the goal. */
+  requiredToolIds: string[];
+  /** The successful ReAct trace (ordered). Each tool step maps to a station. */
+  trace: ReactStep[];
+  /** 'route' mode: the correct order of tool ids the agent must visit. */
+  routeOrder?: string[];
+  /** 'reflect' mode: a mid-run breakdown the player must resolve. */
+  obstacle?: {
+    atStep: number; // trace index where it strikes
+    prompt: string;
+    options: { text: string; correct: boolean }[];
+    explain: string;
+  };
+  success: string;
+  bluff: string;
+}
+
+export interface ToolCityConfig {
+  mode: AgentCityMode;
+  rounds: AgentRound[];
+  conceptCheck: {
+    question: string;
+    options: { text: string; correct: boolean }[];
+    explain: string;
+  };
+  recap: string;
+}
+
+// ===================== WORLD 5 — RAG STATION (3D, Among-Us-style RAG walk) =====================
+// A 3D space station. The player's robot walks room-to-room; each room is one
+// STAGE of the RAG pipeline. At each station it does a mini interactive task and
+// learns that step. Complete all stations in order to answer a question with RAG.
+
+/** The kind of interactive mini-task a RAG station presents. */
+export type RagTaskType =
+  | 'intake'   // pick the right source document
+  | 'chunk'    // split a document into good-sized chunks
+  | 'embed'    // map a chunk's meaning to a coordinate (embeddings)
+  | 'store'    // place embedded chunks into the vector database
+  | 'retrieve' // pull the top-k chunks nearest the question
+  | 'generate';// combine retrieved chunks into a grounded answer
+
+/** One physical station in the 3D map = one RAG stage. */
+export interface RagStation {
+  id: string;
+  stage: RagTaskType;
+  name: string;       // room name, e.g. "Chunking Bay"
+  icon: string;
+  color: string;      // neon accent for this room
+  pos: [number, number]; // grid cell (x, z) on the 3D floor
+  /** What this stage teaches, in kid language. */
+  teach: string;
+  /** The task payload (shape depends on `stage`). */
+  task: RagTask;
+}
+
+/** Discriminated task payloads for each stage. */
+export type RagTask =
+  | { type: 'intake'; prompt: string; options: { id: string; label: string; correct: boolean; why: string }[] }
+  | { type: 'chunk'; prompt: string; document: string; sentences: string[]; correctChunks: number[][] /* indices grouped */; explain: string }
+  | { type: 'embed'; prompt: string; chunkText: string; choices: { id: string; label: string; x: number; y: number; correct: boolean }[]; explain: string }
+  | { type: 'store'; prompt: string; chunks: { id: string; text: string; x: number; y: number }[]; explain: string }
+  | { type: 'retrieve'; prompt: string; question: string; chunks: { id: string; text: string; meaning: number; trap?: boolean }[]; topK: number; correctIds: string[]; explain: string }
+  | { type: 'generate'; prompt: string; retrieved: string[]; grounded: string; hallucinated: string; explain: string };
+
+export interface RagStationConfig {
+  /** The end-goal question this RAG pipeline will answer. */
+  question: string;
+  /** The stations the robot must complete, in pipeline order. */
+  stations: RagStation[];
+  /** Mid-mission concept check. */
+  conceptCheck: {
+    question: string;
+    options: { text: string; correct: boolean }[];
+    explain: string;
+  };
+  recap: string;
+}
+
 export interface Quest {
   id: string;
   title: string;
@@ -75,6 +196,10 @@ export interface Quest {
   };
   /** Only used by 'librarian' quests (World 3). */
   librarian?: LibrarianConfig;
+  /** Only used by 'toolcity' quests (World 4 — Agent City). */
+  toolcity?: ToolCityConfig;
+  /** Only used by 'ragstation' quests (World 5 — 3D RAG Station). */
+  ragstation?: RagStationConfig;
   objectives: { id: string; text: string }[];
   mentorScript: DialogueStep[];
 }
@@ -139,6 +264,30 @@ export const conceptCards: Record<string, ConceptCard> = {
     title: 'Hallucination',
     definition: 'When an AI confidently makes up an answer because it had no real information to rely on.',
     example: 'Ask an AI about a made-up book and it may invent a fake author and plot.'
+  },
+  tools: {
+    id: 'tools',
+    title: 'Tools',
+    definition: 'Extra abilities an AI can call — like weather, a calculator, or a clock — to do things its own brain cannot.',
+    example: 'An AI can’t feel today’s weather, so it calls a Weather tool to fetch it.'
+  },
+  'function-calling': {
+    id: 'function-calling',
+    title: 'Function Calling',
+    definition: 'The AI decides WHICH tool to use and fills in the right inputs (arguments), like filling a form.',
+    example: 'weather(city = "Paris", when = "tomorrow")'
+  },
+  agents: {
+    id: 'agents',
+    title: 'Agents',
+    definition: 'An AI that doesn’t just answer once — it makes a plan, uses tools step by step, and works toward a goal.',
+    example: 'To plan a picnic: check weather → find a park → set a reminder.'
+  },
+  planning: {
+    id: 'planning',
+    title: 'Planning',
+    definition: 'Breaking a big goal into an ordered list of smaller steps the agent can carry out one by one.',
+    example: 'Goal: bake cookies → find recipe → measure amounts → set a timer.'
   }
 };
 
@@ -838,6 +987,808 @@ export const quests: Quest[] = [
       { text: 'DRAG chunks up or down. The top few (highlighted) are what the AI RETRIEVES.', mood: 'explaining' },
       { text: 'Trap chunks are close-ish but off-topic — keep them below the retrieval line. Watch the meters.', mood: 'active' },
       { text: 'Ask AI for the grounded answer. Clear all 5 and you are a true RAG Engineer!', mood: 'happy' }
+    ]
+  }
+,
+
+  // ===================================================================
+  // WORLD 4 — AGENT CITY :: "Live Agent City Map" (Agents / ReAct loop)
+  // High-canvas game: a top-down city where an AI robot physically walks to
+  // tool-stations, running a visible Think -> Act -> Observe loop.
+  //   m1 equip   — equip the agent with the right tools, then watch it solve
+  //   m2 route   — plan the ORDER the agent visits stations (dependencies)
+  //   m3 reflect — the agent hits a failure mid-run; choose how it re-plans
+  // ===================================================================
+  {
+    id: 'w4-m1',
+    title: 'Equip the Agent',
+    description: 'Give your AI robot the right tools, then watch it think, walk the city, and solve the goal on its own. 5 missions.',
+    kind: 'toolcity',
+    rewardXp: 50,
+    rewardCoins: 20,
+    concepts: ['agents', 'tools', 'function-calling'],
+    objectives: [
+      { id: 'equip', text: 'Equip the agent with the tools its goal needs' },
+      { id: 'no-extra', text: 'Leave out tools the goal does NOT need' },
+      { id: 'clear-all', text: 'Watch the agent complete all 5 goals' }
+    ],
+    toolcity: {
+      mode: 'equip',
+      recap: 'You built an AGENT! It doesn’t answer in one shot — it makes a plan and uses tools step by step (Think → Act → Observe) until the goal is done. Equip only the tools the job needs.',
+      conceptCheck: {
+        question: 'What is the agent doing when it "Thinks → Acts → Observes" over and over?',
+        options: [
+          { text: 'Wasting time', correct: false },
+          { text: 'Running its agent loop: plan a step, use a tool, read the result', correct: true },
+          { text: 'Answering instantly from memory', correct: false }
+        ],
+        explain: 'Right! That repeating loop is what makes an AGENT. It reasons, calls a tool, reads the result, then decides the next step.'
+      },
+      rounds: [
+        {
+          goal: 'Tell the citizen if they need an umbrella tomorrow.',
+          requiredToolIds: ['weather'],
+          stations: [
+            { id: 'st-weather', name: 'Weather Tower', icon: '🌦️', x: 22, y: 24 },
+            { id: 'st-bank', name: 'Bank', icon: '🏦', x: 74, y: 30 },
+            { id: 'st-lib', name: 'Library', icon: '📚', x: 70, y: 74 },
+            { id: 'st-map', name: 'Map Office', icon: '🗺️', x: 26, y: 72 }
+          ],
+          toolShed: [
+            { id: 'weather', name: 'Weather', icon: '🌦️', desc: 'Live forecast', stationId: 'st-weather' },
+            { id: 'calc', name: 'Calculator', icon: '🧮', desc: 'Exact math', stationId: 'st-bank' },
+            { id: 'books', name: 'Library', icon: '📚', desc: 'Look up facts', stationId: 'st-lib' }
+          ],
+          trace: [
+            { toolId: 'weather', thought: 'To answer about an umbrella I need tomorrow’s forecast.', action: 'weather(city="here", when="tomorrow")', observation: '70% chance of rain ☔' },
+            { thought: 'Rain is likely, so the answer is yes.', action: 'reply()', observation: '"Yes — take an umbrella tomorrow!"' }
+          ],
+          success: 'Agent fetched the forecast and answered correctly — take an umbrella!',
+          bluff: 'With no Weather tool, the agent just guessed "probably fine?" — agents need the right tool to know live facts.'
+        },
+        {
+          goal: 'Split a $84 pizza bill evenly among 6 friends.',
+          requiredToolIds: ['calc'],
+          stations: [
+            { id: 'st-weather', name: 'Weather Tower', icon: '🌦️', x: 24, y: 26 },
+            { id: 'st-bank', name: 'Bank', icon: '🏦', x: 72, y: 28 },
+            { id: 'st-lib', name: 'Library', icon: '📚', x: 68, y: 72 },
+            { id: 'st-clock', name: 'Clock Tower', icon: '⏰', x: 28, y: 70 }
+          ],
+          toolShed: [
+            { id: 'weather', name: 'Weather', icon: '🌦️', desc: 'Live forecast', stationId: 'st-weather' },
+            { id: 'calc', name: 'Calculator', icon: '🧮', desc: 'Exact math', stationId: 'st-bank' },
+            { id: 'clock', name: 'Clock', icon: '⏰', desc: 'Time & date', stationId: 'st-clock' }
+          ],
+          trace: [
+            { toolId: 'calc', thought: 'Even split means divide the total by the number of friends.', action: 'calc(84 / 6)', observation: '14' },
+            { thought: 'Each friend pays $14.', action: 'reply()', observation: '"Each friend pays $14."' }
+          ],
+          success: 'Agent used the Calculator for an exact split — $14 each!',
+          bluff: 'Without the Calculator the agent guessed "about $15?" — LLMs fumble exact math, so agents call a calc tool.'
+        },
+        {
+          goal: 'What time is sunrise, and is it before 6 AM here?',
+          requiredToolIds: ['clock', 'calc'],
+          stations: [
+            { id: 'st-weather', name: 'Weather Tower', icon: '🌦️', x: 22, y: 22 },
+            { id: 'st-bank', name: 'Bank', icon: '🏦', x: 74, y: 26 },
+            { id: 'st-clock', name: 'Clock Tower', icon: '⏰', x: 70, y: 72 },
+            { id: 'st-lib', name: 'Library', icon: '📚', x: 26, y: 70 }
+          ],
+          toolShed: [
+            { id: 'clock', name: 'Clock', icon: '⏰', desc: 'Time & sunrise', stationId: 'st-clock' },
+            { id: 'calc', name: 'Calculator', icon: '🧮', desc: 'Compare numbers', stationId: 'st-bank' },
+            { id: 'weather', name: 'Weather', icon: '🌦️', desc: 'Live forecast', stationId: 'st-weather' },
+            { id: 'books', name: 'Library', icon: '📚', desc: 'Look up facts', stationId: 'st-lib' }
+          ],
+          trace: [
+            { toolId: 'clock', thought: 'First I need the real sunrise time.', action: 'clock(query="sunrise")', observation: '05:42 AM' },
+            { toolId: 'calc', thought: 'Now compare 05:42 with 06:00.', action: 'calc(05:42 < 06:00)', observation: 'true' },
+            { thought: 'Sunrise is 5:42, which is before 6 AM.', action: 'reply()', observation: '"Sunrise is 5:42 AM — yes, before 6 AM."' }
+          ],
+          success: 'Agent chained two tools: read the clock, then compared — sunrise is before 6 AM!',
+          bluff: 'Missing a tool, the agent couldn’t both read the time AND compare it. Multi-step goals need multiple tools.'
+        },
+        {
+          goal: 'Translate "thank you" to Japanese and say it politely.',
+          requiredToolIds: ['translate'],
+          stations: [
+            { id: 'st-embassy', name: 'Embassy', icon: '🌐', x: 24, y: 24 },
+            { id: 'st-bank', name: 'Bank', icon: '🏦', x: 74, y: 30 },
+            { id: 'st-lib', name: 'Library', icon: '📚', x: 70, y: 74 },
+            { id: 'st-weather', name: 'Weather Tower', icon: '🌦️', x: 26, y: 72 }
+          ],
+          toolShed: [
+            { id: 'translate', name: 'Translate', icon: '🌐', desc: 'Any language', stationId: 'st-embassy' },
+            { id: 'calc', name: 'Calculator', icon: '🧮', desc: 'Exact math', stationId: 'st-bank' },
+            { id: 'weather', name: 'Weather', icon: '🌦️', desc: 'Live forecast', stationId: 'st-weather' }
+          ],
+          trace: [
+            { toolId: 'translate', thought: 'I need the Japanese word for "thank you".', action: 'translate("thank you", to="Japanese")', observation: '"Arigatō" (ありがとう)' },
+            { thought: 'I’ll add a polite tone.', action: 'reply()', observation: '"Arigatō gozaimasu — thank you very much!"' }
+          ],
+          success: 'Agent used the Translate tool and answered politely — arigatō gozaimasu!',
+          bluff: 'Without Translate the agent invented a fake word — agents call a tool instead of guessing languages.'
+        },
+        {
+          goal: 'Find how far the museum is, and how long to walk there.',
+          requiredToolIds: ['maps', 'calc'],
+          stations: [
+            { id: 'st-map', name: 'Map Office', icon: '🗺️', x: 22, y: 26 },
+            { id: 'st-bank', name: 'Bank', icon: '🏦', x: 74, y: 24 },
+            { id: 'st-weather', name: 'Weather Tower', icon: '🌦️', x: 70, y: 72 },
+            { id: 'st-lib', name: 'Library', icon: '📚', x: 26, y: 70 }
+          ],
+          toolShed: [
+            { id: 'maps', name: 'Maps', icon: '🗺️', desc: 'Distances', stationId: 'st-map' },
+            { id: 'calc', name: 'Calculator', icon: '🧮', desc: 'Exact math', stationId: 'st-bank' },
+            { id: 'weather', name: 'Weather', icon: '🌦️', desc: 'Live forecast', stationId: 'st-weather' },
+            { id: 'books', name: 'Library', icon: '📚', desc: 'Look up facts', stationId: 'st-lib' }
+          ],
+          trace: [
+            { toolId: 'maps', thought: 'First, how far is the museum?', action: 'maps(distance to="museum")', observation: '2 km' },
+            { toolId: 'calc', thought: 'Walking is ~12 min per km, so 2 × 12.', action: 'calc(2 * 12)', observation: '24' },
+            { thought: 'It’s 2 km, about a 24-minute walk.', action: 'reply()', observation: '"The museum is 2 km away — about a 24-minute walk."' }
+          ],
+          success: 'Agent measured the distance, then computed the walking time — great chaining!',
+          bluff: 'Missing a tool, the agent could measure OR compute, not both. Complex goals need the full toolbelt.'
+        }
+      ]
+    },
+    mentorScript: [
+      { text: 'Welcome to Agent City! This robot is an AGENT — give it a goal and it works on its own, using tools around the city.', mood: 'happy' },
+      { text: 'From the Tool Shed, EQUIP the agent with the tools its goal needs. Drag them onto the toolbelt.', mood: 'active' },
+      { text: 'Don’t over-equip! Leave out tools the goal doesn’t need — a smart agent only carries what it uses.', mood: 'thinking' },
+      { text: 'Press Run. Watch it Think, walk to each tool-station, Act, and Observe — the agent loop in action!', mood: 'explaining' }
+    ]
+  },
+  {
+    id: 'w4-m2',
+    title: 'Plan the Route',
+    description: 'The agent is equipped — now YOU plan the order it visits stations. Later steps need earlier results. 5 missions.',
+    kind: 'toolcity',
+    rewardXp: 50,
+    rewardCoins: 20,
+    concepts: ['planning', 'agents', 'function-calling'],
+    objectives: [
+      { id: 'order', text: 'Drag the plan steps into the right order' },
+      { id: 'deps', text: 'Put steps that depend on others AFTER them' },
+      { id: 'clear-all', text: 'Complete all 5 city routes' }
+    ],
+    toolcity: {
+      mode: 'route',
+      recap: 'You learned PLANNING! An agent lines up its tool steps in an order where each step can use the results of the ones before it. Wrong order = broken plan.',
+      conceptCheck: {
+        question: 'Why must an agent order its steps carefully?',
+        options: [
+          { text: 'Order never matters', correct: false },
+          { text: 'A later step often needs the result of an earlier step', correct: true },
+          { text: 'To make the walk shorter', correct: false }
+        ],
+        explain: 'Exactly! You must find the park BEFORE you can set a reminder to meet there. Steps depend on earlier results.'
+      },
+      rounds: [
+        {
+          goal: 'Plan a sunny picnic and remind everyone.',
+          requiredToolIds: ['weather', 'maps', 'remind'],
+          routeOrder: ['weather', 'maps', 'remind'],
+          stations: [
+            { id: 'st-weather', name: 'Weather Tower', icon: '🌦️', x: 20, y: 24 },
+            { id: 'st-map', name: 'Map Office', icon: '🗺️', x: 74, y: 26 },
+            { id: 'st-clock', name: 'Clock Tower', icon: '⏰', x: 68, y: 74 }
+          ],
+          toolShed: [
+            { id: 'weather', name: 'Check weather', icon: '🌦️', desc: 'Is it sunny?', stationId: 'st-weather' },
+            { id: 'maps', name: 'Find a park', icon: '🗺️', desc: 'Pick a spot', stationId: 'st-map' },
+            { id: 'remind', name: 'Set reminder', icon: '⏰', desc: 'Tell friends', stationId: 'st-clock' }
+          ],
+          trace: [
+            { toolId: 'weather', thought: 'A picnic needs good weather first.', action: 'weather(when="tomorrow")', observation: 'Sunny ☀️' },
+            { toolId: 'maps', thought: 'Now pick a park to meet at.', action: 'maps(find="park")', observation: 'Riverside Park' },
+            { toolId: 'remind', thought: 'Finally, remind everyone where and when.', action: 'remind("Picnic at Riverside Park")', observation: 'Reminder sent 🔔' }
+          ],
+          success: 'Perfect plan: weather → park → reminder. Picnic is on!',
+          bluff: 'Out of order! You can’t send a "meet at the park" reminder before you’ve picked the park.'
+        },
+        {
+          goal: 'Buy a book online and track its delivery.',
+          requiredToolIds: ['search', 'pay', 'track'],
+          routeOrder: ['search', 'pay', 'track'],
+          stations: [
+            { id: 'st-lib', name: 'Bookshop', icon: '🔎', x: 22, y: 26 },
+            { id: 'st-bank', name: 'Bank', icon: '💳', x: 74, y: 24 },
+            { id: 'st-post', name: 'Post Office', icon: '🚚', x: 68, y: 72 }
+          ],
+          toolShed: [
+            { id: 'search', name: 'Search book', icon: '🔎', desc: 'Find the title', stationId: 'st-lib' },
+            { id: 'pay', name: 'Pay', icon: '💳', desc: 'Checkout', stationId: 'st-bank' },
+            { id: 'track', name: 'Track order', icon: '🚚', desc: 'Follow delivery', stationId: 'st-post' }
+          ],
+          trace: [
+            { toolId: 'search', thought: 'First find the book.', action: 'search("space atlas")', observation: 'Found: Space Atlas $12' },
+            { toolId: 'pay', thought: 'Now pay for it.', action: 'pay(12)', observation: 'Order #A19 placed' },
+            { toolId: 'track', thought: 'Then track the delivery.', action: 'track("#A19")', observation: 'Ships tomorrow 🚚' }
+          ],
+          success: 'Great order: search → pay → track. Book is on its way!',
+          bluff: 'Out of order! You can’t track a delivery for a book you haven’t bought yet.'
+        },
+        {
+          goal: 'Cook pasta: get a recipe, buy items, set a timer.',
+          requiredToolIds: ['recipe', 'shop', 'timer'],
+          routeOrder: ['recipe', 'shop', 'timer'],
+          stations: [
+            { id: 'st-lib', name: 'Library', icon: '📖', x: 20, y: 22 },
+            { id: 'st-shop', name: 'Grocery', icon: '🛒', x: 74, y: 28 },
+            { id: 'st-clock', name: 'Clock Tower', icon: '⏲️', x: 66, y: 74 }
+          ],
+          toolShed: [
+            { id: 'recipe', name: 'Get recipe', icon: '📖', desc: 'Find steps', stationId: 'st-lib' },
+            { id: 'shop', name: 'Buy items', icon: '🛒', desc: 'Ingredients', stationId: 'st-shop' },
+            { id: 'timer', name: 'Set timer', icon: '⏲️', desc: 'Cook time', stationId: 'st-clock' }
+          ],
+          trace: [
+            { toolId: 'recipe', thought: 'I need the recipe to know the ingredients.', action: 'recipe("pasta")', observation: 'Needs pasta, sauce; boil 10 min' },
+            { toolId: 'shop', thought: 'Buy the listed ingredients.', action: 'shop(["pasta","sauce"])', observation: 'Bought ✅' },
+            { toolId: 'timer', thought: 'Set the cooking timer from the recipe.', action: 'timer(10)', observation: 'Timer: 10:00 ⏲️' }
+          ],
+          success: 'Nice plan: recipe → shop → timer. Pasta time!',
+          bluff: 'Out of order! You can’t shop for ingredients before the recipe tells you what to buy.'
+        },
+        {
+          goal: 'Send a birthday gift to a friend abroad.',
+          requiredToolIds: ['contacts', 'convert', 'ship'],
+          routeOrder: ['contacts', 'convert', 'ship'],
+          stations: [
+            { id: 'st-lib', name: 'Records', icon: '📇', x: 22, y: 24 },
+            { id: 'st-bank', name: 'Bank', icon: '💱', x: 74, y: 26 },
+            { id: 'st-post', name: 'Post Office', icon: '📦', x: 68, y: 72 }
+          ],
+          toolShed: [
+            { id: 'contacts', name: 'Get address', icon: '📇', desc: 'Friend’s address', stationId: 'st-lib' },
+            { id: 'convert', name: 'Convert cost', icon: '💱', desc: 'Shipping in local money', stationId: 'st-bank' },
+            { id: 'ship', name: 'Ship gift', icon: '📦', desc: 'Send parcel', stationId: 'st-post' }
+          ],
+          trace: [
+            { toolId: 'contacts', thought: 'First I need where to send it.', action: 'contacts(find="friend")', observation: 'Tokyo, Japan' },
+            { toolId: 'convert', thought: 'Find shipping cost to Japan in yen.', action: 'convert(ship_cost, to="JPY")', observation: '¥1,500' },
+            { toolId: 'ship', thought: 'Now send the parcel.', action: 'ship(to="Tokyo")', observation: 'Parcel sent 📦' }
+          ],
+          success: 'Well planned: address → cost → ship. Gift is on its way!',
+          bluff: 'Out of order! You can’t ship or price the delivery before you know the address.'
+        },
+        {
+          goal: 'Catch the museum before it closes today.',
+          requiredToolIds: ['hours', 'maps', 'traffic', 'alarm'],
+          routeOrder: ['hours', 'maps', 'traffic', 'alarm'],
+          stations: [
+            { id: 'st-lib', name: 'Info Desk', icon: '🕑', x: 20, y: 22 },
+            { id: 'st-map', name: 'Map Office', icon: '🗺️', x: 76, y: 24 },
+            { id: 'st-traffic', name: 'Traffic Ctrl', icon: '🚦', x: 72, y: 70 },
+            { id: 'st-clock', name: 'Clock Tower', icon: '🔔', x: 24, y: 72 }
+          ],
+          toolShed: [
+            { id: 'hours', name: 'Closing time', icon: '🕑', desc: 'When it shuts', stationId: 'st-lib' },
+            { id: 'maps', name: 'Map route', icon: '🗺️', desc: 'Find the path', stationId: 'st-map' },
+            { id: 'traffic', name: 'Check traffic', icon: '🚦', desc: 'Live delays', stationId: 'st-traffic' },
+            { id: 'alarm', name: 'Set leave-alarm', icon: '🔔', desc: 'When to go', stationId: 'st-clock' }
+          ],
+          trace: [
+            { toolId: 'hours', thought: 'When does the museum close?', action: 'hours("museum")', observation: 'Closes 5:00 PM' },
+            { toolId: 'maps', thought: 'Find the route there.', action: 'maps(route="museum")', observation: '20 min drive' },
+            { toolId: 'traffic', thought: 'Check for live delays.', action: 'traffic()', observation: '+10 min jam' },
+            { toolId: 'alarm', thought: '30 min travel before 5 PM → leave by 4:30.', action: 'alarm("4:30 PM")', observation: 'Alarm set 🔔' }
+          ],
+          success: '4-step plan nailed: hours → route → traffic → alarm. You’ll make it!',
+          bluff: 'Out of order! The leave-by alarm needs the closing time, route AND traffic first.'
+        }
+      ]
+    },
+    mentorScript: [
+      { text: 'The agent has its tools — now YOU are the planner. Decide the ORDER it visits the city stations.', mood: 'explaining' },
+      { text: 'Drag the step cards up or down. Ask: does this step need something an earlier step produces?', mood: 'active' },
+      { text: 'Press Run Plan. The robot follows your route across the map, step by step.', mood: 'thinking' },
+      { text: 'Get the order right and the goal completes. Wrong order breaks the plan — try again!', mood: 'happy' }
+    ]
+  },
+  {
+    id: 'w4-m3',
+    title: 'When Things Break',
+    description: 'The final trial: the agent hits problems mid-mission. Help it REFLECT and re-plan to still reach the goal. 5 missions.',
+    kind: 'toolcity',
+    rewardXp: 50,
+    rewardCoins: 20,
+    concepts: ['agents', 'planning', 'tools'],
+    objectives: [
+      { id: 'run', text: 'Run the agent and watch its live loop' },
+      { id: 'reflect', text: 'Solve each breakdown by choosing a smart recovery' },
+      { id: 'clear-all', text: 'Recover through all 5 missions' }
+    ],
+    toolcity: {
+      mode: 'reflect',
+      recap: 'You saw REFLECTION! Real agents don’t give up when a step fails — they notice the problem, rethink, and pick a new action. Loop + reflection is what makes an agent robust.',
+      conceptCheck: {
+        question: 'When a tool fails, what should a good agent do?',
+        options: [
+          { text: 'Repeat the exact same failing step forever', correct: false },
+          { text: 'Notice the failure, reflect, and try a different action', correct: true },
+          { text: 'Make up a fake answer', correct: false }
+        ],
+        explain: 'Exactly! Reflection means the agent reads the failed result, rethinks its plan, and chooses a better next step.'
+      },
+      rounds: [
+        {
+          goal: 'Get today’s weather — but the Weather Tower is offline.',
+          requiredToolIds: ['weather', 'search'],
+          stations: [
+            { id: 'st-weather', name: 'Weather Tower', icon: '🌦️', x: 22, y: 24 },
+            { id: 'st-search', name: 'Web Kiosk', icon: '🔎', x: 74, y: 28 },
+            { id: 'st-lib', name: 'Library', icon: '📚', x: 68, y: 74 }
+          ],
+          toolShed: [
+            { id: 'weather', name: 'Weather', icon: '🌦️', desc: 'Live forecast', stationId: 'st-weather' },
+            { id: 'search', name: 'Web Search', icon: '🔎', desc: 'Look up online', stationId: 'st-search' }
+          ],
+          trace: [
+            { toolId: 'weather', thought: 'I’ll check the Weather Tower.', action: 'weather()', observation: '❌ ERROR: tower offline' },
+            { toolId: 'search', thought: 'Weather failed — I’ll look it up online instead.', action: 'search("weather today")', observation: 'Sunny, 30°C' },
+            { thought: 'Got it from another source.', action: 'reply()', observation: '"It’s sunny, 30°C today."' }
+          ],
+          obstacle: {
+            atStep: 0,
+            prompt: 'The Weather Tower is offline! What should the agent do?',
+            options: [
+              { text: 'Keep calling the broken Weather tool again', correct: false },
+              { text: 'Reflect and use Web Search to find the weather', correct: true },
+              { text: 'Guess the weather and move on', correct: false }
+            ],
+            explain: 'Yes! A broken tool means rethink, not repeat. The agent switches to Web Search to still reach the goal.'
+          },
+          success: 'The agent reflected, switched tools, and still answered — that’s a robust agent!',
+          bluff: 'Repeating a broken tool just fails again. Agents must reflect and change their action.'
+        },
+        {
+          goal: 'Buy the book — but your first payment is declined.',
+          requiredToolIds: ['search', 'pay', 'wallet'],
+          stations: [
+            { id: 'st-lib', name: 'Bookshop', icon: '🔎', x: 20, y: 24 },
+            { id: 'st-bank', name: 'Bank', icon: '💳', x: 74, y: 26 },
+            { id: 'st-wallet', name: 'Wallet App', icon: '👛', x: 68, y: 72 }
+          ],
+          toolShed: [
+            { id: 'search', name: 'Search book', icon: '🔎', desc: 'Find it', stationId: 'st-lib' },
+            { id: 'pay', name: 'Pay by card', icon: '💳', desc: 'Card checkout', stationId: 'st-bank' },
+            { id: 'wallet', name: 'Pay by wallet', icon: '👛', desc: 'Backup payment', stationId: 'st-wallet' }
+          ],
+          trace: [
+            { toolId: 'search', thought: 'Find the book first.', action: 'search("robot tales")', observation: 'Found: $9' },
+            { toolId: 'pay', thought: 'Pay with the card.', action: 'pay(card)', observation: '❌ Card declined' },
+            { toolId: 'wallet', thought: 'Card failed — try the wallet instead.', action: 'pay(wallet)', observation: 'Paid ✅' },
+            { thought: 'Payment went through the backup.', action: 'reply()', observation: '"Book purchased!"' }
+          ],
+          obstacle: {
+            atStep: 1,
+            prompt: 'The card was declined. What now?',
+            options: [
+              { text: 'Try the same declined card 10 more times', correct: false },
+              { text: 'Reflect and pay with the backup wallet', correct: true },
+              { text: 'Cancel and pretend it’s bought', correct: false }
+            ],
+            explain: 'Right! The agent reflects on the failure and switches to a working payment method.'
+          },
+          success: 'The agent recovered with a backup payment — goal reached!',
+          bluff: 'Retrying a declined card won’t work. Reflect and choose a different action.'
+        },
+        {
+          goal: 'Meet at the park — but it’s closed for repairs.',
+          requiredToolIds: ['maps', 'search', 'remind'],
+          stations: [
+            { id: 'st-map', name: 'Map Office', icon: '🗺️', x: 22, y: 22 },
+            { id: 'st-search', name: 'Web Kiosk', icon: '🔎', x: 74, y: 26 },
+            { id: 'st-clock', name: 'Clock Tower', icon: '⏰', x: 66, y: 74 }
+          ],
+          toolShed: [
+            { id: 'maps', name: 'Find park', icon: '🗺️', desc: 'Locate a park', stationId: 'st-map' },
+            { id: 'search', name: 'Web Search', icon: '🔎', desc: 'Find alternatives', stationId: 'st-search' },
+            { id: 'remind', name: 'Set reminder', icon: '⏰', desc: 'Tell friends', stationId: 'st-clock' }
+          ],
+          trace: [
+            { toolId: 'maps', thought: 'Find the nearest park.', action: 'maps(find="park")', observation: '❌ Central Park CLOSED' },
+            { toolId: 'search', thought: 'That park is closed — search for another open one.', action: 'search("open park nearby")', observation: 'Riverside Park is open' },
+            { toolId: 'remind', thought: 'Remind friends of the new spot.', action: 'remind("Meet at Riverside Park")', observation: 'Sent 🔔' }
+          ],
+          obstacle: {
+            atStep: 0,
+            prompt: 'The park is closed! What should the agent do?',
+            options: [
+              { text: 'Send everyone to the closed park anyway', correct: false },
+              { text: 'Reflect and search for another open park', correct: true },
+              { text: 'Give up on the meetup', correct: false }
+            ],
+            explain: 'Yes! The agent adapts its plan and finds an open alternative before reminding friends.'
+          },
+          success: 'The agent found an open park and updated the plan — meetup saved!',
+          bluff: 'Sending friends to a closed park fails the goal. Reflect and adapt.'
+        },
+        {
+          goal: 'Answer a math question — but you grabbed the wrong tool.',
+          requiredToolIds: ['weather', 'calc'],
+          stations: [
+            { id: 'st-weather', name: 'Weather Tower', icon: '🌦️', x: 24, y: 24 },
+            { id: 'st-bank', name: 'Bank', icon: '🧮', x: 74, y: 28 },
+            { id: 'st-lib', name: 'Library', icon: '📚', x: 66, y: 74 }
+          ],
+          toolShed: [
+            { id: 'weather', name: 'Weather', icon: '🌦️', desc: 'Forecast (wrong here)', stationId: 'st-weather' },
+            { id: 'calc', name: 'Calculator', icon: '🧮', desc: 'Exact math', stationId: 'st-bank' }
+          ],
+          trace: [
+            { toolId: 'weather', thought: 'Let me try the Weather tool… ', action: 'weather()', observation: '❌ Not a math tool' },
+            { toolId: 'calc', thought: 'Wrong tool — a math question needs the Calculator.', action: 'calc(15 * 8)', observation: '120' },
+            { thought: 'Now I have the answer.', action: 'reply()', observation: '"15 × 8 = 120."' }
+          ],
+          obstacle: {
+            atStep: 0,
+            prompt: 'The Weather tool can’t do math. What should the agent do?',
+            options: [
+              { text: 'Force the Weather tool to do math', correct: false },
+              { text: 'Reflect and switch to the Calculator', correct: true },
+              { text: 'Guess the math answer', correct: false }
+            ],
+            explain: 'Correct! The agent notices the tool mismatch and picks the right tool for the job.'
+          },
+          success: 'The agent caught its own mistake and switched to the Calculator — 120!',
+          bluff: 'The wrong tool can’t solve the task. Reflect and pick the correct one.'
+        },
+        {
+          goal: 'Translate a sign — but the Embassy has a long queue (times out).',
+          requiredToolIds: ['translate', 'camera', 'search'],
+          stations: [
+            { id: 'st-embassy', name: 'Embassy', icon: '🌐', x: 22, y: 22 },
+            { id: 'st-cam', name: 'Camera Booth', icon: '📷', x: 74, y: 26 },
+            { id: 'st-search', name: 'Web Kiosk', icon: '🔎', x: 66, y: 74 }
+          ],
+          toolShed: [
+            { id: 'translate', name: 'Translate', icon: '🌐', desc: 'Type & translate', stationId: 'st-embassy' },
+            { id: 'camera', name: 'Camera OCR', icon: '📷', desc: 'Read sign text', stationId: 'st-cam' },
+            { id: 'search', name: 'Web Search', icon: '🔎', desc: 'Translate online', stationId: 'st-search' }
+          ],
+          trace: [
+            { toolId: 'translate', thought: 'I’ll use the Embassy translate desk.', action: 'translate(sign)', observation: '❌ Timeout: long queue' },
+            { toolId: 'camera', thought: 'Timed out — first capture the sign text with the camera.', action: 'camera(read=sign)', observation: 'Text: "Salida"' },
+            { toolId: 'search', thought: 'Translate the captured text online.', action: 'search("Salida meaning")', observation: '"Exit"' },
+            { thought: 'Solved it another way.', action: 'reply()', observation: '"The sign means: Exit."' }
+          ],
+          obstacle: {
+            atStep: 0,
+            prompt: 'The Embassy translate desk timed out. Best recovery?',
+            options: [
+              { text: 'Wait in the same queue forever', correct: false },
+              { text: 'Reflect: capture the text, then translate it online', correct: true },
+              { text: 'Guess what the sign says', correct: false }
+            ],
+            explain: 'Great! The agent re-plans a new path — camera to read, then web to translate — to still reach the goal.'
+          },
+          success: 'The agent re-planned around the timeout and translated the sign — "Exit"!',
+          bluff: 'Waiting on a timed-out tool never finishes. Reflect and find another route to the goal.'
+        }
+      ]
+    },
+    mentorScript: [
+      { text: 'Final trial, Agent Builder! Out in the real world, tools fail, places close, plans break.', mood: 'celebrating' },
+      { text: 'Run the agent and watch. When a step FAILS (❌), the mission pauses and asks you what to do.', mood: 'explaining' },
+      { text: 'A great agent REFLECTS: it reads the failure, rethinks, and picks a smarter next action.', mood: 'active' },
+      { text: 'Choose the smart recovery each time. Get the agent to its goal in all 5 — you’ll be a true Agent Master!', mood: 'happy' }
+    ]
+  }
+,
+
+  // ===================================================================
+  // WORLD 5 — RAG STATION :: 3D "Among-Us"-style RAG walk (Model Mountain)
+  // The robot walks a 3D space station, room by room, completing each stage of
+  // the RAG pipeline as an interactive task:
+  //   intake -> chunk -> embed -> store -> retrieve -> generate
+  // 3 missions, each a full pipeline that answers a real question with RAG.
+  // ===================================================================
+  {
+    id: 'w5-m1',
+    title: 'RAG Station: First Boot',
+    description: 'Walk the 3D station and run the full RAG pipeline — document to grounded answer — one room at a time.',
+    kind: 'ragstation',
+    rewardXp: 50,
+    rewardCoins: 20,
+    concepts: ['retrieval', 'chunking', 'embeddings', 'hallucination'],
+    objectives: [
+      { id: 'visit-all', text: 'Complete every station of the RAG pipeline' },
+      { id: 'grounded', text: 'Produce a grounded answer at the Generator' },
+      { id: 'concept', text: 'Pass the RAG concept check' }
+    ],
+    ragstation: {
+      question: 'How do honeybees make honey?',
+      recap: 'You ran a full RAG pipeline! Load a document → chunk it → embed the meaning → store it → retrieve the closest chunks → generate a grounded answer. This is exactly how an AI reads a document to answer you.',
+      conceptCheck: {
+        question: 'Put the RAG steps in the right order.',
+        options: [
+          { text: 'Chunk → Retrieve → Answer, with no storing', correct: false },
+          { text: 'Load → Chunk → Embed → Store → Retrieve → Generate', correct: true },
+          { text: 'Just ask the AI and hope it knows', correct: false }
+        ],
+        explain: 'Right! RAG loads and splits a document, turns chunks into meaning-coordinates, stores them, retrieves the closest to your question, and only then generates the answer.'
+      },
+      stations: [
+        {
+          id: 's1', stage: 'intake', name: 'Intake Bay', icon: '📄', color: '#22d3ee', pos: [0, 0],
+          teach: 'RAG starts with a SOURCE. The AI can only answer from documents you actually give it.',
+          task: { type: 'intake', prompt: 'The question is about honeybees. Which document should we load?', options: [
+            { id: 'a', label: '🐝 "All About Honeybees" (guide)', correct: true, why: 'It’s the source that actually covers honeybees.' },
+            { id: 'b', label: '🚗 "Car Engine Manual"', correct: false, why: 'Wrong topic — RAG can only use relevant sources.' },
+            { id: 'c', label: '🍕 "Pizza Recipes"', correct: false, why: 'Off-topic; the AI would find nothing useful.' }
+          ] }
+        },
+        {
+          id: 's2', stage: 'chunk', name: 'Chunking Bay', icon: '✂️', color: '#a78bfa', pos: [1, 0],
+          teach: 'Big documents are CHUNKED into small pieces so the AI can fetch only the exact bit it needs.',
+          task: { type: 'chunk', prompt: 'Split the page into 3 clean chunks (one idea each). Tap a cut-line between sentences.',
+            document: 'Bees collect nectar from flowers. They store the nectar in a special stomach. Back at the hive, they pass it mouth to mouth. Enzymes slowly turn the nectar into honey. The bees fan it with their wings to dry it. Finally the honey is sealed in wax cells.',
+            sentences: [
+              'Bees collect nectar from flowers.',
+              'They store the nectar in a special stomach.',
+              'Back at the hive, they pass it mouth to mouth.',
+              'Enzymes slowly turn the nectar into honey.',
+              'The bees fan it with their wings to dry it.',
+              'Finally the honey is sealed in wax cells.'
+            ],
+            correctChunks: [[0,1],[2,3],[4,5]],
+            explain: 'Good chunks keep one idea together and aren’t too big — that makes retrieval precise.' }
+        },
+        {
+          id: 's3', stage: 'embed', name: 'Embedding Lab', icon: '🧭', color: '#34d399', pos: [2, 0],
+          teach: 'EMBEDDING turns a chunk’s MEANING into a coordinate. Similar meanings land close together.',
+          task: { type: 'embed', prompt: 'Where on the meaning-map does this chunk belong?', chunkText: 'Enzymes slowly turn the nectar into honey.',
+            choices: [
+              { id: 'a', label: 'Near “making honey”', x: 72, y: 34, correct: true },
+              { id: 'b', label: 'Near “car engines”', x: 20, y: 78, correct: false },
+              { id: 'c', label: 'Near “ocean tides”', x: 30, y: 20, correct: false }
+            ],
+            explain: 'Meaning, not words: this chunk is about turning nectar into honey, so it sits by other honey-making ideas.' }
+        },
+        {
+          id: 's4', stage: 'store', name: 'Vector Vault', icon: '🗄️', color: '#fbbf24', pos: [2, 1],
+          teach: 'The embedded chunks are STORED in a vector database, ready to be searched later.',
+          task: { type: 'store', prompt: 'Drop each chunk into the Vault to store its meaning-coordinate.', chunks: [
+            { id: 'c1', text: 'Bees collect nectar…', x: 66, y: 40 },
+            { id: 'c2', text: 'Enzymes turn nectar into honey…', x: 74, y: 32 },
+            { id: 'c3', text: 'Honey is sealed in wax…', x: 70, y: 48 }
+          ], explain: 'Now every chunk lives in the vector store and can be found by meaning.' }
+        },
+        {
+          id: 's5', stage: 'retrieve', name: 'Retrieval Deck', icon: '🎯', color: '#f472b6', pos: [1, 1],
+          teach: 'RETRIEVAL pulls the chunks whose meaning is CLOSEST to your question.',
+          task: { type: 'retrieve', prompt: 'Question: “How do bees make honey?” Retrieve the 2 closest chunks.', question: 'How do bees make honey?', topK: 2,
+            chunks: [
+              { id: 'c1', text: 'Enzymes slowly turn the nectar into honey.', meaning: 0.95 },
+              { id: 'c2', text: 'Bees collect nectar from flowers.', meaning: 0.88 },
+              { id: 'c3', text: 'Bees have five eyes and two wings.', meaning: 0.15, trap: true }
+            ], correctIds: ['c1', 'c2'],
+            explain: 'The two nectar/honey chunks are closest in meaning. The “five eyes” chunk is about bee bodies — a trap.' }
+        },
+        {
+          id: 's6', stage: 'generate', name: 'Generator Core', icon: '✨', color: '#60a5fa', pos: [0, 1],
+          teach: 'GENERATION writes the answer using ONLY the retrieved chunks — grounded, not guessed.',
+          task: { type: 'generate', prompt: 'Feed the retrieved chunks to the AI and read the grounded answer.',
+            retrieved: ['Bees collect nectar from flowers.', 'Enzymes slowly turn the nectar into honey.'],
+            grounded: 'Bees collect nectar from flowers, then enzymes slowly turn that nectar into honey back at the hive.',
+            hallucinated: 'Bees buy honey from the honey shop and repaint it yellow. (⚠️ what the AI says with NO retrieved chunks!)',
+            explain: 'With real retrieved chunks the answer is grounded and correct. With none, the AI hallucinates.' }
+        }
+      ]
+    },
+    mentorScript: [
+      { text: 'Welcome aboard RAG Station! Walk your robot room to room — each room is one step of RAG.', mood: 'happy' },
+      { text: 'Move with WASD or the arrow pad, and step onto a glowing pad to start that room’s task.', mood: 'explaining' },
+      { text: 'Intake → Chunk → Embed → Store → Retrieve → Generate. Do them in order to answer the question!', mood: 'active' },
+      { text: 'Finish all six rooms to see a grounded answer light up the Generator Core.', mood: 'happy' }
+    ]
+  },
+  {
+    id: 'w5-m2',
+    title: 'RAG Station: Trap Sector',
+    description: 'Run the pipeline again — but this sector is full of traps: wrong sources, bad chunks and lookalike vectors.',
+    kind: 'ragstation',
+    rewardXp: 50,
+    rewardCoins: 20,
+    concepts: ['chunking', 'embeddings', 'similarity', 'retrieval'],
+    objectives: [
+      { id: 'visit-all', text: 'Clear every station without falling for a trap' },
+      { id: 'grounded', text: 'Generate the correct grounded answer' },
+      { id: 'concept', text: 'Pass the concept check' }
+    ],
+    ragstation: {
+      question: 'Why do volcanoes erupt?',
+      recap: 'Even with traps, RAG works because it ranks by MEANING. Clean chunks + correct embeddings + top-k retrieval keep the answer grounded.',
+      conceptCheck: {
+        question: 'A chunk shares the word “rock” but is about music. Why is it wrong for a volcano question?',
+        options: [
+          { text: 'It uses too many letters', correct: false },
+          { text: 'Same word, but different MEANING — embeddings place it far away', correct: true },
+          { text: 'Music is always wrong', correct: false }
+        ],
+        explain: 'Right! Embeddings compare meaning, not spelling. “Rock music” sits far from “molten rock”, so retrieval skips it.'
+      },
+      stations: [
+        {
+          id: 's1', stage: 'intake', name: 'Intake Bay', icon: '📄', color: '#22d3ee', pos: [0, 0],
+          teach: 'Pick the source that truly matches the question — topic overlap by WORDS can fool you.',
+          task: { type: 'intake', prompt: 'Question is about volcanoes erupting. Which source?', options: [
+            { id: 'a', label: '🌋 "How Volcanoes Work"', correct: true, why: 'Directly about eruptions.' },
+            { id: 'b', label: '🎸 "History of Rock Music"', correct: false, why: 'Shares the word “rock” but wrong meaning!' },
+            { id: 'c', label: '🧊 "Glaciers & Ice"', correct: false, why: 'Related to geology but not eruptions.' }
+          ] }
+        },
+        {
+          id: 's2', stage: 'chunk', name: 'Chunking Bay', icon: '✂️', color: '#a78bfa', pos: [1, 0],
+          teach: 'Chunk by idea. Cutting mid-idea or making giant chunks hurts retrieval.',
+          task: { type: 'chunk', prompt: 'Split into 3 idea-sized chunks by tapping the cut-lines.',
+            document: 'Deep underground, heat melts rock into magma. Gas builds up pressure inside the magma. When pressure is too high, magma pushes upward. It bursts through a weak spot in the crust. Lava, ash and gas shoot out. That burst is called an eruption.',
+            sentences: [
+              'Deep underground, heat melts rock into magma.',
+              'Gas builds up pressure inside the magma.',
+              'When pressure is too high, magma pushes upward.',
+              'It bursts through a weak spot in the crust.',
+              'Lava, ash and gas shoot out.',
+              'That burst is called an eruption.'
+            ],
+            correctChunks: [[0,1],[2,3],[4,5]],
+            explain: 'Each chunk holds one cause→effect idea, so retrieval can grab exactly the right part.' }
+        },
+        {
+          id: 's3', stage: 'embed', name: 'Embedding Lab', icon: '🧭', color: '#34d399', pos: [2, 0],
+          teach: 'Embed by MEANING. Watch for word-traps that look similar but mean different things.',
+          task: { type: 'embed', prompt: 'Place this chunk on the meaning-map.', chunkText: 'Gas builds up pressure inside the magma.',
+            choices: [
+              { id: 'a', label: 'Near “volcano pressure”', x: 70, y: 30, correct: true },
+              { id: 'b', label: 'Near “rock band on stage”', x: 24, y: 74, correct: false },
+              { id: 'c', label: 'Near “balloon party games”', x: 34, y: 22, correct: false }
+            ],
+            explain: 'It’s about pressure inside magma, so it lives near volcano ideas — not “rock music” or “balloons”.' }
+        },
+        {
+          id: 's4', stage: 'store', name: 'Vector Vault', icon: '🗄️', color: '#fbbf24', pos: [2, 1],
+          teach: 'Store all good chunks. A trap chunk stored here would pollute later searches.',
+          task: { type: 'store', prompt: 'Store the 3 volcano chunks (skip the trap if you see one).', chunks: [
+            { id: 'c1', text: 'Heat melts rock into magma…', x: 66, y: 34 },
+            { id: 'c2', text: 'Pressure pushes magma up…', x: 72, y: 28 },
+            { id: 'c3', text: 'Lava and ash burst out…', x: 68, y: 40 }
+          ], explain: 'Clean chunks stored → reliable retrieval later.' }
+        },
+        {
+          id: 's5', stage: 'retrieve', name: 'Retrieval Deck', icon: '🎯', color: '#f472b6', pos: [1, 1],
+          teach: 'Retrieve top-k by meaning and IGNORE the sneaky lookalike.',
+          task: { type: 'retrieve', prompt: 'Question: “Why do volcanoes erupt?” Retrieve the 2 closest chunks.', question: 'Why do volcanoes erupt?', topK: 2,
+            chunks: [
+              { id: 'c1', text: 'Pressure pushes magma upward until it bursts.', meaning: 0.96 },
+              { id: 'c2', text: 'Heat melts rock into magma underground.', meaning: 0.9 },
+              { id: 'c3', text: 'Rock music became popular in the 1950s.', meaning: 0.08, trap: true }
+            ], correctIds: ['c1', 'c2'],
+            explain: 'Pressure + magma chunks are closest. The “rock music” chunk is a pure word-trap.' }
+        },
+        {
+          id: 's6', stage: 'generate', name: 'Generator Core', icon: '✨', color: '#60a5fa', pos: [0, 1],
+          teach: 'Generate strictly from retrieved chunks so the answer stays grounded.',
+          task: { type: 'generate', prompt: 'Generate the grounded answer from your retrieved chunks.',
+            retrieved: ['Heat melts rock into magma underground.', 'Pressure pushes magma upward until it bursts.'],
+            grounded: 'Volcanoes erupt because underground heat melts rock into magma, and rising pressure pushes that magma up until it bursts through the crust.',
+            hallucinated: 'Volcanoes erupt when rock bands play too loudly nearby. (⚠️ what happens if a word-trap sneaks in!)',
+            explain: 'Grounded on the right chunks = correct science. A trap chunk would ruin the answer.' }
+        }
+      ]
+    },
+    mentorScript: [
+      { text: 'Trap Sector online! Same six rooms, but decoys are hiding among the sources, chunks and vectors.', mood: 'explaining' },
+      { text: 'Judge everything by MEANING, not matching words. A word-trap looks right but sits far away in vector space.', mood: 'thinking' },
+      { text: 'Clear each room carefully and keep the traps out of your vault.', mood: 'active' },
+      { text: 'Reach the Generator with clean chunks for a perfectly grounded answer!', mood: 'happy' }
+    ]
+  },
+  {
+    id: 'w5-m3',
+    title: 'RAG Station: Core Reactor',
+    description: 'The final run: a longer document, tighter chunking, top-3 retrieval and a hallucination test at the core.',
+    kind: 'ragstation',
+    rewardXp: 50,
+    rewardCoins: 20,
+    concepts: ['chunking', 'embeddings', 'similarity', 'retrieval', 'hallucination'],
+    objectives: [
+      { id: 'visit-all', text: 'Complete the advanced pipeline end to end' },
+      { id: 'grounded', text: 'Beat the hallucination test at the Generator' },
+      { id: 'concept', text: 'Pass the final concept check' }
+    ],
+    ragstation: {
+      question: 'How does the water cycle work?',
+      recap: 'You’re a RAG Engineer! You handled a bigger document, tighter chunks, top-3 retrieval, and proved you know grounded vs hallucinated answers. This is real production RAG, kid-sized.',
+      conceptCheck: {
+        question: 'Why does RAG give better answers than asking the AI with no documents?',
+        options: [
+          { text: 'It doesn’t; guessing is fine', correct: false },
+          { text: 'It grounds the answer in retrieved real chunks, cutting hallucination', correct: true },
+          { text: 'It makes the AI type faster', correct: false }
+        ],
+        explain: 'Exactly! Retrieval gives the AI real facts to base its answer on, so it stops making things up.'
+      },
+      stations: [
+        {
+          id: 's1', stage: 'intake', name: 'Intake Bay', icon: '📄', color: '#22d3ee', pos: [0, 0],
+          teach: 'Choose the best-matching source for a water-cycle question.',
+          task: { type: 'intake', prompt: 'Question is about the water cycle. Which source?', options: [
+            { id: 'a', label: '💧 "Earth’s Water Cycle"', correct: true, why: 'Exactly on topic.' },
+            { id: 'b', label: '🚰 "How to Fix a Leaky Tap"', correct: false, why: 'About plumbing, not the cycle.' },
+            { id: 'c', label: '🌊 "Famous Surfing Beaches"', correct: false, why: 'Water-themed but off-topic.' }
+          ] }
+        },
+        {
+          id: 's2', stage: 'chunk', name: 'Chunking Bay', icon: '✂️', color: '#a78bfa', pos: [1, 0],
+          teach: 'Tighter chunking: split this into 3 stages of the cycle.',
+          task: { type: 'chunk', prompt: 'Cut into 3 chunks: evaporation, condensation, precipitation.',
+            document: 'The sun heats water in oceans and lakes. The warm water evaporates into vapor and rises. High up, the vapor cools down. It condenses into tiny droplets that form clouds. When droplets get heavy they fall. This falling water is rain or snow.',
+            sentences: [
+              'The sun heats water in oceans and lakes.',
+              'The warm water evaporates into vapor and rises.',
+              'High up, the vapor cools down.',
+              'It condenses into tiny droplets that form clouds.',
+              'When droplets get heavy they fall.',
+              'This falling water is rain or snow.'
+            ],
+            correctChunks: [[0,1],[2,3],[4,5]],
+            explain: 'Each chunk is one stage of the cycle — perfect for precise retrieval.' }
+        },
+        {
+          id: 's3', stage: 'embed', name: 'Embedding Lab', icon: '🧭', color: '#34d399', pos: [2, 0],
+          teach: 'Embed this stage by meaning.',
+          task: { type: 'embed', prompt: 'Place this chunk on the meaning-map.', chunkText: 'It condenses into tiny droplets that form clouds.',
+            choices: [
+              { id: 'a', label: 'Near “clouds & condensation”', x: 68, y: 30, correct: true },
+              { id: 'b', label: 'Near “desert sand dunes”', x: 26, y: 72, correct: false },
+              { id: 'c', label: 'Near “computer clouds (servers)”', x: 34, y: 24, correct: false }
+            ],
+            explain: 'Weather clouds ≠ computer “cloud”. Meaning places it with condensation ideas.' }
+        },
+        {
+          id: 's4', stage: 'store', name: 'Vector Vault', icon: '🗄️', color: '#fbbf24', pos: [2, 1],
+          teach: 'Store the three cycle chunks.',
+          task: { type: 'store', prompt: 'Store all three water-cycle chunks.', chunks: [
+            { id: 'c1', text: 'Sun evaporates water into vapor…', x: 64, y: 36 },
+            { id: 'c2', text: 'Vapor cools and condenses into clouds…', x: 70, y: 30 },
+            { id: 'c3', text: 'Heavy droplets fall as rain or snow…', x: 66, y: 44 }
+          ], explain: 'All stored → ready for retrieval.' }
+        },
+        {
+          id: 's5', stage: 'retrieve', name: 'Retrieval Deck', icon: '🎯', color: '#f472b6', pos: [1, 1],
+          teach: 'Top-3 retrieval: pull all three stages, skip the trap.',
+          task: { type: 'retrieve', prompt: 'Question: “How does the water cycle work?” Retrieve the 3 closest chunks.', question: 'How does the water cycle work?', topK: 3,
+            chunks: [
+              { id: 'c1', text: 'Sun evaporates water into vapor.', meaning: 0.94 },
+              { id: 'c2', text: 'Vapor cools and condenses into clouds.', meaning: 0.93 },
+              { id: 'c3', text: 'Heavy droplets fall as rain or snow.', meaning: 0.9 },
+              { id: 'c4', text: 'Cloud storage keeps your files online.', meaning: 0.1, trap: true }
+            ], correctIds: ['c1', 'c2', 'c3'],
+            explain: 'All three cycle stages are needed. “Cloud storage” is a computing word-trap.' }
+        },
+        {
+          id: 's6', stage: 'generate', name: 'Generator Core', icon: '✨', color: '#60a5fa', pos: [0, 1],
+          teach: 'Final test: grounded answer vs hallucination.',
+          task: { type: 'generate', prompt: 'Generate the grounded answer from your 3 retrieved chunks.',
+            retrieved: ['Sun evaporates water into vapor.', 'Vapor cools and condenses into clouds.', 'Heavy droplets fall as rain or snow.'],
+            grounded: 'The sun evaporates water into vapor, which cools and condenses into clouds, and when the droplets get heavy they fall back down as rain or snow — then it repeats.',
+            hallucinated: 'The water cycle is when servers upload rain to the cloud for download later. (⚠️ a word-trap hallucination!)',
+            explain: 'Three grounded chunks → a complete, correct water-cycle answer. Traps would derail it.' }
+        }
+      ]
+    },
+    mentorScript: [
+      { text: 'Core Reactor: the final run! Bigger document, tighter chunks, top-3 retrieval — the real deal.', mood: 'celebrating' },
+      { text: 'Walk the full pipeline once more and keep every step grounded in meaning.', mood: 'explaining' },
+      { text: 'At the Generator, you’ll compare a grounded answer against a hallucination — pick the truth.', mood: 'active' },
+      { text: 'Clear it and you graduate as a true RAG Engineer!', mood: 'happy' }
     ]
   }
 ];
