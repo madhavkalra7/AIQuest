@@ -12,12 +12,11 @@ interface SignupPageProps {
   onToggleTheme?: () => void;
 }
 
-export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true, onToggleTheme }: SignupPageProps) {
+type ClerkSignUp = ReturnType<typeof useSignUp> | null;
+
+function SignupPageBody({ onNavigate, onSignupSuccess, isDark = true, onToggleTheme, clerkSignUp }: SignupPageProps & { clerkSignUp: ClerkSignUp }) {
   const navigate = useNavigate();
   const { isGuest, loginGuest } = useAQuestAuth();
-  
-  // Conditionally call Clerk's signUp hook (only call if not in guest mode to avoid context errors)
-  const clerkSignUp = isGuest ? null : useSignUp();
 
   const [step, setStep] = useState(1); // 1: Credentials, 2: Verification Code, 3: Companion Bot, 4: Quest Path
   const [email, setEmail] = useState('');
@@ -567,4 +566,18 @@ export default function SignupPage({ onNavigate, onSignupSuccess, isDark = true,
       </footer>
     </div>
   );
+}
+
+// Clerk-enabled variant: calls useSignUp() unconditionally (only mounted when a ClerkProvider exists).
+function SignupPageClerk(props: SignupPageProps) {
+  const clerkSignUp = useSignUp();
+  return <SignupPageBody {...props} clerkSignUp={clerkSignUp} />;
+}
+
+// Entry point: picks the Clerk or guest variant so hooks are never called conditionally.
+export default function SignupPage(props: SignupPageProps) {
+  const { isGuest } = useAQuestAuth();
+  return isGuest
+    ? <SignupPageBody {...props} clerkSignUp={null} />
+    : <SignupPageClerk {...props} />;
 }

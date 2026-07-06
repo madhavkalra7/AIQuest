@@ -10,13 +10,12 @@ interface LoginPageProps {
   onToggleTheme?: () => void;
 }
 
-export default function LoginPage({ onNavigate, onLoginSuccess, isDark = true, onToggleTheme }: LoginPageProps) {
+type ClerkSignIn = ReturnType<typeof useSignIn> | null;
+
+function LoginPageBody({ onNavigate, onLoginSuccess, isDark = true, onToggleTheme, clerkSignIn }: LoginPageProps & { clerkSignIn: ClerkSignIn }) {
   const navigate = useNavigate();
   const { isGuest, loginGuest } = useAQuestAuth();
-  
-  // Conditionally call Clerk's signIn hook (only call if not in guest mode to avoid context errors)
-  const clerkSignIn = isGuest ? null : useSignIn();
-  
+
   const [step, setStep] = useState<'login' | 'reset_verify'>('login');
   const [role, setRole] = useState<'student' | 'parent-teacher'>('student');
   const [email, setEmail] = useState('');
@@ -399,4 +398,18 @@ export default function LoginPage({ onNavigate, onLoginSuccess, isDark = true, o
       </footer>
     </div>
   );
+}
+
+// Clerk-enabled variant: calls useSignIn() unconditionally (only mounted when a ClerkProvider exists).
+function LoginPageClerk(props: LoginPageProps) {
+  const clerkSignIn = useSignIn();
+  return <LoginPageBody {...props} clerkSignIn={clerkSignIn} />;
+}
+
+// Entry point: picks the Clerk or guest variant so hooks are never called conditionally.
+export default function LoginPage(props: LoginPageProps) {
+  const { isGuest } = useAQuestAuth();
+  return isGuest
+    ? <LoginPageBody {...props} clerkSignIn={null} />
+    : <LoginPageClerk {...props} />;
 }

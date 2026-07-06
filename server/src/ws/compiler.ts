@@ -161,6 +161,65 @@ export function validateQuestGraph(questId: string, nodes: PipelineNode[], edges
     }
   }
 
+  if (questId === 'w2-m1') {
+    const hasInputToPrompt = edges.some(e => e.source === inputNode.id && e.target === promptNode.id);
+    const hasPromptToLlm = edges.some(e => e.source === promptNode.id && e.target === llmNode.id);
+    if (!hasInputToPrompt || !hasPromptToLlm) {
+      return { success: false, error: 'CONNECTION ERROR: Connect Input Node -> Prompt Node -> LLM Node.' };
+    }
+
+    const hasVariable = /\{text\}|\{message\}/i.test(promptText);
+    if (!hasVariable) {
+      return { success: false, error: 'VALIDATION FAILED: Your prompt must contain the `{text}` variable in curly braces to inject the message.' };
+    }
+
+    const hasMoodInstruction = /mood|happy|sad|angry|emotion|feeling/i.test(promptText);
+    if (!hasMoodInstruction) {
+      return { success: false, error: 'VALIDATION FAILED: Your prompt must instruct the AI to classify the mood (e.g. HAPPY, SAD, or ANGRY).' };
+    }
+  }
+
+  if (questId === 'w2-m2') {
+    const hasInputToPrompt = edges.some(e => e.source === inputNode.id && e.target === promptNode.id);
+    const hasPromptToLlm = edges.some(e => e.source === promptNode.id && e.target === llmNode.id);
+    if (!hasInputToPrompt || !hasPromptToLlm) {
+      return { success: false, error: 'CONNECTION ERROR: Connect Input Node -> Prompt Node -> LLM Node.' };
+    }
+
+    const hasVariable = /\{sentence\}|\{text\}|\{input\}/i.test(promptText);
+    if (!hasVariable) {
+      return { success: false, error: 'VALIDATION FAILED: Your prompt must contain the `{sentence}` variable in curly braces to inject input.' };
+    }
+
+    const hasEmojiInstruction = /emoji|emojis/i.test(promptText);
+    if (!hasEmojiInstruction) {
+      return { success: false, error: 'VALIDATION FAILED: Your prompt must instruct the AI to translate the input into emojis only.' };
+    }
+  }
+
+  if (questId === 'w2-m3') {
+    const hasInputToPrompt = edges.some(e => e.source === inputNode.id && e.target === promptNode.id);
+    const hasPromptToLlm = edges.some(e => e.source === promptNode.id && e.target === llmNode.id);
+    if (!hasInputToPrompt || !hasPromptToLlm) {
+      return { success: false, error: 'CONNECTION ERROR: Connect Input Node -> Prompt Node -> LLM Node.' };
+    }
+
+    const hasVariable = /\{input_text\}|\{input\}|\{text\}/i.test(promptText);
+    if (!hasVariable) {
+      return { success: false, error: 'VALIDATION FAILED: Your prompt must contain the `{input_text}` variable in curly braces to inject the text to check.' };
+    }
+
+    const hasModeratorRole = /filter|moderator|guard|safety|content\s*filter/i.test(promptText);
+    if (!hasModeratorRole) {
+      return { success: false, error: 'VALIDATION FAILED: Assign a content filter or moderator ROLE in the Prompt template.' };
+    }
+
+    const hasSafetyInstruction = /safe|unsafe|toxic/i.test(promptText);
+    if (!hasSafetyInstruction) {
+      return { success: false, error: 'VALIDATION FAILED: Your prompt must instruct the AI to respond with only SAFE or UNSAFE.' };
+    }
+  }
+
   return { success: true };
 }
 
@@ -222,6 +281,10 @@ export const handleCompilerConnection = (socket: WebSocket) => {
       } else if (questId === 'w1-m2') {
         const promptTemplate = promptNode?.data?.label || '';
         promptText = promptTemplate.replace(/\{topic\}/gi, userText).replace(/\{subject\}/gi, userText);
+      } else if (questId && /\{[a-z_]+\}/i.test(promptNode?.data?.label || '')) {
+        // Single-input quests (e.g. World 2) that inject the input into a named variable
+        const promptTemplate = promptNode?.data?.label || '';
+        promptText = promptTemplate.replace(/\{[a-z_]+\}/gi, userText);
       } else {
         const promptTemplate = promptNode?.data?.label || 'Creative Writer';
         promptText = `Instructions: ${promptTemplate}. Input: ${userText}`;
@@ -323,7 +386,7 @@ export const handleCompilerConnection = (socket: WebSocket) => {
       // Update student profile in Mongoose database: Increment XP and Coins on successful run
       if (clerkId) {
         try {
-          const isQuest = questId && ['w1-m1', 'w1-m2', 'w1-m3'].includes(questId);
+          const isQuest = !!questId && /^w\d+-m\d+$/.test(questId);
           const xpReward = isQuest ? 50 : 10;
           const coinsReward = isQuest ? 20 : 5;
 

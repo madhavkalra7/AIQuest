@@ -117,6 +117,78 @@ const q3NodesNoTutorRole: PipelineNode[] = [
 const resQ3NoTutorRole = validateQuestGraph('w1-m3', q3NodesNoTutorRole as any, q3EdgesValid);
 assert(!resQ3NoTutorRole.success && resQ3NoTutorRole.error!.includes('ROLE'), 'Homework Helper without Tutor Role fails');
 
+// Test Quest 4: Mood Tracker (w2-m1)
+console.log('\n[TESTING QUEST 4: MOOD TRACKER]');
+const q4NodesValid: PipelineNode[] = [
+  { id: '1', type: 'input', data: { label: 'I had a great day!' } },
+  { id: '2', type: 'prompt', data: { label: "Analyze the mood of this text: '{text}'. Respond with only HAPPY, SAD, or ANGRY." } },
+  { id: '3', type: 'llm', data: { label: 'LLM' } }
+];
+const resQ4Valid = validateQuestGraph('w2-m1', q4NodesValid as any, q1EdgesValid);
+assert(resQ4Valid.success, 'Valid Mood Tracker graph passes');
+
+const q4NodesNoVar: PipelineNode[] = [
+  { id: '1', type: 'input', data: { label: 'I had a great day!' } },
+  { id: '2', type: 'prompt', data: { label: 'Analyze the mood. Respond with HAPPY, SAD, or ANGRY.' } }, // No {text} variable
+  { id: '3', type: 'llm', data: { label: 'LLM' } }
+];
+const resQ4NoVar = validateQuestGraph('w2-m1', q4NodesNoVar as any, q1EdgesValid);
+assert(!resQ4NoVar.success && resQ4NoVar.error!.includes('variable'), 'Mood Tracker without {text} variable fails');
+
+const q4NodesNoMood: PipelineNode[] = [
+  { id: '1', type: 'input', data: { label: 'I had a great day!' } },
+  { id: '2', type: 'prompt', data: { label: 'Summarize this text: {text}.' } }, // No mood keyword
+  { id: '3', type: 'llm', data: { label: 'LLM' } }
+];
+const resQ4NoMood = validateQuestGraph('w2-m1', q4NodesNoMood as any, q1EdgesValid);
+assert(!resQ4NoMood.success && resQ4NoMood.error!.includes('mood'), 'Mood Tracker without mood instruction fails');
+
+
+// Test Quest 5: Emoji Translator (w2-m2)
+console.log('\n[TESTING QUEST 5: EMOJI TRANSLATOR]');
+const q5NodesValid: PipelineNode[] = [
+  { id: '1', type: 'input', data: { label: 'I love space rockets.' } },
+  { id: '2', type: 'prompt', data: { label: "Translate this sentence: '{sentence}' into pure emojis only." } },
+  { id: '3', type: 'llm', data: { label: 'LLM' } }
+];
+const resQ5Valid = validateQuestGraph('w2-m2', q5NodesValid as any, q1EdgesValid);
+assert(resQ5Valid.success, 'Valid Emoji Translator graph passes');
+
+const q5NodesNoEmoji: PipelineNode[] = [
+  { id: '1', type: 'input', data: { label: 'I love space rockets.' } },
+  { id: '2', type: 'prompt', data: { label: 'Rewrite this sentence: {sentence}.' } }, // No emoji keyword
+  { id: '3', type: 'llm', data: { label: 'LLM' } }
+];
+const resQ5NoEmoji = validateQuestGraph('w2-m2', q5NodesNoEmoji as any, q1EdgesValid);
+assert(!resQ5NoEmoji.success && resQ5NoEmoji.error!.includes('emojis'), 'Emoji Translator without emoji instruction fails');
+
+
+// Test Quest 6: Logic Guardrail (w2-m3)
+console.log('\n[TESTING QUEST 6: LOGIC GUARDRAIL]');
+const q6NodesValid: PipelineNode[] = [
+  { id: '1', type: 'input', data: { label: 'This game is stupid.' } },
+  { id: '2', type: 'prompt', data: { label: "You are a content filter moderator. Check '{input_text}'. Respond with only SAFE or UNSAFE." } },
+  { id: '3', type: 'llm', data: { label: 'LLM' } }
+];
+const resQ6Valid = validateQuestGraph('w2-m3', q6NodesValid as any, q1EdgesValid);
+assert(resQ6Valid.success, 'Valid Logic Guardrail graph passes');
+
+const q6NodesNoRole: PipelineNode[] = [
+  { id: '1', type: 'input', data: { label: 'This game is stupid.' } },
+  { id: '2', type: 'prompt', data: { label: "Check '{input_text}'. Respond with only SAFE or UNSAFE." } }, // No moderator role
+  { id: '3', type: 'llm', data: { label: 'LLM' } }
+];
+const resQ6NoRole = validateQuestGraph('w2-m3', q6NodesNoRole as any, q1EdgesValid);
+assert(!resQ6NoRole.success && resQ6NoRole.error!.includes('ROLE'), 'Logic Guardrail without moderator role fails');
+
+const q6NodesNoSafety: PipelineNode[] = [
+  { id: '1', type: 'input', data: { label: 'This game is stupid.' } },
+  { id: '2', type: 'prompt', data: { label: "You are a content filter moderator. Review '{input_text}'." } }, // No SAFE/UNSAFE instruction
+  { id: '3', type: 'llm', data: { label: 'LLM' } }
+];
+const resQ6NoSafety = validateQuestGraph('w2-m3', q6NodesNoSafety as any, q1EdgesValid);
+assert(!resQ6NoSafety.success && resQ6NoSafety.error!.includes('SAFE'), 'Logic Guardrail without SAFE/UNSAFE instruction fails');
+
 console.log('\n--- GRAPH VALIDATION TESTS COMPLETED ---');
 if (failed) {
   process.exit(1);

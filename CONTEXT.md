@@ -3,20 +3,25 @@
 ## Tech Stack Overview
 - **Build Tool**: Vite 8
 - **UI Framework**: React 19 + TypeScript
-- **Styling**: Tailwind CSS v4 + PostCSS (configuration in `tailwind.config.js` imported via `@config` in `index.css`)
-- **Authentication**: Clerk (`@clerk/clerk-react` on the frontend, `@clerk/clerk-sdk-node` on the backend) with a guest-mode fallback when no Clerk key is configured
-- **Visual Nodes**: React Flow (`@xyflow/react`)
+- **Routing**: `react-router-dom` v7 (`Routes`/`Route` in `App.tsx`; routes: `/`, `/login`, `/signup`, `/dashboard`, `/workspace/:projectId`)
+- **Styling**: Tailwind CSS v4 + PostCSS (config in `tailwind.config.js`, imported via `@config` in `index.css`)
+- **Animation**: `framer-motion` plus hand-authored CSS keyframes (glitch, CRT, marquee, neon flow)
+- **Authentication**: Dual system — local email/password (JWT + `bcryptjs`) **and** Clerk (`@clerk/clerk-react` frontend, `@clerk/clerk-sdk-node` backend). Falls back to a mock **guest mode** when no Clerk key is configured, and supports a hard-coded **admin/supervisor** session.
+- **Visual Nodes**: React Flow (`@xyflow/react`) — node types: `input`, `prompt`, `context`, `llm`, `output`.
 - **Iconography**: Lucide React
-- **State Management**: React Context (`AQuestAuthContext.tsx`) for auth/session routing
-- **Backend**: Node.js + Express + WebSocket (`ws`) + Mongoose (MongoDB)
-- **Design System**: Brutalist RawBlock / Cyberpunk Arcade (implemented in `frontend/src/index.css` and `frontend/tailwind.config.js`)
-  - Strict 0px border-radii; `box-shadow: none` globally.
-  - Hierarchy is conveyed through border weight (1px, 3px, 5px).
-  - High-contrast light mode (black-on-white) and cyberpunk dark mode (`#0b0f19`).
-  - Accent palette: neon purple `#9d4edd`, cyber cyan `#00f0ff`, lime green `#39ff14`, hot pink `#ff007f`.
-  - Core Google Fonts: Archivo Black, Work Sans, Space Mono.
+- **State Management**: React Context (`AQuestAuthContext.tsx`) for auth/session; local component state for the canvas.
+- **Backend**: Node.js + Express + WebSocket (`ws`) + **Mongoose** (MongoDB).
+- **LLM Providers** (backend `ws/compiler.ts`): OpenAI (default, `gpt-5.4-mini`), Google Gemini (`gemini-2.5-flash` via `@google/genai`), and Groq (`llama-3.3-70b`). Streaming tokens over WebSocket, with a canned **simulation fallback** if a provider errors.
+- **Linting**: `oxlint` (frontend `npm run lint`).
+- **Design System**: **Modern Space Cosmic** — implemented in `frontend/src/index.css` and `frontend/tailwind.config.js`.
+  - Dual light/dark mode (dark is the default); theme toggle plays a ~1.5s glitch transition.
+  - **Rounded** by default (24px cards, 9999px pills) with glassmorphism (`backdrop-filter: blur`), gradients, and soft neon glows — *not* a flat/brutalist look.
+  - Accent palette: indigo primary `#6366F1` (hover `#4F46E5`), emerald `#10B981`, cyber cyan `#06B6D4`, hot pink `#F43F5E`.
+  - Dark surfaces: bg `#0B0F17`, surface `#151E2E`, deepest shell `#090D16`.
+  - Fonts: **Inter** (headline + body) and **JetBrains Mono** (code/canvas/console).
+  - Retro flourishes retained: CRT scanlines, infinite marquee, animated neon flow lines on canvas edges.
 
-> **Note on Design.md**: [Design.md](file:///Users/pampi/Workstation/kids%20learning/Design.md) currently documents a "Purple Stream" Twitch-style dark UI system. The active implementation follows the Brutalist Cyberpunk Arcade system described above; the two documents have not yet been reconciled.
+> **Design docs status:** [Design.md](file:///Users/pampi/Workstation/kids%20learning/Design.md) has been reconciled to document the active **Modern Space Cosmic** system. The earlier "Purple Stream" (Twitch) and "Brutalist Cyberpunk Arcade" descriptions are deprecated. One known leftover: the quest seed graphs in `frontend/src/data/curriculum.ts` still use an old neon-brutalist inline node palette.
 
 ---
 
@@ -24,58 +29,79 @@
 
 ### [frontend/](file:///Users/pampi/Workstation/kids%20learning/frontend/)
 - [src/pages/](file:///Users/pampi/Workstation/kids%20learning/frontend/src/pages/)
-  - [LandingPage.tsx](file:///Users/pampi/Workstation/kids%20learning/frontend/src/pages/LandingPage.tsx): High-fidelity landing page with a live interactive React Flow canvas builder simulation, worlds roadmap, theme toggle button, and administrative deck.
-  - [LoginPage.tsx](file:///Users/pampi/Workstation/kids%20learning/frontend/src/pages/LoginPage.tsx): Custom form with portal selection chips (Student vs Supervisor) and RawBlock input states.
-  - [SignupPage.tsx](file:///Users/pampi/Workstation/kids%20learning/frontend/src/pages/SignupPage.tsx): Multi-step enrollment flow configuring user credentials, companion bots, and initial level roadmap paths.
-  - [DashboardPage.tsx](file:///Users/pampi/Workstation/kids%20learning/frontend/src/pages/DashboardPage.tsx): Student project dashboard listing worlds/quests and launching the workspace.
-  - [WorkspacePage.tsx](file:///Users/pampi/Workstation/kids%20learning/frontend/src/pages/WorkspacePage.tsx): Visual node editor workspace for the selected project.
+  - [LandingPage.tsx](file:///Users/pampi/Workstation/kids%20learning/frontend/src/pages/LandingPage.tsx): High-fidelity landing page with a live interactive React Flow builder simulation, worlds roadmap, theme toggle, and marketing deck.
+  - [LoginPage.tsx](file:///Users/pampi/Workstation/kids%20learning/frontend/src/pages/LoginPage.tsx): Custom sign-in form with portal chips (Student vs Supervisor); posts to `/api/auth/signin` or uses Clerk.
+  - [SignupPage.tsx](file:///Users/pampi/Workstation/kids%20learning/frontend/src/pages/SignupPage.tsx): Multi-step enrollment flow (credentials, avatar/companion, role, optional parent email).
+  - [DashboardPage.tsx](file:///Users/pampi/Workstation/kids%20learning/frontend/src/pages/DashboardPage.tsx): Student hub with a 6-world adventure roadmap (Prompt Village → Logic Forest → Code Canyon → Agent City → … → Galaxy), XP/coins/level, and project launch. Only the first two worlds currently have quest content.
+  - [WorkspacePage.tsx](file:///Users/pampi/Workstation/kids%20learning/frontend/src/pages/WorkspacePage.tsx): The core visual node editor (~1400 lines). Node palette + property panel, add/delete nodes, edge deletion, per-`llm`-node provider dropdown, WebSocket "RUN PIPELINE" execution with streaming output + xray stats, and an `output` node to view results.
 - [src/components/](file:///Users/pampi/Workstation/kids%20learning/frontend/src/components/)
-  - [RobotCompanion.tsx](file:///Users/pampi/Workstation/kids%20learning/frontend/src/components/RobotCompanion.tsx): SVG-based interactive robot avatar.
-  - [RetroWorldMap.tsx](file:///Users/pampi/Workstation/kids%20learning/frontend/src/components/RetroWorldMap.tsx): Dynamic SVG map.
-- [src/context/AQuestAuthContext.tsx](file:///Users/pampi/Workstation/kids%20learning/frontend/src/context/AQuestAuthContext.tsx): Auth context wrapping Clerk authentication with a 2-second timeout fallback to a mock guest session.
-- [App.tsx](file:///Users/pampi/Workstation/kids%20learning/frontend/src/App.tsx): Main router managing page state, theme toggle, and active project workspace context.
+  - [RobotCompanion.tsx](file:///Users/pampi/Workstation/kids%20learning/frontend/src/components/RobotCompanion.tsx): SVG-based interactive mentor/robot avatar with mood states (drives the quest `mentorScript`).
+  - [RetroWorldMap.tsx](file:///Users/pampi/Workstation/kids%20learning/frontend/src/components/RetroWorldMap.tsx): Dynamic SVG world map.
+- [src/context/AQuestAuthContext.tsx](file:///Users/pampi/Workstation/kids%20learning/frontend/src/context/AQuestAuthContext.tsx): Auth provider switcher — Clerk loader (with a 2s timeout → guest fallback and Clerk→Mongo profile sync) vs mock guest loader, plus admin-session handling.
+- [src/data/curriculum.ts](file:///Users/pampi/Workstation/kids%20learning/frontend/src/data/curriculum.ts): Curriculum data — `conceptCards` (prompts, roles, instructions, variables, context) and 6 `quests` across 2 worlds (Prompt Village `w1-m1..3`, Logic Forest `w2-m1..3`), each with a starter graph, objectives, and a `mentorScript`.
+- [src/utils/synthAudio.ts](file:///Users/pampi/Workstation/kids%20learning/frontend/src/utils/synthAudio.ts): Sound-effects singleton (`playClick`/`playSuccess`/`playFailure`/`playFanfare`) — currently all disabled (no-ops).
+- [App.tsx](file:///Users/pampi/Workstation/kids%20learning/frontend/src/App.tsx): Router + theme state + auth-based redirects and the glitch theme transition.
 - [main.tsx](file:///Users/pampi/Workstation/kids%20learning/frontend/src/main.tsx): React root entry point.
-- [index.css](file:///Users/pampi/Workstation/kids%20learning/frontend/src/index.css): Google Font configuration, Tailwind v4 directives, brutalist base styles, React Flow overrides, marquee animation, and CRT effect.
-- [tailwind.config.js](file:///Users/pampi/Workstation/kids%20learning/frontend/tailwind.config.js): Custom colors, fonts, border widths, and spacing scale.
+- [index.css](file:///Users/pampi/Workstation/kids%20learning/frontend/src/index.css): Font imports, Tailwind v4 directives, light/dark CSS variables, `.game-card`/`.game-btn-*` utilities, React Flow overrides, and all animations (glitch, CRT, marquee, neon flow).
+- [tailwind.config.js](file:///Users/pampi/Workstation/kids%20learning/frontend/tailwind.config.js): Modern Space Cosmic colors, Inter/JetBrains Mono fonts, border widths, and `sp-*` spacing scale.
 - [postcss.config.js](file:///Users/pampi/Workstation/kids%20learning/frontend/postcss.config.js): PostCSS plugins (`@tailwindcss/postcss`, `autoprefixer`).
-- [index.html](file:///Users/pampi/Workstation/kids%20learning/frontend/index.html): Document head carrying viewport configuration and SEO tags.
+- [index.html](file:///Users/pampi/Workstation/kids%20learning/frontend/index.html): Document head, viewport, SEO tags.
 - [vite.config.ts](file:///Users/pampi/Workstation/kids%20learning/frontend/vite.config.ts): Vite React plugin configuration.
 
 ### [server/](file:///Users/pampi/Workstation/kids%20learning/server/)
-- [.env](file:///Users/pampi/Workstation/kids%20learning/server/.env): Environment variables containing MongoDB connection URI (`DATABASE_URL`) and Clerk secrets.
-- [src/db.ts](file:///Users/pampi/Workstation/kids%20learning/server/src/db.ts): Mongoose connection bootstrap using `DATABASE_URL`.
-- [src/middleware/](file:///Users/pampi/Workstation/kids%20learning/server/src/middleware/): Clerk token verification and route guards.
-- [src/models/](file:///Users/pampi/Workstation/kids%20learning/server/src/models/): Mongoose document models mapping users, projects, parent permissions, and badges.
-  - [User.ts](file:///Users/pampi/Workstation/kids%20learning/server/src/models/User.ts)
-  - [Project.ts](file:///Users/pampi/Workstation/kids%20learning/server/src/models/Project.ts)
-  - [ParentPermission.ts](file:///Users/pampi/Workstation/kids%20learning/server/src/models/ParentPermission.ts)
-  - [Badge.ts](file:///Users/pampi/Workstation/kids%20learning/server/src/models/Badge.ts)
+- [.env](file:///Users/pampi/Workstation/kids%20learning/server/.env): MongoDB URI (`DATABASE_URL`), Clerk secret, JWT secret, and LLM provider API keys.
+- [src/db.ts](file:///Users/pampi/Workstation/kids%20learning/server/src/db.ts): Mongoose connection bootstrap using `DATABASE_URL` (with a DNS fallback fix for Windows/VPN loopback issues).
+- [src/middleware/](file:///Users/pampi/Workstation/kids%20learning/server/src/middleware/)
+  - [auth.ts](file:///Users/pampi/Workstation/kids%20learning/server/src/middleware/auth.ts): `authenticateToken` — verifies a local JWT, falling back to Clerk token verification.
+  - [clerk.ts](file:///Users/pampi/Workstation/kids%20learning/server/src/middleware/clerk.ts): `authenticateClerkToken` — Clerk-only guard that maps a Clerk `sub` to the local Mongo user.
+- [src/models/](file:///Users/pampi/Workstation/kids%20learning/server/src/models/): Mongoose document models.
+  - [User.ts](file:///Users/pampi/Workstation/kids%20learning/server/src/models/User.ts): email/username, optional `clerkId`/`password`, `role`, `xp`, `coins`, `avatar`, `level`, `completedQuests`.
+  - [Project.ts](file:///Users/pampi/Workstation/kids%20learning/server/src/models/Project.ts): saved canvas (`title`, serialized `config`, `ownerId`).
+  - [ParentPermission.ts](file:///Users/pampi/Workstation/kids%20learning/server/src/models/ParentPermission.ts): parent-email approval tokens for student accounts.
+  - [Badge.ts](file:///Users/pampi/Workstation/kids%20learning/server/src/models/Badge.ts): named badge per user (defined; not yet wired into flows).
 - [src/routes/](file:///Users/pampi/Workstation/kids%20learning/server/src/routes/)
-  - [auth.ts](file:///Users/pampi/Workstation/kids%20learning/server/src/routes/auth.ts): Clerk user sync and session routes.
-  - [projects.ts](file:///Users/pampi/Workstation/kids%20learning/server/src/routes/projects.ts): Visual canvas CRUD routes.
-- [src/ws/compiler.ts](file:///Users/pampi/Workstation/kids%20learning/server/src/ws/compiler.ts): WebSocket execution compiler using Gemini stream calls.
-- [src/index.ts](file:///Users/pampi/Workstation/kids%20learning/server/src/index.ts): Main Express entry point; connects to MongoDB and mounts REST + WebSocket servers.
+  - [auth.ts](file:///Users/pampi/Workstation/kids%20learning/server/src/routes/auth.ts): `POST /signup`, `POST /signin` (incl. hard-coded admin bypass), `POST /sync` (Clerk↔Mongo), `PUT /progress`, `GET /me`.
+  - [projects.ts](file:///Users/pampi/Workstation/kids%20learning/server/src/routes/projects.ts): Project CRUD (`GET /`, `GET /:id`, `POST /`, `DELETE /:id`), all owner-scoped behind `authenticateToken`.
+- [src/ws/compiler.ts](file:///Users/pampi/Workstation/kids%20learning/server/src/ws/compiler.ts): WebSocket "compiler" — validates quest graphs pedagogically (`validateQuestGraph`), resolves prompt variables, streams the chosen provider's output, awards XP/coins, updates level, and emits `quest_complete`.
+- [src/ws/compiler.test.ts](file:///Users/pampi/Workstation/kids%20learning/server/src/ws/compiler.test.ts): Tests for the quest graph validator.
+- [src/index.ts](file:///Users/pampi/Workstation/kids%20learning/server/src/index.ts): Express entry point; connects Mongo, mounts REST routes + `/health`, and upgrades WebSocket connections on `/ws/execute`.
+
+> **Note:** `server/package.json` still describes the backend as "Prisma" and defines `prisma:*` scripts, but the implementation is entirely **Mongoose/MongoDB** — the Prisma references are vestigial.
+
+---
+
+## Gameplay & Data Model Notes
+- **Progression**: XP thresholds map to levels — `AI Explorer` (start) → `Prompt Wizard` (50) → `Agent Builder` (150) → `AI Architect` (300). New users start with 120 coins and avatar `BOT-X11`.
+- **Quest run flow**: client sends `{ clerkId, nodes, edges, questId }` over `/ws/execute`; server validates structure/prompt (roles, `{variables}`, connections), runs the LLM, and on success `$addToSet`s the quest to `completedQuests` and increments XP/coins.
+- **Admin bypass**: `POST /api/auth/signin` with the hard-coded supervisor credentials provisions/repairs a `parent-teacher` admin with all quests completed (see `auth.ts`). Mirrored client-side via an `aiquest_admin_session` in `localStorage`.
 
 ---
 
 ## Project Control Commands
 
 ### Frontend Console
-To start the React development client:
 ```bash
 cd frontend
 npm install
-npm run dev
+npm run dev      # Vite dev server (http://localhost:5173)
+npm run lint     # oxlint
+npm run build    # tsc -b && vite build
 ```
 
 ### Backend Console
-To start the Node.js Express service:
 ```bash
 cd server
 npm install
-npm run dev
+npm run dev      # tsx watch src/index.ts (defaults to port 5001)
+npm run build    # tsc
+npm start        # node dist/index.js
 ```
 
 ### Environment Requirements
-- **Frontend**: `VITE_CLERK_PUBLISHABLE_KEY` in `frontend/.env` enables Clerk auth; if missing or placeholder, the app falls back to guest mode.
-- **Backend**: `DATABASE_URL` (MongoDB) and Clerk secret key(s) in `server/.env` are required.
+- **Frontend** (`frontend/.env`): `VITE_CLERK_PUBLISHABLE_KEY` enables Clerk auth; if missing or a known placeholder, the app runs in guest mode.
+- **Backend** (`server/.env`):
+  - `DATABASE_URL` — MongoDB connection (required; process exits if missing).
+  - `JWT_SECRET` — signs local auth tokens (falls back to a hard-coded dev secret).
+  - `CLERK_SECRET_KEY` — Clerk token verification.
+  - `GEMINI_API_KEY`, `OPENAI_API_KEY`, `GROQ_API_KEY` — LLM providers (each required only when its provider is selected; absence triggers the simulation fallback for that run).
+  - `PORT` — server port (defaults to 5001).
