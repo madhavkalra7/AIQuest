@@ -5,6 +5,19 @@ import { quests } from '../data/curriculum';
 import { synthAudio } from '../utils/synthAudio';
 import { motion } from 'framer-motion';
 import RobotCompanion from '../components/RobotCompanion';
+import GuideCharacter, { type GuideStep } from '../components/GuideCharacter';
+
+// First-visit guided tour narrated by Explorer Ellie. Each step can spotlight a
+// dashboard element (matched by its data-tour attribute).
+const DASHBOARD_TOUR: GuideStep[] = [
+  { text: "Hi explorer! I'm Ellie, your guide. Welcome to AIQuest — where you LEARN AI by building real AI. Let me show you around!", pose: 'first' },
+  { text: 'This is your Quest Map. Each floating island is a WORLD that teaches one big AI idea — start at World 1 and unlock the rest as you go!', pose: 'showing', spotlight: '[data-tour="map"]' },
+  { text: 'Earn XP by finishing missions. Level up from AI Explorer all the way to AI Master — watch this bar climb!', pose: 'telling', spotlight: '[data-tour="xp"]' },
+  { text: 'Coins are your reward money. Spend them in the Shop on robot skins and cool workspace themes.', pose: 'telling', spotlight: '[data-tour="coins"]' },
+  { text: 'This is your player card — your avatar, rank, streak and badges all live here. Keep your streak alive daily!', pose: 'showing', spotlight: '[data-tour="profile"]' },
+  { text: 'Use these tabs to switch between the map, lessons, leaderboard, shop and achievements.', pose: 'showing', spotlight: '[data-tour="tabs"]' },
+  { text: "Ready? Tap a world, pick a mission, and I'll pop in to guide you through each game. Let's build some AI! 🚀", pose: 'telling' },
+];
 
 interface DashboardPageProps {
   onSelectProject?: (projectId: string, title: string, configJson: string, questId?: string) => void;
@@ -23,6 +36,13 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
   const [activeTab, setActiveTab] = useState<'dashboard' | 'learn' | 'leaderboard' | 'shop' | 'achievements'>('dashboard');
   const [selectedWorld, setSelectedWorld] = useState<number | null>(null);
   const [completedQuests, setCompletedQuests] = useState<string[]>([]);
+  const [tourNonce, setTourNonce] = useState(0);
+
+  // Replay the guided tour on demand (clears the "seen" flag and remounts it).
+  const replayTour = () => {
+    localStorage.removeItem('aiquest_tour_dashboard');
+    setTourNonce((n) => n + 1);
+  };
 
   // User Stats state
   const [profile, setProfile] = useState({
@@ -280,7 +300,10 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
     <div className={`h-screen font-body flex flex-col justify-between select-none relative overflow-hidden transition-colors duration-300 ${
       isDark ? 'bg-[#080B15]' : 'bg-gradient-to-br from-[#e0e7ff]/30 via-[#f1f5f9]/70 to-[#dbeafe]/20 text-[#1E293B]'
     }`}>
-      
+
+      {/* Explorer Ellie — first-visit guided tour */}
+      <GuideCharacter steps={DASHBOARD_TOUR} storageKey="aiquest_tour_dashboard" key={tourNonce} />
+
       {/* Immersive star matrix background inside dark theme */}
       {isDark ? (
         <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
@@ -347,7 +370,7 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
         </div>
 
         {/* Navigation Tabs */}
-        <nav className="hidden lg:flex items-center space-x-2">
+        <nav className="hidden lg:flex items-center space-x-2" data-tour="tabs">
           {[
             { id: 'dashboard', label: 'Dashboard', icon: '🗺️' },
             { id: 'learn', label: 'Learn', icon: '📚' },
@@ -374,10 +397,11 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
         </nav>
         
         {/* Right HUD Pills */}
-        <div className="flex items-center space-x-4">
+        <div className="flex items-center space-x-4" data-tour="hud">
           {/* Coin Counter Pill */}
-          <motion.div 
+          <motion.div
             whileHover={{ scale: 1.04 }}
+            data-tour="coins"
             className={`flex items-center gap-2 px-4 py-2 border rounded-xl font-headline text-[10.5px] font-black uppercase transition-all shadow-[0_4px_12px_rgba(0,0,0,0.1)] ${
               isDark ? 'bg-black/50 border-yellow-500/35 text-yellow-400 shadow-[0_0_15px_rgba(245,158,11,0.25)]' : 'bg-yellow-500/10 border-yellow-500/40 text-yellow-600'
             }`}
@@ -387,8 +411,9 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
           </motion.div>
 
           {/* XP Counter Pill */}
-          <motion.div 
+          <motion.div
             whileHover={{ scale: 1.04 }}
+            data-tour="xp"
             className={`flex items-center gap-2 px-4 py-2 border rounded-xl font-headline text-[10.5px] font-black uppercase transition-all shadow-[0_4px_12px_rgba(0,0,0,0.1)] ${
               isDark ? 'bg-black/50 border-primary/30 text-cyber-cyan shadow-[0_0_15px_rgba(99,102,241,0.25)]' : 'bg-indigo-50 border-primary/40 text-primary'
             }`}
@@ -396,6 +421,22 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
             <img src="/2dassets/xp-badge-purple-blue.png" alt="xp" className="w-5.5 h-5.5 object-contain" />
             <span>{profile.xp} XP</span>
           </motion.div>
+
+          {/* Guided Tour button */}
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.96 }}
+            onClick={() => { synthAudio.playClick(); replayTour(); }}
+            className={`flex items-center gap-2 px-4 py-2 border rounded-xl font-headline text-[10.5px] font-black uppercase tracking-wider transition-all ${
+              isDark
+                ? 'bg-gradient-to-r from-amber-500/20 to-orange-500/15 border-amber-500/40 text-amber-300 hover:shadow-[0_0_15px_rgba(245,158,11,0.35)]'
+                : 'bg-amber-50 border-amber-400/50 text-amber-600 hover:shadow-sm'
+            }`}
+            title="Meet Explorer Ellie and tour the dashboard"
+          >
+            <span className="text-sm">🧭</span>
+            <span className="hidden xl:inline">Guided Tour</span>
+          </motion.button>
 
           {/* Theme Switcher slider */}
           <button
@@ -436,7 +477,7 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
       <main className="flex-grow p-6 relative z-10 grid grid-cols-1 lg:grid-cols-4 gap-6 max-w-full px-6 md:px-8 w-full items-stretch overflow-hidden min-h-0">
         
         {/* Left Section: Student Profile HUD */}
-        <section className={`lg:col-span-1 h-full p-4 flex flex-col space-y-3.5 relative overflow-y-auto game-card border transition-all ${
+        <section data-tour="profile" className={`lg:col-span-1 h-full p-4 flex flex-col space-y-3.5 relative overflow-y-auto game-card border transition-all ${
           isDark 
             ? 'bg-[#0b101c]/75 border-white/5 shadow-[0_16px_45px_0_rgba(0,0,0,0.4)]' 
             : 'bg-white/70 border-[#e2e8f0] shadow-2xl rounded-3xl'
@@ -548,7 +589,7 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
         </section>
 
         {/* Center Section: World Select Tactical Map */}
-        <section className={`transition-all duration-350 ${selectedWorld ? 'lg:col-span-2' : 'lg:col-span-3'} h-full p-4 flex flex-col justify-between relative game-card border ${
+        <section data-tour="map" className={`transition-all duration-350 ${selectedWorld ? 'lg:col-span-2' : 'lg:col-span-3'} h-full p-4 flex flex-col justify-between relative game-card border ${
           isDark 
             ? 'bg-[#0b101c]/75 border-white/5 shadow-[0_16px_45px_0_rgba(0,0,0,0.4)]' 
             : 'bg-white/70 border-[#e2e8f0] shadow-2xl rounded-3xl'
@@ -726,7 +767,7 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
 
           {/* Map bottom toolbar */}
           <div className="flex justify-between items-center shrink-0 pt-1 z-10 relative">
-            <button className={`px-3 py-1.5 font-headline text-[8.5px] font-bold uppercase tracking-widest rounded-lg border flex items-center gap-1 ${
+            <button onClick={() => { synthAudio.playClick(); replayTour(); }} className={`px-3 py-1.5 font-headline text-[8.5px] font-bold uppercase tracking-widest rounded-lg border flex items-center gap-1 ${
               isDark ? 'bg-black/50 border-white/10 text-text-secondary hover:text-white' : 'bg-slate-200/50 border-black/10 text-slate-600 hover:bg-slate-250'
             }`}>
               📖 HOW TO PLAY

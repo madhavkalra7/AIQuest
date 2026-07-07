@@ -1,0 +1,239 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { synthAudio } from '../utils/synthAudio';
+
+export type GuidePose = 'first' | 'telling' | 'thinking' | 'showing';
+
+export interface GuideStep {
+  text: string;
+  pose?: GuidePose;
+  /** CSS selector of the element to spotlight for this step (optional). */
+  spotlight?: string;
+}
+
+interface GuideCharacterProps {
+  steps: GuideStep[];
+  /** Called when the tour is finished or skipped. */
+  onFinish?: () => void;
+  /** Storage key — when set, the tour only auto-plays once per user/device. */
+  storageKey?: string;
+  /** Small heading shown above the character name bubble. */
+  name?: string;
+  /** If false, the guide doesn't mount at all. */
+  active?: boolean;
+}
+
+const POSE_SRC: Record<GuidePose, string> = {
+  first: '/guider/guider pose 1-simple first.png',
+  telling: '/guider/guider pose 2-telling.png',
+  thinking: '/guider/guider pose 3-thinking.png',
+  showing: '/guider/guider pose 4-showing.png',
+};
+
+/** Map a game DialogueStep mood to a guide pose. */
+export function moodToPose(mood: string): GuidePose {
+  switch (mood) {
+    case 'thinking':
+    case 'error': return 'thinking';
+    case 'active': return 'showing';
+    case 'explaining': return 'telling';
+    case 'happy':
+    case 'celebrating': return 'telling';
+    case 'neutral':
+    default: return 'first';
+  }
+}
+
+type Rect = { top: number; left: number; width: number; height: number };
+
+// A friendly explorer guide who slides in (Clash-of-Clans style), speaks in a
+// square wooden bubble, and can spotlight any element on the page step-by-step.
+export default function GuideCharacter({ steps, onFinish, storageKey, name = 'Explorer Ellie', active = true }: GuideCharacterProps) {
+  const seen = useMemo(() => (storageKey ? localStorage.getItem(storageKey) === '1' : false), [storageKey]);
+  const [open, setOpen] = useState(active && !seen && steps.length > 0);
+  const [i, setI] = useState(0);
+  const [typed, setTyped] = useState('');
+  const [rect, setRect] = useState<Rect | null>(null);
+  const step = steps[i];
+  const typingRef = useRef<number | null>(null);
+
+  // measure + track the spotlight target
+  useLayoutEffect(() => {
+    if (!open) return;
+    const measure = () => {
+      if (!step?.spotlight) { setRect(null); return; }
+      const el = document.querySelector(step.spotlight) as HTMLElement | null;
+      if (!el) { setRect(null); return; }
+      const r = el.getBoundingClientRect();
+      setRect({ top: r.top, left: r.left, width: r.width, height: r.height });
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    };
+    measure();
+    const id = window.setInterval(measure, 400); // follow layout/animations
+    window.addEventListener('resize', measure);
+    window.addEventListener('scroll', measure, true);
+    return () => { clearInterval(id); window.removeEventListener('resize', measure); window.removeEventListener('scroll', measure, true); };
+  }, [open, step]);
+
+  // typewriter effect per step
+  useEffect(() => {
+    if (!open || !step) return;
+    setTyped('');
+    let n = 0;
+    if (typingRef.current) clearInterval(typingRef.current);
+    typingRef.current = window.setInterval(() => {
+      n++;
+      setTyped(step.text.slice(0, n));
+      if (n >= step.text.length && typingRef.current) { clearInterval(typingRef.current); typingRef.current = null; }
+    }, 18);
+    return () => { if (typingRef.current) clearInterval(typingRef.current); };
+  }, [i, open, step]);
+
+  if (!open || !step) return null;
+
+  const pose = step.pose || 'telling';
+
+  const finish = () => {
+    if (typingRef.current) clearInterval(typingRef.current);
+    if (storageKey) localStorage.setItem(storageKey, '1');
+    setOpen(false);
+    onFinish?.();
+  };
+  const next = () => {
+    synthAudio.playClick();
+    if (typed.length < step.text.length) { setTyped(step.text); if (typingRef.current) { clearInterval(typingRef.current); typingRef.current = null; } return; }
+    if (i < steps.length - 1) setI(i + 1); else finish();
+  };
+  const prev = () => { synthAudio.playClick(); if (i > 0) setI(i - 1); };
+
+  // The character always stands in the bottom-left corner and faces INTO the
+  // screen (never mirrored — flipping breaks her hand-held props). The speech
+  // bubble sits just above her, and the spotlight ring marks whatever she's
+  // talking about, wherever it is on the page.
+  const charStyle = { left: 'clamp(8px, 2vw, 40px)' };
+  const bubbleSide = { left: 'clamp(8px, 2vw, 40px)' };
+
+  return (
+    <div className="fixed inset-0 z-[100]" style={{ pointerEvents: 'auto' }}>
+      {/* ===== dim + spotlight cutout ===== */}
+      <svg className="absolute inset-0 w-full h-full" style={{ pointerEvents: 'none' }}>
+        <defs>
+          <mask id="guide-mask">
+            <rect x="0" y="0" width="100%" height="100%" fill="white" />
+            {rect && (
+              <motion.rect
+                initial={false}
+                animate={{ x: rect.left - 10, y: rect.top - 10, width: rect.width + 20, height: rect.height + 20 }}
+                transition={{ type: 'spring', stiffness: 220, damping: 28 }}
+                rx="16" fill="black"
+              />
+            )}
+          </mask>
+        </defs>
+        <rect x="0" y="0" width="100%" height="100%" fill="rgba(4,10,18,0.72)" mask="url(#guide-mask)" />
+      </svg>
+
+      {/* glowing ring around the spotlight */}
+      {rect && (
+        <motion.div
+          initial={false}
+          animate={{ top: rect.top - 10, left: rect.left - 10, width: rect.width + 20, height: rect.height + 20 }}
+          transition={{ type: 'spring', stiffness: 220, damping: 28 }}
+          className="absolute rounded-2xl pointer-events-none"
+          style={{ boxShadow: '0 0 0 3px #ffd54a, 0 0 26px 6px rgba(255,213,74,0.55)' }}
+        >
+          <motion.div className="absolute inset-0 rounded-2xl" style={{ boxShadow: '0 0 0 2px rgba(255,213,74,0.6)' }}
+            animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 1.6, repeat: Infinity }} />
+        </motion.div>
+      )}
+
+      {/* click-catcher (advance on click of dim area) */}
+      <div className="absolute inset-0" onClick={next} />
+
+      {/* skip button */}
+      <button onClick={finish}
+        className="absolute top-4 right-5 z-[102] font-headline text-[11px] uppercase tracking-widest px-3 py-1.5 rounded-lg border text-white/80 hover:text-white"
+        style={{ borderColor: 'rgba(255,255,255,0.25)', background: 'rgba(0,0,0,0.35)' }}>
+        Skip tour ✕
+      </button>
+
+      {/* ===== character ===== */}
+      <div className="absolute bottom-0 z-[101] pointer-events-none" style={charStyle}>
+        <AnimatePresence mode="popLayout">
+          <motion.img
+            key={pose}
+            src={POSE_SRC[pose]}
+            alt="guide"
+            initial={{ y: 220, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 40, opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 140, damping: 16 }}
+            className="select-none"
+            style={{ height: 'clamp(300px, 46vh, 460px)', filter: 'drop-shadow(0 12px 22px rgba(0,0,0,0.55))' }}
+          />
+        </AnimatePresence>
+      </div>
+
+      {/* ===== speech bubble ===== */}
+      <motion.div
+        key={`bubble-${i}`}
+        initial={{ y: 24, opacity: 0, scale: 0.94 }}
+        animate={{ y: 0, opacity: 1, scale: 1 }}
+        transition={{ type: 'spring', stiffness: 180, damping: 18, delay: 0.12 }}
+        className="absolute z-[102]"
+        style={{ ...bubbleSide, bottom: 'clamp(300px, 46vh, 460px)', width: 'min(88vw, 360px)' }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="relative rounded-2xl p-4 pb-3"
+          style={{ background: 'linear-gradient(180deg,#fff7e6,#ffe9bf)', border: '3px solid #b5722b', boxShadow: '0 10px 30px rgba(0,0,0,0.4), inset 0 0 0 2px #ffd89a' }}>
+          {/* corner close (X) */}
+          <button onClick={finish} title="Close guide"
+            className="absolute -top-3 -right-3 w-7 h-7 rounded-full flex items-center justify-center font-black text-sm"
+            style={{ background: '#b5722b', color: '#fff3d6', boxShadow: '0 2px 0 #7c4d18', border: '2px solid #ffe9bf' }}>
+            ✕
+          </button>
+          {/* name plate */}
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg mb-2 font-headline text-[10px] font-black uppercase tracking-widest"
+            style={{ background: '#b5722b', color: '#fff3d6' }}>
+            🧭 {name}
+          </div>
+          <p className="font-body text-[14px] leading-relaxed" style={{ color: '#4a2f12', minHeight: 60 }}>
+            {typed}<span className="inline-block w-1.5 h-4 align-middle ml-0.5" style={{ background: typed.length < step.text.length ? '#b5722b' : 'transparent' }} />
+          </p>
+
+          {/* controls */}
+          <div className="flex items-center justify-between mt-2 pt-2" style={{ borderTop: '2px dashed rgba(181,114,43,0.35)' }}>
+            <div className="flex items-center gap-1">
+              {steps.map((_, k) => (
+                <span key={k} className="w-1.5 h-1.5 rounded-full" style={{ background: k === i ? '#b5722b' : 'rgba(181,114,43,0.35)' }} />
+              ))}
+            </div>
+            <div className="flex items-center gap-2">
+              {i > 0 && (
+                <button onClick={prev} className="font-headline text-[10px] uppercase tracking-widest px-3 py-1.5 rounded-lg" style={{ color: '#8a5a20', background: 'rgba(181,114,43,0.12)' }}>‹ Back</button>
+              )}
+              <button onClick={next} className="font-headline text-[10px] font-black uppercase tracking-widest px-4 py-1.5 rounded-lg"
+                style={{ background: 'linear-gradient(90deg,#e79a2b,#c9741d)', color: '#fff7e6', boxShadow: '0 3px 0 #8a5a20' }}>
+                {i < steps.length - 1 ? 'Next »' : 'Got it! ✓'}
+              </button>
+            </div>
+          </div>
+
+          {/* tail pointing down to the character */}
+          <div className="absolute -bottom-3" style={{ left: 48 }}>
+            <div style={{ width: 0, height: 0, borderLeft: '12px solid transparent', borderRight: '12px solid transparent', borderTop: '14px solid #b5722b' }} />
+          </div>
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
+/**
+ * Convenience wrapper for the 3 game engines: narrates a quest's mentorScript
+ * (mood-tagged) through Explorer Ellie the first time that quest is opened.
+ */
+export function GameGuide({ questId, script, name }: { questId: string; script: { text: string; mood: string }[]; name?: string }) {
+  const steps: GuideStep[] = script.map((s) => ({ text: s.text, pose: moodToPose(s.mood) }));
+  return <GuideCharacter steps={steps} storageKey={`aiquest_guide_${questId}`} name={name} />;
+}
