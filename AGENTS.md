@@ -8,4 +8,4 @@ ultimate objective is to become the "Scratch + Roblox Studio" for the next gener
 native developers.
 
 ## Instructions
-Check Agents.md file before doing anyhting to make changes in frontend always take the help of design.md file for the refernce 
+Check Agents.md file before doing and the CONTEXT.md anyhting to make changes in frontend always take the help of design.md file for the refernce and 
