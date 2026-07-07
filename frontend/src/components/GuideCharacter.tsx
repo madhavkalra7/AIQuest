@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { synthAudio } from '../utils/synthAudio';
 
-export type GuidePose = 'first' | 'telling' | 'thinking' | 'showing';
+export type GuidePose = 'first' | 'telling' | 'thinking' | 'showing' | 'wave' | 'cheer';
 
 export interface GuideStep {
   text: string;
@@ -28,6 +28,8 @@ const POSE_SRC: Record<GuidePose, string> = {
   telling: '/guider/guider pose 2-telling.png',
   thinking: '/guider/guider pose 3-thinking.png',
   showing: '/guider/guider pose 4-showing.png',
+  wave: '/guider/pose-wave.png',
+  cheer: '/guider/pose-cheer.png',
 };
 
 /** Map a game DialogueStep mood to a guide pose. */
@@ -37,8 +39,8 @@ export function moodToPose(mood: string): GuidePose {
     case 'error': return 'thinking';
     case 'active': return 'showing';
     case 'explaining': return 'telling';
-    case 'happy':
-    case 'celebrating': return 'telling';
+    case 'celebrating': return 'cheer';
+    case 'happy': return 'wave';
     case 'neutral':
     default: return 'first';
   }
