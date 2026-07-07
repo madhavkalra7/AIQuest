@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import type { Quest, KnowledgeCard } from '../../data/curriculum';
 import { synthAudio } from '../../utils/synthAudio';
 import RobotCompanion from '../RobotCompanion';
+import { GameGuide } from '../GuideCharacter';
 
 interface LibrarianGameProps {
   quest: Quest;
@@ -260,6 +261,7 @@ export default function LibrarianGame({ quest, isDark, onExit, onComplete }: Lib
       style={{ background: isDark
         ? 'radial-gradient(1200px 800px at 50% -10%, #4a3418 0%, #211405 55%, #140b02 100%)'
         : 'radial-gradient(1200px 800px at 50% -10%, #fbf2dc 0%, #f3e6c4 55%, #e9d6a8 100%)' }}>
+      <GameGuide questId={quest.id} script={quest.mentorScript} />
       <div className="absolute inset-0 pointer-events-none opacity-[0.08]"
         style={{ backgroundImage: 'repeating-linear-gradient(90deg,#000 0 2px,transparent 2px 64px),repeating-linear-gradient(0deg,#000 0 2px,transparent 2px 120px)' }} />
 

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import type { Quest, RagStationConfig, RagStation } from '../../data/curriculum';
 import { synthAudio } from '../../utils/synthAudio';
 import RobotCompanion from '../RobotCompanion';
+import { GameGuide } from '../GuideCharacter';
 import RagTaskModal from './RagTaskModal';
 
 interface RagStationGameProps {
@@ -160,6 +161,7 @@ export default function RagStationGame({ quest, onExit, onComplete }: RagStation
   return (
     <div className="min-h-screen w-full font-body relative overflow-hidden select-none" style={{ background: 'linear-gradient(180deg,#05131c,#020a11)' }}>
       <style>{CREW_CSS}</style>
+      <GameGuide questId={quest.id} script={quest.mentorScript} />
 
       {/* Header */}
       <header className="relative z-30 flex items-center justify-between px-6 py-3 border-b" style={{ borderColor: 'rgba(34,211,238,0.22)' }}>
@@ -368,37 +370,59 @@ export default function RagStationGame({ quest, onExit, onComplete }: RagStation
   );
 }
 
-// ---- Among-Us style crewmate (SVG) ----
+// ---- Original character design: "Cadet Bot" (no relation to any franchise) ----
+// Distinct silhouette on purpose: rounded-square torso, hexagonal visor,
+// twin hip thrusters instead of a backpack, a blinking antenna, and
+// separate articulated legs ending in visible boots that alternate-step.
 function CrewMate({ color }: { color: string }) {
   return (
-    <div style={{ width: 76, height: 92, position: 'relative' }}>
-      {/* soft shadow */}
-      <div className="crew-shadow" style={{ position: 'absolute', left: '50%', bottom: -4, width: 54, height: 12, transform: 'translateX(-50%)', background: 'radial-gradient(closest-side, rgba(0,0,0,0.5), transparent)' }} />
-      <svg viewBox="0 0 100 120" width="76" height="92" style={{ overflow: 'visible' }}>
+    <div style={{ width: 78, height: 96, position: 'relative' }}>
+      <div style={{ position: 'absolute', left: '50%', bottom: -4, width: 50, height: 11, transform: 'translateX(-50%)', background: 'radial-gradient(closest-side, rgba(0,0,0,0.5), transparent)' }} />
+      <svg viewBox="0 0 100 124" width="78" height="96" style={{ overflow: 'visible' }}>
         <defs>
           <linearGradient id="cg" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor={shade(color, 1.25)} />
+            <stop offset="0" stopColor={shade(color, 1.3)} />
             <stop offset="0.55" stopColor={color} />
-            <stop offset="1" stopColor={shade(color, 0.62)} />
+            <stop offset="1" stopColor={shade(color, 0.6)} />
           </linearGradient>
           <linearGradient id="vg" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#cdeffe" />
-            <stop offset="1" stopColor="#6fb8db" />
+            <stop offset="0" stopColor="#d8f6ff" />
+            <stop offset="1" stopColor="#5fa9cf" />
           </linearGradient>
         </defs>
-        {/* legs */}
-        <g className="leg leg-l"><rect x="34" y="92" width="14" height="22" rx="7" fill={shade(color, 0.6)} /></g>
-        <g className="leg leg-r"><rect x="52" y="92" width="14" height="22" rx="7" fill={shade(color, 0.6)} /></g>
-        {/* backpack */}
-        <rect x="70" y="46" width="20" height="42" rx="10" fill={shade(color, 0.7)} />
-        <rect x="73" y="52" width="8" height="30" rx="4" fill={shade(color, 0.5)} opacity="0.6" />
-        {/* body */}
-        <path d="M22 52 C22 30 34 20 50 20 C66 20 74 32 74 52 L74 92 C74 100 68 104 60 104 L36 104 C28 104 22 100 22 92 Z" fill="url(#cg)" stroke={shade(color, 0.5)} strokeWidth="2" />
+
+        {/* legs (hip-pivoted groups so the whole leg + boot swings together) */}
+        <g className="leg leg-l">
+          <rect x="30" y="82" width="13" height="20" rx="5" fill={shade(color, 0.68)} />
+          <rect x="27" y="99" width="19" height="9" rx="4" fill={shade(color, 0.42)} />
+        </g>
+        <g className="leg leg-r">
+          <rect x="57" y="82" width="13" height="20" rx="5" fill={shade(color, 0.68)} />
+          <rect x="54" y="99" width="19" height="9" rx="4" fill={shade(color, 0.42)} />
+        </g>
+
+        {/* twin hip thrusters (side pods, replaces a backpack) */}
+        <rect x="14" y="58" width="11" height="26" rx="5" fill={shade(color, 0.55)} />
+        <rect x="75" y="58" width="11" height="26" rx="5" fill={shade(color, 0.55)} />
+        <circle cx="19.5" cy="86" r="4" fill="#0b1a22" opacity="0.5" />
+        <circle cx="80.5" cy="86" r="4" fill="#0b1a22" opacity="0.5" />
+
+        {/* torso: rounded-square (not a bean) */}
+        <rect x="20" y="34" width="60" height="58" rx="20" fill="url(#cg)" stroke={shade(color, 0.5)} strokeWidth="2" />
+        {/* chest light strip */}
+        <rect x="34" y="72" width="32" height="6" rx="3" fill={shade(color, 1.6)} opacity="0.8" />
         {/* rim light */}
-        <path d="M26 50 C26 34 34 24 44 23" fill="none" stroke={shade(color, 1.5)} strokeWidth="3" strokeLinecap="round" opacity="0.55" />
-        {/* visor */}
-        <path d="M40 40 C40 33 47 30 58 30 C70 30 76 34 76 42 C76 50 70 54 58 54 C47 54 40 50 40 44 Z" fill="url(#vg)" stroke="#3a6b85" strokeWidth="2" />
-        <ellipse cx="50" cy="38" rx="7" ry="4" fill="#fff" opacity="0.85" />
+        <path d="M26 46 C26 36 32 28 42 25" fill="none" stroke={shade(color, 1.6)} strokeWidth="3" strokeLinecap="round" opacity="0.5" />
+
+        {/* head unit */}
+        <rect x="26" y="10" width="48" height="34" rx="16" fill="url(#cg)" stroke={shade(color, 0.5)} strokeWidth="2" />
+        {/* hexagonal visor (distinct from a round/oval visor) */}
+        <polygon points="36,20 58,20 66,27 62,36 32,36 28,27" fill="url(#vg)" stroke="#3a6b85" strokeWidth="2" />
+        <ellipse cx="41" cy="25" rx="6" ry="3.2" fill="#fff" opacity="0.85" />
+
+        {/* antenna */}
+        <line x1="50" y1="10" x2="50" y2="1" stroke={shade(color, 0.5)} strokeWidth="2.5" />
+        <circle className="antenna-blink" cx="50" cy="1" r="3.4" fill="#ffe27a" />
       </svg>
     </div>
   );
@@ -423,9 +447,12 @@ function shade(hex: string, f: number) {
 const CREW_CSS = `
 .crew { transition: none; }
 .crew .leg { transform-box: fill-box; transform-origin: top center; }
-.crew[data-moving="1"] .leg-l { animation: crewwalk 0.42s infinite ease-in-out; }
-.crew[data-moving="1"] .leg-r { animation: crewwalk 0.42s infinite ease-in-out reverse; }
-.crew[data-moving="1"] svg { animation: crewbob 0.42s infinite ease-in-out; }
-@keyframes crewwalk { 0%,100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-3px) rotate(-9deg); } }
-@keyframes crewbob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+.crew[data-moving="1"] .leg-l { animation: crewstep-a 0.4s infinite ease-in-out; }
+.crew[data-moving="1"] .leg-r { animation: crewstep-b 0.4s infinite ease-in-out; }
+.crew[data-moving="1"] svg { animation: crewbob 0.4s infinite ease-in-out; }
+.crew .antenna-blink { animation: antennablink 1.6s infinite ease-in-out; }
+@keyframes crewstep-a { 0% { transform: rotate(24deg) translateY(-2px); } 50% { transform: rotate(-20deg) translateY(0); } 100% { transform: rotate(24deg) translateY(-2px); } }
+@keyframes crewstep-b { 0% { transform: rotate(-20deg) translateY(0); } 50% { transform: rotate(24deg) translateY(-2px); } 100% { transform: rotate(-20deg) translateY(0); } }
+@keyframes crewbob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
+@keyframes antennablink { 0%,100% { opacity: 1; filter: drop-shadow(0 0 2px #ffe27a); } 50% { opacity: 0.35; filter: none; } }
 `;

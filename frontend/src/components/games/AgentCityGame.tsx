@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import type { Quest, ToolCityConfig, AgentRound, ReactStep } from '../../data/curriculum';
 import { synthAudio } from '../../utils/synthAudio';
 import RobotCompanion from '../RobotCompanion';
+import { GameGuide } from '../GuideCharacter';
 
 interface AgentCityGameProps {
   quest: Quest;
@@ -276,6 +277,7 @@ export default function AgentCityGame({ quest, isDark, onExit, onComplete }: Age
   return (
     <div className="min-h-screen w-full font-body relative overflow-hidden select-none"
       style={{ background: isDark ? 'radial-gradient(1200px 800px at 50% -10%, #073445 0%, #04202c 50%, #010a10 100%)' : 'radial-gradient(1200px 800px at 50% -10%, #e7fbff 0%, #cdeef6 55%, #b6e2ee 100%)' }}>
+      <GameGuide questId={quest.id} script={quest.mentorScript} />
       <div className="absolute inset-0 pointer-events-none opacity-[0.08]" style={{ backgroundImage: 'repeating-linear-gradient(90deg,#22d3ee 0 1px,transparent 1px 48px),repeating-linear-gradient(0deg,#22d3ee 0 1px,transparent 1px 48px)' }} />
 
       {/* Header */}
