@@ -1,65 +1,80 @@
-# Purple Stream
+# Modern Space Cosmic
 
 ## Overview
-Purple Stream is a bold, dark-mode-native design system inspired by the world's leading live streaming platform. It pulses with electric purple energy against deep black backgrounds, designed to keep viewers immersed in live content for hours. The aesthetic is gaming-adjacent and entertainment-first — high contrast, vibrant accents, and an interface that recedes behind the stream while providing dense, real-time information through chat, overlays, and interactive panels.
+Modern Space Cosmic is the design system that AIQuest actually ships. It is a dual-mode (light + dark), gaming-adjacent aesthetic built around a deep cosmic indigo/violet palette with emerald and cyan accents. The mood is a friendly, high-fidelity "cyber arcade" for kids and teens: glassmorphic panels, soft neon glows, animated flow lines on the node canvas, and playful retro flourishes (CRT scanlines, a glitch transition when toggling themes, an infinite marquee). Unlike a pure brutalist or pure streaming UI, it leans on **rounded corners, blur, gradients, and glow** to feel modern and inviting rather than harsh.
+
+> **Reference source of truth:** the concrete tokens live in `frontend/src/index.css` (base styles, CSS variables, `.game-card`/`.game-btn-*` utilities, animations) and `frontend/tailwind.config.js` (color, font, spacing, border scales). When these disagree with this document, the code wins — update this file to match.
+
+> **Known legacy inconsistency:** the quest seed graphs in `frontend/src/data/curriculum.ts` still carry an older neon-brutalist inline palette (`#00f0ff`, `#9d4edd`, `#39ff14`, `Space Mono`, `0px` radius) on their starter nodes. These are data, not chrome, and have not yet been restyled to the tokens below.
 
 ## Colors
-- **Primary** (#9146FF): Brand moments, follow buttons, live indicators, featured badges — Twitch Purple
-- **Primary Hover** (#A970FF): Hovered interactive elements, brighter purple for affordance
-- **Secondary** (#BF94FF): Secondary accents, lighter purple for tags, tooltips, subtle highlights
-- **Neutral** (#ADADB8): Body text, descriptions, viewer counts, secondary labels
-- **Background** (#0E0E10): Page background, the deep void behind all content — Midnight Black
-- **Surface** (#18181B): Cards, sidebar, chat panel, dropdown menus, modal backgrounds
-- **Text Primary** (#EFEFF1): Primary text, usernames, headings, stream titles — near-white
-- **Text Secondary** (#ADADB8): Descriptions, categories, view counts, timestamps
-- **Border** (#2F2F35): Panel borders, dividers, input outlines, card separation
-- **Success** (#00C853): Subscription events, raid notifications, successful actions
-- **Warning** (#FFCA28): Moderator badges, subscriber milestones, hype train indicators
-- **Error** (#EB0400): Ban actions, stream offline indicator, error states, report confirmations
+Defined in `tailwind.config.js` (`theme.extend.colors`) and CSS variables in `index.css`.
+
+### Brand & accents
+- **Primary** (#6366F1): Indigo. Primary buttons, node handles, edges, focus rings, active accents.
+- **Primary Hover** (#4F46E5): Darker indigo for pressed/hover primary states.
+- **Secondary** (#10B981): Emerald. Success, secondary accents, the bottom-right corner tick on game cards.
+- **Cyber Cyan** (#06B6D4): Secondary interactive accent; dark-mode links and secondary button color.
+- **Hot Pink** (#F43F5E): Link hover and high-energy highlights.
+- **Blue** (#3B82F6): Default link color in light mode.
+
+### Semantic
+- **Success** (#10B981) · **Warning** (#F59E0B) · **Error** (#EF4444)
+
+### Surfaces (CSS variables, theme-switched)
+- **Light mode**: bg `#F8FAFC`, surface `#FFFFFF`, text-primary `#0F172A`, text-secondary `#475569`, border `#CBD5E1`.
+- **Dark mode** (default): bg `#0B0F17`, surface `#151E2E`, text-primary `#EFEFF1`, text-secondary `#9CA3AF`, border `#243249`. `dark-slate` `#090D16` is the deepest app-shell background.
+
+Dark mode is the default (`isDark` starts `true` in `App.tsx`); both modes are fully supported and toggled with an animated glitch transition.
 
 ## Typography
-- **Display Font**: Inter — loaded from Google Fonts
-- **Body Font**: Inter — loaded from Google Fonts
-- **Code Font**: JetBrains Mono — loaded from Google Fonts
+- **Display / Headline Font**: Inter (weights 400, 600, 700) — loaded from Google Fonts.
+- **Body Font**: Inter.
+- **Code / Mono Font**: JetBrains Mono (400/700, incl. italics) — used for canvas labels, terminal/console output, XP/coin counters, and the "compiler log" stream.
 
-Inter is used at weights 400, 600, and 700 throughout the interface. Stream titles use 700 weight at 18px for maximum scannability in browse directories. Channel names use 600 weight at 14px. Body text and descriptions use 400 weight at 13px — slightly smaller than typical to accommodate the dense, multi-panel layout. Chat messages use 13px at 400 weight with emotes rendered inline at 28px. Category tags use 600 weight at 12px uppercase with 0.04em letter-spacing. The type scale prioritizes density: 11px (badges/timestamps), 13px (body/chat/descriptions), 14px (channel names), 16px (section titles), 18px (stream titles), 24px (page headings), 34px (marketing hero).
+Type scale (from `index.css` base layer): body 14px/1.5; `h1` 34px/700; `h2` 24px/700; `h3` 18px/600; `h4` 16px/600; `code`/`pre` 15px mono. Uppercase with wide letter-spacing (`0.08em`) is used for button labels and small system/arcade labels to keep the gaming feel.
 
 ## Elevation
-Dark interfaces rely on surface color rather than shadow for hierarchy. The base layer is #0E0E10, panels and sidebars lift to #18181B, popovers and dropdowns to #1F1F23, and modals to #252528 with a rgba(0, 0, 0, 0.7) backdrop. The video player has no shadow — it fills its container as the visual anchor. Hover states on cards use a subtle box-shadow of 0 0 0 2px #9146FF (purple outline glow) rather than a traditional elevation shadow, creating a "selected" feel that fits the gaming aesthetic.
+Hierarchy comes from **surface color, blur, border, and glow** rather than heavy drop shadows.
+- Base app shell sits on `dark-bg`/`dark-slate`; panels lift to `dark-surface`.
+- **Glassmorphic cards** (`.game-card`): translucent fill (`rgba(235,240,255,0.72)` light / `rgba(11,16,28,0.78)` dark), `backdrop-filter: blur(20px)`, a 2px translucent border, and a soft ambient shadow (`0 12px 40px rgba(31,38,135,0.08)`). Each card is decorated with an indigo top-left and emerald bottom-right corner bracket via `::before`/`::after`.
+- **Hover** raises the card (`translateY(-3px)`) and intensifies a colored glow (indigo in light, cyan in dark).
+- All transitions are short (90ms base; 250–300ms for card/button motion) for a snappy, game-like feel.
 
 ## Components
-- **Buttons**: Primary uses #9146FF background with #FFFFFF text, 4px radius, 8px 16px padding, 600 weight, 30px height. Destructive variant uses transparent background with #EB0400 text. Follow button is a signature element — #9146FF fill, heart icon + "Follow" text. Subscribe button uses a secondary style. Hover brightens to #A970FF. All buttons use uppercase text at 13px with 0.02em letter-spacing.
-- **Cards**: Stream preview cards use #18181B background, 0px border radius on the thumbnail (flush to card edges), 6px bottom radius on the info section. Thumbnail shows live viewer count badge (red #EB0400 dot + count) in top-left and stream duration in top-right. Hover reveals a purple border glow (0 0 0 2px #9146FF) and auto-plays the stream preview.
-- **Inputs**: #18181B background, 1px solid #2F2F35 border, 4px radius, 8px 10px padding, 13px font. Focus state applies 2px solid #9146FF border. Chat input spans the full width of the chat panel with a 40px height and submit button integrated on the right.
-- **Chips**: Category tags use #2F2F35 background, #EFEFF1 text, 4px radius, 4px 8px padding, 12px font, 600 weight. Live tags use #EB0400 background with white "LIVE" text, 2px radius, uppercase. Subscriber badges use gradient backgrounds (purple to blue) with custom emote icons.
-- **Lists**: Channel recommendations in the sidebar use 42px rows with avatar (30px circle), channel name, category, and live viewer count. Active/watching channel highlights with #9146FF left border accent. Category directories use a grid of cards, not lists.
-- **Checkboxes**: Used in settings panels. 18x18px, #18181B background, 2px solid #2F2F35 border, 2px radius. Checked state fills #9146FF with white checkmark. Toggle switches are preferred over checkboxes in most settings — 36x20px, #2F2F35 off state, #9146FF on state.
-- **Tooltips**: #18181B background with 1px solid #2F2F35 border, #EFEFF1 text, 6px radius, 6px 10px padding, 12px font. Used extensively for icon-only toolbar buttons and user badges. Positioned above with arrow.
-- **Navigation**: Top nav is #18181B with no bottom border (bleeds into content), 50px height. Left sidebar is collapsible (50px collapsed, 240px expanded), #1F1F23 background, showing followed channels with live status. Top nav features category browsing dropdown, search center, and user controls right.
-- **Search**: Central search input in top nav, #18181B background, #2F2F35 border, 4px radius, 36px height. Typeahead shows live channels first (with viewer count), then categories, then past searches. Results dropdown uses #18181B background with #2F2F35 dividers.
+- **Buttons**
+  - `.game-btn-primary`: indigo gradient (`135deg, #6366F1 → #4F46E5`), white uppercase bold text (weight 800, `0.08em` tracking), 1px `#818CF8` border, indigo glow shadow. Hover lifts and brightens.
+  - `.game-btn-secondary`: translucent surface, cyan (`#0891B2` light / `#06B6D4` dark) text and 2px border; hover fills with the accent and glows.
+- **Cards**: use `.game-card` (see Elevation). Rounded 24px radius, corner brackets, blur, hover lift/glow.
+- **Node canvas (React Flow)**: handles are 10px indigo (`#6366F1`) dots with a dark ring; edges are 3px indigo strokes. Animated `.neon-flow-line` (dashed, marching `stroke-dashoffset`) conveys data flow. Background is white (light) / `#0B0F17` (dark). Controls are restyled for dark mode.
+- **Inputs / property panels**: surface background, 1px `border-color`, indigo focus ring; used for the node property editor and auth forms.
+- **LLM provider dropdown**: custom in-node selector on the `llm` node with options OpenAI (`gpt-5.4-mini`), Gemini (`gemini-2.5-flash`), Groq (`llama-3.3-70b`); the selected option shows a check mark and updates the node label.
+- **Scrollbars**: thin (8px), pill-shaped (`9999px`) thumbs — `#CBD5E1` light / `#374151` dark, indigo on hover.
+- **Navigation / routing**: SPA via `react-router-dom` (`/`, `/login`, `/signup`, `/dashboard`, `/workspace/:projectId`); a persistent theme toggle triggers the glitch transition.
+
+## Motion & Effects
+- **Glitch transition** (`.glitch-active`): a ~1.5s shake + RGB-bar + invert/hue flicker fired when switching light/dark themes.
+- **CRT effect** (`.crt-effect`): scanline + RGB-subpixel overlay for retro screens.
+- **Marquee** (`.animate-marquee`): 25s infinite horizontal scroll for ticker strips.
+- **Path flow** (`.neon-flow-line`): 1.6s marching-ants animation on canvas edges.
+- `framer-motion` is available for component-level animation.
 
 ## Spacing
-- Base unit: 4px
-- Scale: 4px, 8px, 10px, 16px, 20px, 24px, 32px, 40px, 60px
-- Component padding: Buttons 8px 16px, cards 0px (thumbnail flush) + 10px (info), chat messages 4px 10px, inputs 8px 10px
-- Section spacing: 20px between directory rows, 40px between page sections
-- Container max width: Fluid — content fills available space minus sidebars (left 240px, right chat 340px)
-- Card grid gap: 16px horizontal, 24px vertical in stream directory grids
+- Base unit: 4px. Named scale in Tailwind: `sp-1` 4, `sp-2` 8, `sp-3` 16, `sp-4` 24, `sp-5` 40, `sp-6` 64, `sp-7` 80, `sp-8` 120.
+- Custom border widths: `border-1` 1px, `border-3` 3px, `border-5` 5px (weight-based emphasis retained from the earlier system).
 
 ## Border Radius
-- 2px: Live badge, small labels, code blocks
-- 4px: Buttons, inputs, category tags, dropdowns
-- 6px: Cards, modals, panels, tooltips
-- 10px: Stream thumbnail hover preview, emote picker
-- 9999px: Avatar images, notification count badges, pill-shaped filters
+- Cards / major panels: **24px** (`.game-card`).
+- Card corner brackets: 6px.
+- Pills, avatars, scrollbar thumbs: **9999px**.
+- A `rounded-none` (0px) token still exists for occasional flush/terminal elements, but the system is **rounded by default** — this is the key departure from the previous brutalist direction.
 
 ## Do's and Don'ts
-- Do use #9146FF purple as the signature interactive color — it defines the brand identity
-- Do keep the interface dark — the video stream is the brightest element on every page
-- Do support dense real-time information (viewer counts, chat speed, live duration) without clutter
-- Do use hover-to-preview on stream thumbnails — instant engagement is core to the browsing experience
-- Do use uppercase with letter-spacing for small labels and button text for a sporty, gaming feel
-- Don't use white or light backgrounds anywhere in the main interface — dark mode is mandatory
-- Don't let UI elements compete with the video player for visual attention
-- Don't animate slowly — all transitions should be under 100ms to feel snappy and game-like
-- Don't use the primary purple for body text — it's reserved for interactive elements only
+- **Do** use indigo `#6366F1` as the signature interactive color, with emerald and cyan as supporting accents.
+- **Do** support both light and dark modes; dark is the default but neither is second-class.
+- **Do** use glassmorphism (blur + translucency) and soft colored glows for depth instead of hard shadows.
+- **Do** use JetBrains Mono for anything "computery" — canvas labels, logs, counters — and Inter for everything else.
+- **Do** keep transitions short (≤300ms) and use the arcade effects (glitch, CRT, neon flow) sparingly for delight.
+- **Don't** reintroduce strict 0px radii or `box-shadow: none` globally — the system is intentionally rounded and glowy now.
+- **Don't** use Archivo Black / Work Sans / Space Mono — those belong to the deprecated brutalist spec.
+- **Don't** use the primary indigo for long-form body text; reserve it for interactive and accent elements.
