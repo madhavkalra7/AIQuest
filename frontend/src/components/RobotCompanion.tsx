@@ -10,14 +10,19 @@ export default function RobotCompanion({ className = '', size = 64, mood = 'neut
   const getSkinImgSrc = () => {
     switch (skin) {
       case 'CORE-BOT':
+      case 'Standard Core Bot':
         return '/2dassets/avatar_core_bot.png';
       case 'NEURAL-SHIELD':
+      case 'Neural Shield Bot':
         return '/2dassets/avatar_neural_shield.png';
       case 'QUANTUM-BOOSTER':
+      case 'Quantum Booster Bot':
         return '/2dassets/avatar_quantum_booster.png';
       case 'STEALTH-DRONE':
+      case 'Stealth Drone Bot':
         return '/2dassets/avatar_stealth_drone.png';
       case 'GOLDEN-CHRONO':
+      case 'Golden Chrono Bot':
         return '/2dassets/avatar_golden_chrono.png';
       default:
         return null;
