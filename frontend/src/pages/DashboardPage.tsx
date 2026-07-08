@@ -183,8 +183,8 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
             xp: userData.xp || 35,
             coins: userData.coins || 120,
             level: userData.level || 'AI Explorer',
-            role: userData.role || 'Prompt Apprentice',
-            avatar: userData.avatar || 'CORE-BOT'
+            role: localStorage.getItem('aiquest_user_role') || userData.role || 'Prompt Apprentice',
+            avatar: localStorage.getItem('aiquest_user_avatar') || userData.avatar || 'CORE-BOT'
           });
         }
       } catch (err) {
@@ -665,118 +665,165 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
         
         {/* Left Section: Student Profile HUD (Dashboard only) */}
         {activeTab === 'dashboard' && (
-          <section data-tour="profile" className={`lg:col-span-1 h-full p-4 flex flex-col space-y-3.5 relative overflow-y-auto game-card border transition-all ${
-          isDark 
-            ? 'bg-[#0b101c]/75 border-white/5 shadow-[0_16px_45px_0_rgba(0,0,0,0.4)]' 
-            : 'bg-white/70 border-[#e2e8f0] shadow-2xl rounded-3xl'
-        } backdrop-blur-2xl`}>
+          <section 
+            data-tour="profile" 
+            className={`lg:col-span-1 h-full p-4.5 flex flex-col space-y-4 relative overflow-y-auto transition-all ${
+              isDark 
+                ? 'shadow-[0_16px_45px_0_rgba(0,0,0,0.5)]' 
+                : 'bg-white/75 border border-[#e2e8f0] shadow-2xl rounded-3xl'
+            } backdrop-blur-2xl`}
+            style={isDark ? {
+              background: 'linear-gradient(#0b101c, #0b101c) padding-box, linear-gradient(to bottom, #a855f7, #06b6d4, #ec4899) border-box',
+              border: '1.5px solid transparent',
+              borderRadius: '24px'
+            } : undefined}
+          >
+            {/* Header Title & Edit button */}
+            <div className="relative py-1 flex items-center justify-center shrink-0">
+              <span className={`font-headline text-[10px] tracking-widest uppercase font-black ${isDark ? 'text-[#a5b4fc]/70' : 'text-indigo-950/85'}`}>
+                PLAYER IDENTITY
+              </span>
+              <button
+                onClick={() => { synthAudio.playClick(); navigate('/profile'); }}
+                title="Edit Profile"
+                className={`absolute right-1 w-7 h-7 rounded-lg flex items-center justify-center border transition-all ${
+                  isDark 
+                    ? 'border-white/10 bg-black/40 hover:bg-black/60 text-gray-400 hover:text-white' 
+                    : 'border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-black shadow-xs'
+                }`}
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-3.5 h-3.5">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125" />
+                </svg>
+              </button>
+            </div>
 
-          {/* Access Credentials Card (Dashboard only) */}
-          {activeTab === 'dashboard' && (
-            <div className={`p-3 rounded-2xl border transition-all mt-1 flex items-center justify-between ${
-              isDark ? 'bg-black/50 border-white/5 shadow-inner' : 'bg-slate-100/60 border-slate-200'
-            }`}>
-              <div className="flex-grow min-w-0">
-                <span className={`block font-mono text-[8px] uppercase tracking-widest ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>// PLAYER IDENTITY</span>
-                <div className={`font-headline text-base font-black uppercase mt-0.5 ${isDark ? 'text-white' : 'text-black'}`}>
+            {/* Centered Avatar Frame & Name Ribbon */}
+            <div className="flex flex-col items-center justify-center relative py-1 shrink-0">
+              
+              <div className="relative group p-1 w-32 h-32 flex items-center justify-center">
+                {/* Robot Companion inside the frame */}
+                <div className="w-18 h-18 rounded-full overflow-hidden flex items-center justify-center bg-black/50 relative z-10">
+                  <RobotCompanion size={54} mood={companionMood} />
+                </div>
+                {/* Avatar Frame Image Overlay */}
+                <img 
+                  src="/2dassets/avatar_frame.png" 
+                  alt="Companion Avatar Frame" 
+                  className="w-full h-full object-contain absolute inset-0 z-20 pointer-events-none filter drop-shadow-[0_0_12px_rgba(6,182,212,0.45)]" 
+                />
+              </div>
+
+              {/* Gold Name Ribbon Overlay */}
+              <div className="relative w-48 h-12 -mt-4 flex items-center justify-center select-none shrink-0 z-30">
+                <img 
+                  src="/2dassets/gold_ribbon.png" 
+                  alt="Player gold ribbon name banner" 
+                  className="w-full h-full object-contain absolute inset-0 pointer-events-none" 
+                />
+                <span className="font-headline text-xs lg:text-sm font-black uppercase text-black z-10 mt-0.5 tracking-wider select-text">
                   {isGuest 
                     ? (user?.username || 'GUEST')
-                    : (user?.username || user?.emailAddresses?.[0]?.emailAddress?.split('@')[0] || user?.email?.split('@')[0] || 'PLAYER')
+                    : (localStorage.getItem('aiquest_display_name') || user?.username || user?.emailAddresses?.[0]?.emailAddress?.split('@')[0] || user?.email?.split('@')[0] || 'PLAYER')
                   }
+                </span>
+              </div>
+
+              {/* AI Rank Pill */}
+              <div className={`mt-3 px-3 py-1 border rounded-full flex items-center gap-1.5 shrink-0 shadow-xs transition-all ${
+                isDark 
+                  ? 'bg-black/40 border-white/5 shadow-[0_2px_8px_rgba(0,0,0,0.3)] text-cyber-cyan' 
+                  : 'bg-indigo-50 border-indigo-100/70 text-indigo-700'
+              }`}>
+                <span className="text-[10px] shrink-0">🔮</span>
+                <span className="font-headline text-[9.5px] font-black uppercase tracking-widest">
+                  {profile.level}
+                </span>
+              </div>
+
+              {/* Companion ID text */}
+              <div className={`font-mono text-[8px] uppercase tracking-widest mt-2 flex items-center gap-1 shrink-0 ${
+                isDark ? 'text-[#a5b4fc]/70' : 'text-indigo-950/70 font-semibold'
+              }`}>
+                ⚔️ COMPANION ID: {profile.avatar}
+              </div>
+            </div>
+
+            {/* Streak & Badges Earned Grid */}
+            <div className="grid grid-cols-2 gap-2.5 pt-1 shrink-0">
+              <div className={`p-3 border rounded-xl text-center flex flex-col items-center justify-center relative overflow-hidden transition-all hover:scale-105 ${
+                isDark ? 'bg-black/40 border-white/5 text-white shadow-inner' : 'bg-slate-100/60 border-slate-200 text-black shadow-sm'
+              }`}>
+                <img src="/2dassets/icon-campfire.png" alt="campfire" className="w-8 h-8 object-contain animate-pulse" />
+                <span className="text-base font-black mt-1.5">7</span>
+                <span className="text-[7.5px] font-mono uppercase tracking-wider text-text-secondary leading-none mt-1">DAY STREAK</span>
+              </div>
+              <div className={`p-3 border rounded-xl text-center flex flex-col items-center justify-center relative overflow-hidden transition-all hover:scale-105 ${
+                isDark ? 'bg-black/40 border-white/5 text-white shadow-inner' : 'bg-slate-100/60 border-slate-200 text-black shadow-sm'
+              }`}>
+                <img src="/2dassets/xp-badge-gold.png" alt="badges" className="w-8 h-8 object-contain" />
+                <span className="text-base font-black mt-1.5">12</span>
+                <span className="text-[7.5px] font-mono uppercase tracking-wider text-text-secondary leading-none mt-1">BADGES EARNED</span>
+              </div>
+            </div>
+
+            {/* Level & XP Progression HUD */}
+            <div className={`space-y-2 pt-2 border-t transition-colors shrink-0 ${isDark ? 'border-white/10' : 'border-slate-200'}`}>
+              <div className="flex justify-between items-end font-mono text-[9px] font-black text-text-secondary">
+                <span className={`text-[10px] font-black ${isDark ? 'text-white' : 'text-slate-800'}`}>LEVEL 3</span>
+                <div className="text-right flex flex-col leading-tight">
+                  <span className={isDark ? 'text-text-secondary' : 'text-slate-600'}>{profile.xp} / 1000 XP</span>
+                  <span className="text-[7px] text-gray-500 font-bold uppercase tracking-wider">TO NEXT LEVEL</span>
+                </div>
+              </div>
+              
+              {/* Glowing XP Progress Bar */}
+              <div className={`w-full border h-3 overflow-hidden relative rounded-xl p-0.5 transition-all ${
+                isDark ? 'bg-black/60 border-white/10' : 'bg-slate-100 border-slate-300 shadow-inner'
+              }`}>
+                <div 
+                  className="bg-gradient-to-r from-primary via-secondary to-cyber-cyan h-full rounded-lg transition-all duration-700 relative shadow-[0_0_15px_rgba(99,102,241,0.7)]"
+                  style={{ width: `${Math.min((profile.xp / 1000) * 100, 100)}%` }}
+                >
+                  <div className="absolute inset-0 bg-white/20 animate-pulse"></div>
                 </div>
               </div>
             </div>
-          )}
 
-          {/* Holographic Companion Avatar */}
-          <div className={`p-3.5 flex flex-col items-center justify-center relative rounded-2xl border transition-all ${
-            isDark ? 'bg-black/30 border-white/5' : 'bg-slate-100/35 border-slate-150 shadow-inner'
-          }`}>
-            
-            
-            <div className="relative group p-1">
-              {/* Radial glow background */}
-              <div className="absolute inset-0 bg-gradient-to-tr from-primary to-cyber-cyan rounded-full blur-[8px] opacity-25 group-hover:opacity-45 transition duration-300"></div>
-              {/* Neon border circle (glowing avatar ring) */}
-              <motion.div 
-                animate={{ rotate: 360 }}
-                transition={{ duration: 15, repeat: Infinity, ease: 'linear' }}
-                className="absolute inset-0 rounded-full border border-dashed border-cyber-cyan/50"
-              />
-              <div className="w-22 h-22 rounded-full border border-cyber-cyan flex items-center justify-center p-1 bg-black/40 shadow-[0_0_12px_rgba(6,182,212,0.3)] relative z-10">
-                <RobotCompanion size={72} mood={companionMood} />
-              </div>
-            </div>
-
-            <div className={`font-mono text-[8.5px] font-black uppercase mt-2 transition-colors text-primary dark:text-cyber-cyan`}>
-              🛰️ COMPANION ID: {profile.avatar}
-            </div>
-          </div>
-
-          {/* Mascot Live Dialogue Bubbles */}
-          <div className={`p-3 text-center font-mono text-[8.5px] uppercase leading-relaxed rounded-xl border relative ${
-            isDark ? 'bg-black/35 border-white/5 text-[#adadb8]' : 'bg-slate-100/40 border-slate-200 text-slate-600'
-          }`}>
-            <span className="absolute -top-2 left-4 px-1.5 bg-primary text-white text-[7px] font-bold rounded">HUD_MESSAGE</span>
-            "WELCOME BACK, PLAYER. THE STREAM CORE CHANNELS ARE SYNCED."
-          </div>
-
-          {/* Level & XP Progression HUD */}
-          <div className={`space-y-2 pt-3 border-t transition-colors ${isDark ? 'border-white/10' : 'border-slate-200'}`}>
-            <div className="flex justify-between items-center font-mono text-[9px] font-black text-text-secondary">
-              <span>LEVEL 3</span>
-              <span>{profile.xp} / 100 XP TO ASCENSION</span>
-            </div>
-            
-            {/* Glowing XP Progress Bar */}
-            <div className={`w-full border h-4 overflow-hidden relative rounded-xl p-0.5 transition-all ${
-              isDark ? 'bg-black/60 border-white/10' : 'bg-slate-100 border-slate-300 shadow-inner'
-            }`}>
-              <div 
-                className="bg-gradient-to-r from-primary via-secondary to-cyber-cyan h-full rounded-lg transition-all duration-700 relative shadow-[0_0_15px_rgba(99,102,241,0.7)]"
-                style={{ width: `${Math.min((profile.xp % 100), 100)}%` }}
-              >
-                <div className="absolute inset-0 bg-white/20 animate-pulse"></div>
-              </div>
-            </div>
-
-            {/* Rank display */}
-            <div className="flex justify-between items-center font-mono text-[9.5px] font-black pt-0.5">
-              <span>🔰 RANK:</span>
-              <span className="text-secondary dark:text-cyber-cyan uppercase font-black tracking-widest">{profile.level}</span>
-            </div>
-
-            {/* Streak & Badges Cards */}
-            <div className="grid grid-cols-2 gap-2.5 pt-1.5">
-              <div className={`p-2.5 border rounded-xl text-center flex flex-col items-center justify-center relative overflow-hidden transition-all hover:scale-105 ${
-                isDark ? 'bg-black/40 border-white/5 text-white' : 'bg-[#e0e7ff]/30 border-indigo-100 text-black shadow-sm'
+            {/* Mascot Live Dialogue Bubbles */}
+            <div className="flex flex-col space-y-1 pt-1 shrink-0">
+              <span className="font-mono text-[8px] font-bold uppercase tracking-widest text-indigo-400 pl-1">HUD MESSAGE</span>
+              <div className={`p-3 text-center font-mono text-[8.5px] uppercase leading-relaxed rounded-xl border relative transition-all ${
+                isDark 
+                  ? 'border-cyber-cyan/20 bg-black/40 text-cyber-cyan shadow-[0_0_12px_rgba(6,182,212,0.1)]' 
+                  : 'border-indigo-100 bg-indigo-50/50 text-indigo-950 font-semibold'
               }`}>
-                <img src="/2dassets/icon-campfire.png" alt="campfire" className="w-8.5 h-8.5 object-contain animate-pulse" />
-                <span className="text-base font-black mt-1.5">7</span>
-                <span className="text-[7px] font-mono uppercase tracking-widest text-text-secondary">DAY STREAK</span>
+                "WELCOME BACK, PLAYER. THE STREAM CORE CHANNELS ARE SYNCED."
+              </div>
+            </div>
+
+            {/* Coins & XP Grid */}
+            <div className="grid grid-cols-2 gap-2.5 pt-1 shrink-0">
+              <div className={`p-2.5 border rounded-xl text-center flex flex-col items-center justify-center relative overflow-hidden transition-all hover:scale-105 ${
+                isDark ? 'bg-black/40 border-white/5 text-white shadow-inner' : 'bg-slate-100/60 border-slate-200 text-black shadow-sm'
+              }`}>
+                <div className="flex items-center gap-1.5">
+                  <img src="/2dassets/coin-stack.png" alt="coins" className="w-5 h-5 object-contain" />
+                  <span className="text-base font-headline font-black text-yellow-500">{profile.coins}</span>
+                </div>
+                <span className="text-[7px] font-mono uppercase tracking-widest text-text-secondary mt-1">COINS</span>
               </div>
               <div className={`p-2.5 border rounded-xl text-center flex flex-col items-center justify-center relative overflow-hidden transition-all hover:scale-105 ${
-                isDark ? 'bg-black/40 border-white/5 text-white' : 'bg-[#e0e7ff]/30 border-indigo-100 text-black shadow-sm'
+                isDark ? 'bg-black/40 border-white/5 text-white shadow-inner' : 'bg-slate-100/60 border-slate-200 text-black shadow-sm'
               }`}>
-                <img src="/2dassets/icon-journal.png" alt="journal" className="w-8.5 h-8.5 object-contain" />
-                <span className="text-base font-black mt-1.5">12</span>
-                <span className="text-[7px] font-mono uppercase tracking-widest text-text-secondary">BADGES</span>
+                <div className="flex items-center gap-1.5">
+                  <img src="/2dassets/xp-badge-purple-blue.png" alt="xp" className="w-5 h-5 object-contain" />
+                  <span className="text-base font-headline font-black text-cyber-cyan">{profile.xp}</span>
+                </div>
+                <span className="text-[7px] font-mono uppercase tracking-widest text-text-secondary mt-1">XP POINTS</span>
               </div>
             </div>
-
-            {/* Coins Balance Collectible styled pill */}
-            <motion.div 
-              whileHover={{ scale: 1.03 }}
-              className="flex justify-between items-center bg-yellow-500/10 border border-yellow-500/35 p-2.5 rounded-2xl mt-2 transition-all shadow-[0_4px_12px_rgba(245,158,11,0.05)]"
-            >
-              <span className="font-headline text-[9.5px] text-yellow-600 dark:text-yellow-500 font-black tracking-widest">COIN BALANCE:</span>
-              <span className="font-headline text-sm text-yellow-600 dark:text-yellow-500 font-black flex items-center gap-1">
-                <img src="/2dassets/coin-stack.png" alt="coins" className="w-5 h-5 object-contain" />
-                {profile.coins}
-              </span>
-            </motion.div>
-          </div>
-        </section>
+          </section>
         )}
 
         {activeTab === 'dashboard' ? (

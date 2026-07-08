@@ -5,6 +5,7 @@ import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
 import DashboardPage from './pages/DashboardPage';
+import ProfilePage from './pages/ProfilePage';
 import WorkspacePage from './pages/WorkspacePage';
 
 export default function App() {
@@ -101,6 +102,19 @@ export default function App() {
           element={
             isSignedIn ? (
               <DashboardPage
+                isDark={isDark}
+                onToggleTheme={toggleTheme}
+              />
+            ) : (
+              <Navigate to="/" replace />
+            )
+          } 
+        />
+        <Route 
+          path="/profile" 
+          element={
+            isSignedIn ? (
+              <ProfilePage
                 isDark={isDark}
                 onToggleTheme={toggleTheme}
               />
