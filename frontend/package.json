@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "gen-voice": "tsx scripts/gen-voice.ts"
   },
   "dependencies": {
     "@clerk/clerk-react": "^5.61.8",
@@ -29,9 +30,11 @@
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.2",
     "autoprefixer": "^10.5.2",
+    "msedge-tts": "^2.0.6",
     "oxlint": "^1.69.0",
     "postcss": "^8.5.16",
     "tailwindcss": "^4.3.2",
+    "tsx": "^4.23.0",
     "typescript": "~6.0.2",
     "vite": "^8.1.0"
   }

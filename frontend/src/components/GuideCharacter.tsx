@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { synthAudio } from '../utils/synthAudio';
+import { speak, stopVoice, isVoiceMuted, setVoiceMuted } from '../utils/voice';
 
 export type GuidePose = 'first' | 'telling' | 'thinking' | 'showing' | 'wave' | 'cheer';
 
@@ -61,6 +62,7 @@ export default function GuideCharacter({ steps, onFinish, storageKey, name = 'Ex
   const [typed, setTyped] = useState('');
   const [rect, setRect] = useState<Rect | null>(null);
   const [charW, setCharW] = useState(220);
+  const [muted, setMuted] = useState(isVoiceMuted());
   const step = steps[i];
   const typingRef = useRef<number | null>(null);
   const charRef = useRef<HTMLDivElement>(null);
@@ -94,18 +96,34 @@ export default function GuideCharacter({ steps, onFinish, storageKey, name = 'Ex
     return () => { clearInterval(id); window.removeEventListener('resize', measure); window.removeEventListener('scroll', measure, true); };
   }, [open, step]);
 
-  // typewriter effect per step
+  // Speak the line + reveal captions. If the neural voice file loads, the
+  // typewriter is paced to finish exactly with the audio, so text and voice move
+  // together. Otherwise (muted / file missing) it falls back to a steady speed.
   useEffect(() => {
     if (!open || !step) return;
     setTyped('');
-    let n = 0;
     if (typingRef.current) clearInterval(typingRef.current);
-    typingRef.current = window.setInterval(() => {
-      n++;
-      setTyped(step.text.slice(0, n));
-      if (n >= step.text.length && typingRef.current) { clearInterval(typingRef.current); typingRef.current = null; }
-    }, 18);
-    return () => { if (typingRef.current) clearInterval(typingRef.current); };
+
+    const startTyping = (perChar: number) => {
+      let n = 0;
+      typingRef.current = window.setInterval(() => {
+        n++;
+        setTyped(step.text.slice(0, n));
+        if (n >= step.text.length && typingRef.current) { clearInterval(typingRef.current); typingRef.current = null; }
+      }, perChar);
+    };
+
+    const audio = speak(step.text, (a) => {
+      // sync the reveal to the actual clip length (leave a small tail so text
+      // never lags behind the last spoken words)
+      const ms = Math.max(300, a.duration * 1000 - 250);
+      if (typingRef.current) clearInterval(typingRef.current);
+      startTyping(Math.max(12, ms / step.text.length));
+    });
+    // start immediately at a default cadence; the loadedmetadata callback retunes it
+    startTyping(audio ? 34 : 20);
+
+    return () => { if (typingRef.current) clearInterval(typingRef.current); stopVoice(); };
   }, [i, open, step]);
 
   if (!open || !step) return null;
@@ -114,6 +132,7 @@ export default function GuideCharacter({ steps, onFinish, storageKey, name = 'Ex
 
   const finish = () => {
     if (typingRef.current) clearInterval(typingRef.current);
+    stopVoice();
     if (storageKey) localStorage.setItem(storageKey, '1');
     setOpen(false);
     onFinish?.();
@@ -125,11 +144,20 @@ export default function GuideCharacter({ steps, onFinish, storageKey, name = 'Ex
   };
   const prev = () => { synthAudio.playClick(); if (i > 0) setI(i - 1); };
 
-  // ---- placement: stand NEXT TO the spotlighted target and FACE it ----
+  const toggleMute = () => {
+    const m = !muted;
+    setMuted(m);
+    setVoiceMuted(m);
+    if (m) stopVoice();
+    else speak(step.text); // hear the current line right away when unmuting
+  };
+
+  // ---- placement: stand JUST OUTSIDE the spotlighted target and FACE it ----
   // She gestures toward her right by default; flipping makes her gesture left.
-  // So: stand on the side of the target with more room, and face inward at it.
+  // Stand on the side of the target with more room, beside (not over) its border.
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
-  const OVERLAP = 44;
+  const GAP = 8;                      // small gap so she sits outside the border
+  const OFF = Math.round(charW * 0.32); // how far she may hang off a screen edge
   let anchorLeft = 24;
   let flip = false;
   let placeCenter = false;
@@ -144,12 +172,12 @@ export default function GuideCharacter({ steps, onFinish, storageKey, name = 'Ex
     const roomLeft = rect.left;
     const roomRight = vw - (rect.left + rect.width);
     if (roomLeft >= roomRight) {
-      // stand to the LEFT of the target and point right at it
-      anchorLeft = Math.max(12, rect.left - charW + OVERLAP);
+      // stand to the LEFT of the target (outside its border) and point right at it
+      anchorLeft = Math.max(-OFF, rect.left - charW - GAP);
       flip = false;
     } else {
-      // stand to the RIGHT of the target and flip to point left at it
-      anchorLeft = Math.min(vw - charW - 12, rect.left + rect.width - OVERLAP);
+      // stand to the RIGHT of the target (outside its border) and flip to point left
+      anchorLeft = Math.min(vw - charW + OFF, rect.left + rect.width + GAP);
       flip = true;
     }
   }
@@ -193,15 +221,22 @@ export default function GuideCharacter({ steps, onFinish, storageKey, name = 'Ex
         </motion.div>
       )}
 
+      {/* top-right controls: mute toggle + skip */}
+      <div className="absolute top-4 right-5 z-[102] flex items-center gap-2">
+        <button onClick={toggleMute} title={muted ? 'Turn voice on' : 'Turn voice off'}
+          className="font-headline text-[13px] w-9 h-9 flex items-center justify-center rounded-lg border text-white/85 hover:text-white"
+          style={{ borderColor: 'rgba(255,255,255,0.25)', background: 'rgba(0,0,0,0.35)' }}>
+          {muted ? '🔇' : '🔊'}
+        </button>
+        <button onClick={finish}
+          className="font-headline text-[11px] uppercase tracking-widest px-3 py-1.5 rounded-lg border text-white/80 hover:text-white"
+          style={{ borderColor: 'rgba(255,255,255,0.25)', background: 'rgba(0,0,0,0.35)' }}>
+          Skip tour ✕
+        </button>
+      </div>
+
       {/* click-catcher (advance on click of dim area) */}
       <div className="absolute inset-0" onClick={next} />
-
-      {/* skip button */}
-      <button onClick={finish}
-        className="absolute top-4 right-5 z-[102] font-headline text-[11px] uppercase tracking-widest px-3 py-1.5 rounded-lg border text-white/80 hover:text-white"
-        style={{ borderColor: 'rgba(255,255,255,0.25)', background: 'rgba(0,0,0,0.35)' }}>
-        Skip tour ✕
-      </button>
 
       {/* ===== character ===== */}
       <motion.div
