@@ -449,7 +449,7 @@ export default function LibrarianGame({ quest, isDark, onExit, onComplete }: Lib
           <div className="rounded-2xl border p-4" style={{ borderColor: panelBorder, background: panelBg }}>
             <div className="flex items-center gap-3 mb-2">
               <div className="rounded-full p-1" style={{ background: '#140b02', border: '1px solid #c9a24a' }}>
-                <RobotCompanion size={46} mood={result === 'grounded' ? 'celebrating' : thinking ? 'thinking' : 'explaining'} />
+                <RobotCompanion size={46} mood={result === 'grounded' ? 'celebrating' : thinking ? 'thinking' : 'explaining'} skin={localStorage.getItem('aiquest_user_avatar') || 'CORE-BOT'} />
               </div>
               <span className="font-headline text-[11px] font-black uppercase tracking-widest" style={{ color: parchment }}>Companion</span>
             </div>

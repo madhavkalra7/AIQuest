@@ -20,6 +20,7 @@ interface Achievement {
 
 interface AchievementsTabProps {
   isDark: boolean;
+  isAdmin?: boolean;
   completedQuests: string[];
   userXp: number;
   userCoins: number;
@@ -104,6 +105,7 @@ const GLOW_STYLES: Record<string, string> = {
 
 export default function AchievementsTab({
   isDark,
+  isAdmin = false,
   completedQuests,
   userXp,
   userCoins,
@@ -152,8 +154,8 @@ export default function AchievementsTab({
 
   // Sort achievements: Unclaimed and Unlocked first, then locked, then claimed
   const sortedAchievements = [...ACHIEVEMENTS].sort((a, b) => {
-    const aUnlocked = a.checkUnlocked(currentContext);
-    const bUnlocked = b.checkUnlocked(currentContext);
+    const aUnlocked = isAdmin || a.checkUnlocked(currentContext);
+    const bUnlocked = isAdmin || b.checkUnlocked(currentContext);
     const aClaimed = claimedIds.includes(a.id);
     const bClaimed = claimedIds.includes(b.id);
 
@@ -187,7 +189,7 @@ export default function AchievementsTab({
       {/* Floating Badges Grid */}
       <div className="flex-grow overflow-y-auto mt-4 pr-1 pb-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-6 min-h-0">
         {sortedAchievements.map((ach) => {
-          const unlocked = ach.checkUnlocked(currentContext);
+          const unlocked = isAdmin || ach.checkUnlocked(currentContext);
           const claimed = claimedIds.includes(ach.id);
           const isClaiming = claimingId === ach.id;
 
@@ -262,7 +264,7 @@ export default function AchievementsTab({
       {/* Badge Inspect Modal */}
       {inspectingBadge && (() => {
         const ach = inspectingBadge;
-        const unlocked = ach.checkUnlocked(currentContext);
+        const unlocked = isAdmin || ach.checkUnlocked(currentContext);
         const claimed = claimedIds.includes(ach.id);
         const isClaiming = claimingId === ach.id;
 
