@@ -26,3 +26,12 @@ pnpm-debug.log*
 .DS_Store
 Thumbs.db
 .claude
+.agents
+.kimchi
+AGENTS.md
+CONTEXT.md
+Design.md
+PRD.md 
+VILLAGE_ONE_PLAN.md
+WORLDS_GAME_PLAN.md
+skills-lock.json

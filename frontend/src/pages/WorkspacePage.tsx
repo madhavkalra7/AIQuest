@@ -1132,7 +1132,7 @@ export default function WorkspacePage({
                 <div className="space-y-sp-3 flex flex-col h-full justify-between">
                   {/* Mascot Dialogue Header */}
                   <div className={`border p-3 rounded-[6px] flex items-start space-x-3 shrink-0 transition-colors ${isDark ? 'border-border-color bg-dark-bg' : 'border-gray-200 bg-gray-50'}`}>
-                    <RobotCompanion size={54} mood={mascotMood} />
+                    <RobotCompanion size={54} mood={mascotMood} skin={localStorage.getItem('aiquest_user_avatar') || 'CORE-BOT'} />
                     <div className="flex-grow min-w-0">
                       <span className="font-headline text-[10px] font-bold text-secondary block uppercase tracking-wider mb-1">AI COMPANION:</span>
                       <p className={`font-body text-xs leading-normal truncate-2-lines transition-colors ${isDark ? 'text-text-primary' : 'text-black'}`}>
@@ -1414,7 +1414,7 @@ export default function WorkspacePage({
           </div>
           
           <div className="flex justify-center">
-            <RobotCompanion size={120} mood="celebrating" />
+            <RobotCompanion size={120} mood="celebrating" skin={localStorage.getItem('aiquest_user_avatar') || 'CORE-BOT'} />
           </div>
 
           <h3 className="font-headline text-lg text-primary tracking-wider uppercase font-bold">
