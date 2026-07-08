@@ -7,18 +7,6 @@ import { motion } from 'framer-motion';
 import RobotCompanion from '../components/RobotCompanion';
 import GuideCharacter, { type GuideStep } from '../components/GuideCharacter';
 
-// First-visit guided tour narrated by Explorer Ellie. Each step can spotlight a
-// dashboard element (matched by its data-tour attribute).
-const DASHBOARD_TOUR: GuideStep[] = [
-  { text: "Hi explorer! I'm Ellie, your guide. Welcome to AIQuest — where you LEARN AI by building real AI. Let me show you around!", pose: 'wave' },
-  { text: 'This is your Quest Map. Each floating island is a WORLD that teaches one big AI idea — start at World 1 and unlock the rest as you go!', pose: 'showing', spotlight: '[data-tour="map"]' },
-  { text: 'Earn XP by finishing missions. Level up from AI Explorer all the way to AI Master — watch this bar climb!', pose: 'telling', spotlight: '[data-tour="xp"]' },
-  { text: 'Coins are your reward money. Spend them in the Shop on robot skins and cool workspace themes.', pose: 'telling', spotlight: '[data-tour="coins"]' },
-  { text: 'This is your player card — your avatar, rank, streak and badges all live here. Keep your streak alive daily!', pose: 'showing', spotlight: '[data-tour="profile"]' },
-  { text: 'Use these tabs to switch between the map, lessons, leaderboard, shop and achievements.', pose: 'showing', spotlight: '[data-tour="tabs"]' },
-  { text: "Ready? Tap a world, pick a mission, and I'll pop in to guide you through each game. Let's build some AI! 🚀", pose: 'cheer' },
-];
-
 interface DashboardPageProps {
   onSelectProject?: (projectId: string, title: string, configJson: string, questId?: string) => void;
   isDark: boolean;
@@ -41,8 +29,22 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
   // Replay the guided tour on demand (clears the "seen" flag and remounts it).
   const replayTour = () => {
     localStorage.removeItem('aiquest_tour_dashboard');
+    setSelectedWorld(null);
     setTourNonce((n) => n + 1);
   };
+
+  // First-visit tour narrated by Explorer Ellie. Steps can spotlight a dashboard
+  // element and run an action (e.g. open the missions panel by selecting a world).
+  const dashboardTour: GuideStep[] = [
+    { text: "Hi explorer! I'm Ellie, your guide. Welcome to AIQuest — where you LEARN AI by building real AI. Let me show you around!", pose: 'wave', place: 'center', action: () => setSelectedWorld(null) },
+    { text: 'This is your Quest Map. Each floating island is a WORLD that teaches one big AI idea — start at World 1 and unlock the rest as you go!', pose: 'showing', spotlight: '[data-tour="map"]' },
+    { text: 'Earn XP by finishing missions. Level up from AI Explorer all the way to AI Master — watch this bar climb!', pose: 'showing', spotlight: '[data-tour="xp"]' },
+    { text: 'Coins are your reward money. Spend them in the Shop on robot skins and cool workspace themes.', pose: 'showing', spotlight: '[data-tour="coins"]' },
+    { text: 'This is your player card — your avatar, rank, streak and badges all live here. Keep your streak alive daily!', pose: 'showing', spotlight: '[data-tour="profile"]' },
+    { text: 'Use these tabs to jump between the map, lessons, leaderboard, shop and achievements.', pose: 'showing', spotlight: '[data-tour="tabs"]' },
+    { text: "When you tap a world, your missions appear here. Pick one and hit Launch to start a game — I'll pop in to guide you!", pose: 'showing', spotlight: '[data-tour="missions"]', action: () => setSelectedWorld(1) },
+    { text: "That's the tour! Tap a world, pick a mission, and let's build some real AI together. You've got this! 🚀", pose: 'cheer', place: 'center' },
+  ];
 
   // User Stats state
   const [profile, setProfile] = useState({
@@ -302,7 +304,7 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
     }`}>
 
       {/* Explorer Ellie — first-visit guided tour */}
-      <GuideCharacter steps={DASHBOARD_TOUR} storageKey="aiquest_tour_dashboard" key={tourNonce} />
+      <GuideCharacter steps={dashboardTour} storageKey="aiquest_tour_dashboard" key={tourNonce} />
 
       {/* Immersive star matrix background inside dark theme */}
       {isDark ? (
@@ -788,7 +790,7 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
           </div>
         </section>
         {selectedWorld && (
-          <section className={`lg:col-span-1 h-full p-4 flex flex-col justify-between relative game-card border transition-all ${
+          <section data-tour="missions" className={`lg:col-span-1 h-full p-4 flex flex-col justify-between relative game-card border transition-all ${
             isDark 
               ? 'bg-[#0b101c]/75 border-white/5 shadow-[0_16px_45px_0_rgba(0,0,0,0.4)]' 
               : 'bg-white/70 border-[#e2e8f0] shadow-2xl rounded-3xl'

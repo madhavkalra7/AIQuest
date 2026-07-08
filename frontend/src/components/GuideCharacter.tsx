@@ -9,6 +9,10 @@ export interface GuideStep {
   pose?: GuidePose;
   /** CSS selector of the element to spotlight for this step (optional). */
   spotlight?: string;
+  /** Force the character to a fixed spot instead of near the spotlight. */
+  place?: 'center' | 'left' | 'right';
+  /** Run a side-effect when this step becomes active (e.g. open a panel). */
+  action?: () => void;
 }
 
 interface GuideCharacterProps {
@@ -56,8 +60,21 @@ export default function GuideCharacter({ steps, onFinish, storageKey, name = 'Ex
   const [i, setI] = useState(0);
   const [typed, setTyped] = useState('');
   const [rect, setRect] = useState<Rect | null>(null);
+  const [charW, setCharW] = useState(220);
   const step = steps[i];
   const typingRef = useRef<number | null>(null);
+  const charRef = useRef<HTMLDivElement>(null);
+
+  // run a step's side-effect (e.g. open the missions panel) when it activates
+  useEffect(() => {
+    if (open && step?.action) step.action();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [i, open]);
+
+  // measure the rendered character width so we can place her beside the target
+  useEffect(() => {
+    if (charRef.current) setCharW(charRef.current.offsetWidth);
+  }, [i, open]);
 
   // measure + track the spotlight target
   useLayoutEffect(() => {
@@ -108,12 +125,39 @@ export default function GuideCharacter({ steps, onFinish, storageKey, name = 'Ex
   };
   const prev = () => { synthAudio.playClick(); if (i > 0) setI(i - 1); };
 
-  // The character always stands in the bottom-left corner and faces INTO the
-  // screen (never mirrored — flipping breaks her hand-held props). The speech
-  // bubble sits just above her, and the spotlight ring marks whatever she's
-  // talking about, wherever it is on the page.
-  const charStyle = { left: 'clamp(8px, 2vw, 40px)' };
-  const bubbleSide = { left: 'clamp(8px, 2vw, 40px)' };
+  // ---- placement: stand NEXT TO the spotlighted target and FACE it ----
+  // She gestures toward her right by default; flipping makes her gesture left.
+  // So: stand on the side of the target with more room, and face inward at it.
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
+  const OVERLAP = 44;
+  let anchorLeft = 24;
+  let flip = false;
+  let placeCenter = false;
+
+  if (step.place === 'center' || (!rect && !step.place)) {
+    placeCenter = true;
+  } else if (step.place === 'left') {
+    anchorLeft = 24; flip = false;
+  } else if (step.place === 'right') {
+    anchorLeft = vw - charW - 24; flip = true;
+  } else if (rect) {
+    const roomLeft = rect.left;
+    const roomRight = vw - (rect.left + rect.width);
+    if (roomLeft >= roomRight) {
+      // stand to the LEFT of the target and point right at it
+      anchorLeft = Math.max(12, rect.left - charW + OVERLAP);
+      flip = false;
+    } else {
+      // stand to the RIGHT of the target and flip to point left at it
+      anchorLeft = Math.min(vw - charW - 12, rect.left + rect.width - OVERLAP);
+      flip = true;
+    }
+  }
+
+  const charLeft = placeCenter ? Math.round(vw / 2 - charW / 2) : Math.round(anchorLeft);
+  // keep the bubble on-screen relative to the character
+  const bubbleW = Math.min(360, vw - 24);
+  const bubbleLeft = Math.max(12, Math.min(vw - bubbleW - 12, charLeft + charW / 2 - bubbleW / 2));
 
   return (
     <div className="fixed inset-0 z-[100]" style={{ pointerEvents: 'auto' }}>
@@ -160,30 +204,38 @@ export default function GuideCharacter({ steps, onFinish, storageKey, name = 'Ex
       </button>
 
       {/* ===== character ===== */}
-      <div className="absolute bottom-0 z-[101] pointer-events-none" style={charStyle}>
-        <AnimatePresence mode="popLayout">
-          <motion.img
-            key={pose}
-            src={POSE_SRC[pose]}
-            alt="guide"
-            initial={{ y: 220, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 40, opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 140, damping: 16 }}
-            className="select-none"
-            style={{ height: 'clamp(300px, 46vh, 460px)', filter: 'drop-shadow(0 12px 22px rgba(0,0,0,0.55))' }}
-          />
-        </AnimatePresence>
-      </div>
+      <motion.div
+        ref={charRef}
+        className="absolute bottom-0 z-[101] pointer-events-none"
+        animate={{ left: charLeft }}
+        transition={{ type: 'spring', stiffness: 210, damping: 26 }}
+        style={{ left: charLeft }}
+      >
+        <div style={{ transform: flip ? 'scaleX(-1)' : 'none', transformOrigin: 'bottom center' }}>
+          <AnimatePresence mode="popLayout">
+            <motion.img
+              key={pose}
+              src={POSE_SRC[pose]}
+              alt="guide"
+              initial={{ y: 220, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 40, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 140, damping: 16 }}
+              className="select-none"
+              style={{ height: 'clamp(300px, 46vh, 460px)', filter: 'drop-shadow(0 12px 22px rgba(0,0,0,0.55))' }}
+            />
+          </AnimatePresence>
+        </div>
+      </motion.div>
 
       {/* ===== speech bubble ===== */}
       <motion.div
         key={`bubble-${i}`}
         initial={{ y: 24, opacity: 0, scale: 0.94 }}
-        animate={{ y: 0, opacity: 1, scale: 1 }}
-        transition={{ type: 'spring', stiffness: 180, damping: 18, delay: 0.12 }}
+        animate={{ y: 0, opacity: 1, scale: 1, left: bubbleLeft }}
+        transition={{ type: 'spring', stiffness: 180, damping: 18, delay: 0.1 }}
         className="absolute z-[102]"
-        style={{ ...bubbleSide, bottom: 'clamp(300px, 46vh, 460px)', width: 'min(88vw, 360px)' }}
+        style={{ left: bubbleLeft, bottom: 'clamp(300px, 46vh, 460px)', width: bubbleW }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="relative rounded-2xl p-4 pb-3"
@@ -221,8 +273,8 @@ export default function GuideCharacter({ steps, onFinish, storageKey, name = 'Ex
             </div>
           </div>
 
-          {/* tail pointing down to the character */}
-          <div className="absolute -bottom-3" style={{ left: 48 }}>
+          {/* tail pointing down toward the character */}
+          <div className="absolute -bottom-3" style={{ left: Math.max(16, Math.min(bubbleW - 40, charLeft + charW / 2 - bubbleLeft - 12)) }}>
             <div style={{ width: 0, height: 0, borderLeft: '12px solid transparent', borderRight: '12px solid transparent', borderTop: '14px solid #b5722b' }} />
           </div>
         </div>
