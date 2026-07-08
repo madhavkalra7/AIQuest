@@ -86,7 +86,7 @@ export default function App() {
           } 
         />
         <Route 
-          path="/dashboard" 
+          path="/dashboard/*" 
           element={
             isSignedIn ? (
               <DashboardPage

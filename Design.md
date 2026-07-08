@@ -34,6 +34,48 @@ Dark mode is the default (`isDark` starts `true` in `App.tsx`); both modes are f
 
 Type scale (from `index.css` base layer): body 14px/1.5; `h1` 34px/700; `h2` 24px/700; `h3` 18px/600; `h4` 16px/600; `code`/`pre` 15px mono. Uppercase with wide letter-spacing (`0.08em`) is used for button labels and small system/arcade labels to keep the gaming feel.
 
+## Icons
+The system uses a custom set of 2D pixel-art icons located in `frontend/public/2dassets/`. Key icons include:
+
+### Navigation & UI
+- Theme toggle
+- Notification bell
+- Settings gear
+- Coin stack (currency display)
+- XP badges (gold, purple-blue for progress)
+
+### Game Elements
+- Robot companion (guide character)
+- Spellbook (magic/learning metaphor)
+- Campfire (community/gathering point)
+- Journal (quest logging)
+- Gift icon (rewards)
+- Energy icon (power/resource)
+- Crown icon (achievements)
+
+### Worlds & Environments
+- AI Galaxy (futuristic world)
+- Code Canyon (programming world)
+- Agent City (multi-agent world)
+- Model Mountain (ML models world)
+- Prompt Village (basic AI world)
+- Logic Forest (reasoning world)
+
+### Decorative Elements
+- Path neon lines (1-4 variations for visual flow)
+- Portals (dark and magic variants)
+- Clouds (large, medium, small for depth)
+- Moon icon (theme indicator)
+
+### Guide Character
+Located in `frontend/public/guider/`, the guide character "Ellie" has multiple poses:
+- First encounter pose
+- Telling/explaining pose
+- Thinking pose
+- Showing/demonstrating pose
+
+Icons are used throughout the dashboard, workspace, and game components to maintain a consistent retro-futuristic aesthetic with a friendly, approachable tone suitable for young learners.
+
 ## Elevation
 Hierarchy comes from **surface color, blur, border, and glow** rather than heavy drop shadows.
 - Base app shell sits on `dark-bg`/`dark-slate`; panels lift to `dark-surface`.
