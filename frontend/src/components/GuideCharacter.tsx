@@ -1,14 +1,19 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { synthAudio } from '../utils/synthAudio';
+import { speak, stopVoice, isVoiceMuted, setVoiceMuted } from '../utils/voice';
 
-export type GuidePose = 'first' | 'telling' | 'thinking' | 'showing';
+export type GuidePose = 'first' | 'telling' | 'thinking' | 'showing' | 'wave' | 'cheer';
 
 export interface GuideStep {
   text: string;
   pose?: GuidePose;
   /** CSS selector of the element to spotlight for this step (optional). */
   spotlight?: string;
+  /** Force the character to a fixed spot instead of near the spotlight. */
+  place?: 'center' | 'left' | 'right';
+  /** Run a side-effect when this step becomes active (e.g. open a panel). */
+  action?: () => void;
 }
 
 interface GuideCharacterProps {
@@ -28,6 +33,8 @@ const POSE_SRC: Record<GuidePose, string> = {
   telling: '/guider/guider pose 2-telling.png',
   thinking: '/guider/guider pose 3-thinking.png',
   showing: '/guider/guider pose 4-showing.png',
+  wave: '/guider/pose-wave.png',
+  cheer: '/guider/pose-cheer.png',
 };
 
 /** Map a game DialogueStep mood to a guide pose. */
@@ -37,8 +44,8 @@ export function moodToPose(mood: string): GuidePose {
     case 'error': return 'thinking';
     case 'active': return 'showing';
     case 'explaining': return 'telling';
-    case 'happy':
-    case 'celebrating': return 'telling';
+    case 'celebrating': return 'cheer';
+    case 'happy': return 'wave';
     case 'neutral':
     default: return 'first';
   }
@@ -54,8 +61,22 @@ export default function GuideCharacter({ steps, onFinish, storageKey, name = 'Ex
   const [i, setI] = useState(0);
   const [typed, setTyped] = useState('');
   const [rect, setRect] = useState<Rect | null>(null);
+  const [charW, setCharW] = useState(220);
+  const [muted, setMuted] = useState(isVoiceMuted());
   const step = steps[i];
   const typingRef = useRef<number | null>(null);
+  const charRef = useRef<HTMLDivElement>(null);
+
+  // run a step's side-effect (e.g. open the missions panel) when it activates
+  useEffect(() => {
+    if (open && step?.action) step.action();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [i, open]);
+
+  // measure the rendered character width so we can place her beside the target
+  useEffect(() => {
+    if (charRef.current) setCharW(charRef.current.offsetWidth);
+  }, [i, open]);
 
   // measure + track the spotlight target
   useLayoutEffect(() => {
@@ -75,18 +96,34 @@ export default function GuideCharacter({ steps, onFinish, storageKey, name = 'Ex
     return () => { clearInterval(id); window.removeEventListener('resize', measure); window.removeEventListener('scroll', measure, true); };
   }, [open, step]);
 
-  // typewriter effect per step
+  // Speak the line + reveal captions. If the neural voice file loads, the
+  // typewriter is paced to finish exactly with the audio, so text and voice move
+  // together. Otherwise (muted / file missing) it falls back to a steady speed.
   useEffect(() => {
     if (!open || !step) return;
     setTyped('');
-    let n = 0;
     if (typingRef.current) clearInterval(typingRef.current);
-    typingRef.current = window.setInterval(() => {
-      n++;
-      setTyped(step.text.slice(0, n));
-      if (n >= step.text.length && typingRef.current) { clearInterval(typingRef.current); typingRef.current = null; }
-    }, 18);
-    return () => { if (typingRef.current) clearInterval(typingRef.current); };
+
+    const startTyping = (perChar: number) => {
+      let n = 0;
+      typingRef.current = window.setInterval(() => {
+        n++;
+        setTyped(step.text.slice(0, n));
+        if (n >= step.text.length && typingRef.current) { clearInterval(typingRef.current); typingRef.current = null; }
+      }, perChar);
+    };
+
+    const audio = speak(step.text, (a) => {
+      // sync the reveal to the actual clip length (leave a small tail so text
+      // never lags behind the last spoken words)
+      const ms = Math.max(300, a.duration * 1000 - 250);
+      if (typingRef.current) clearInterval(typingRef.current);
+      startTyping(Math.max(12, ms / step.text.length));
+    });
+    // start immediately at a default cadence; the loadedmetadata callback retunes it
+    startTyping(audio ? 34 : 20);
+
+    return () => { if (typingRef.current) clearInterval(typingRef.current); stopVoice(); };
   }, [i, open, step]);
 
   if (!open || !step) return null;
@@ -95,6 +132,7 @@ export default function GuideCharacter({ steps, onFinish, storageKey, name = 'Ex
 
   const finish = () => {
     if (typingRef.current) clearInterval(typingRef.current);
+    stopVoice();
     if (storageKey) localStorage.setItem(storageKey, '1');
     setOpen(false);
     onFinish?.();
@@ -106,12 +144,48 @@ export default function GuideCharacter({ steps, onFinish, storageKey, name = 'Ex
   };
   const prev = () => { synthAudio.playClick(); if (i > 0) setI(i - 1); };
 
-  // The character always stands in the bottom-left corner and faces INTO the
-  // screen (never mirrored — flipping breaks her hand-held props). The speech
-  // bubble sits just above her, and the spotlight ring marks whatever she's
-  // talking about, wherever it is on the page.
-  const charStyle = { left: 'clamp(8px, 2vw, 40px)' };
-  const bubbleSide = { left: 'clamp(8px, 2vw, 40px)' };
+  const toggleMute = () => {
+    const m = !muted;
+    setMuted(m);
+    setVoiceMuted(m);
+    if (m) stopVoice();
+    else speak(step.text); // hear the current line right away when unmuting
+  };
+
+  // ---- placement: stand JUST OUTSIDE the spotlighted target and FACE it ----
+  // She gestures toward her right by default; flipping makes her gesture left.
+  // Stand on the side of the target with more room, beside (not over) its border.
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
+  const GAP = 8;                      // small gap so she sits outside the border
+  const OFF = Math.round(charW * 0.32); // how far she may hang off a screen edge
+  let anchorLeft = 24;
+  let flip = false;
+  let placeCenter = false;
+
+  if (step.place === 'center' || (!rect && !step.place)) {
+    placeCenter = true;
+  } else if (step.place === 'left') {
+    anchorLeft = 24; flip = false;
+  } else if (step.place === 'right') {
+    anchorLeft = vw - charW - 24; flip = true;
+  } else if (rect) {
+    const roomLeft = rect.left;
+    const roomRight = vw - (rect.left + rect.width);
+    if (roomLeft >= roomRight) {
+      // stand to the LEFT of the target (outside its border) and point right at it
+      anchorLeft = Math.max(-OFF, rect.left - charW - GAP);
+      flip = false;
+    } else {
+      // stand to the RIGHT of the target (outside its border) and flip to point left
+      anchorLeft = Math.min(vw - charW + OFF, rect.left + rect.width + GAP);
+      flip = true;
+    }
+  }
+
+  const charLeft = placeCenter ? Math.round(vw / 2 - charW / 2) : Math.round(anchorLeft);
+  // keep the bubble on-screen relative to the character
+  const bubbleW = Math.min(360, vw - 24);
+  const bubbleLeft = Math.max(12, Math.min(vw - bubbleW - 12, charLeft + charW / 2 - bubbleW / 2));
 
   return (
     <div className="fixed inset-0 z-[100]" style={{ pointerEvents: 'auto' }}>
@@ -147,41 +221,56 @@ export default function GuideCharacter({ steps, onFinish, storageKey, name = 'Ex
         </motion.div>
       )}
 
+      {/* top-right controls: mute toggle + skip */}
+      <div className="absolute top-4 right-5 z-[102] flex items-center gap-2">
+        <button onClick={toggleMute} title={muted ? 'Turn voice on' : 'Turn voice off'}
+          className="font-headline text-[13px] w-9 h-9 flex items-center justify-center rounded-lg border text-white/85 hover:text-white"
+          style={{ borderColor: 'rgba(255,255,255,0.25)', background: 'rgba(0,0,0,0.35)' }}>
+          {muted ? '🔇' : '🔊'}
+        </button>
+        <button onClick={finish}
+          className="font-headline text-[11px] uppercase tracking-widest px-3 py-1.5 rounded-lg border text-white/80 hover:text-white"
+          style={{ borderColor: 'rgba(255,255,255,0.25)', background: 'rgba(0,0,0,0.35)' }}>
+          Skip tour ✕
+        </button>
+      </div>
+
       {/* click-catcher (advance on click of dim area) */}
       <div className="absolute inset-0" onClick={next} />
 
-      {/* skip button */}
-      <button onClick={finish}
-        className="absolute top-4 right-5 z-[102] font-headline text-[11px] uppercase tracking-widest px-3 py-1.5 rounded-lg border text-white/80 hover:text-white"
-        style={{ borderColor: 'rgba(255,255,255,0.25)', background: 'rgba(0,0,0,0.35)' }}>
-        Skip tour ✕
-      </button>
-
       {/* ===== character ===== */}
-      <div className="absolute bottom-0 z-[101] pointer-events-none" style={charStyle}>
-        <AnimatePresence mode="popLayout">
-          <motion.img
-            key={pose}
-            src={POSE_SRC[pose]}
-            alt="guide"
-            initial={{ y: 220, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 40, opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 140, damping: 16 }}
-            className="select-none"
-            style={{ height: 'clamp(300px, 46vh, 460px)', filter: 'drop-shadow(0 12px 22px rgba(0,0,0,0.55))' }}
-          />
-        </AnimatePresence>
-      </div>
+      <motion.div
+        ref={charRef}
+        className="absolute bottom-0 z-[101] pointer-events-none"
+        animate={{ left: charLeft }}
+        transition={{ type: 'spring', stiffness: 210, damping: 26 }}
+        style={{ left: charLeft }}
+      >
+        <div style={{ transform: flip ? 'scaleX(-1)' : 'none', transformOrigin: 'bottom center' }}>
+          <AnimatePresence mode="popLayout">
+            <motion.img
+              key={pose}
+              src={POSE_SRC[pose]}
+              alt="guide"
+              initial={{ y: 220, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 40, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 140, damping: 16 }}
+              className="select-none"
+              style={{ height: 'clamp(300px, 46vh, 460px)', filter: 'drop-shadow(0 12px 22px rgba(0,0,0,0.55))' }}
+            />
+          </AnimatePresence>
+        </div>
+      </motion.div>
 
       {/* ===== speech bubble ===== */}
       <motion.div
         key={`bubble-${i}`}
         initial={{ y: 24, opacity: 0, scale: 0.94 }}
-        animate={{ y: 0, opacity: 1, scale: 1 }}
-        transition={{ type: 'spring', stiffness: 180, damping: 18, delay: 0.12 }}
+        animate={{ y: 0, opacity: 1, scale: 1, left: bubbleLeft }}
+        transition={{ type: 'spring', stiffness: 180, damping: 18, delay: 0.1 }}
         className="absolute z-[102]"
-        style={{ ...bubbleSide, bottom: 'clamp(300px, 46vh, 460px)', width: 'min(88vw, 360px)' }}
+        style={{ left: bubbleLeft, bottom: 'clamp(300px, 46vh, 460px)', width: bubbleW }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="relative rounded-2xl p-4 pb-3"
@@ -219,8 +308,8 @@ export default function GuideCharacter({ steps, onFinish, storageKey, name = 'Ex
             </div>
           </div>
 
-          {/* tail pointing down to the character */}
-          <div className="absolute -bottom-3" style={{ left: 48 }}>
+          {/* tail pointing down toward the character */}
+          <div className="absolute -bottom-3" style={{ left: Math.max(16, Math.min(bubbleW - 40, charLeft + charW / 2 - bubbleLeft - 12)) }}>
             <div style={{ width: 0, height: 0, borderLeft: '12px solid transparent', borderRight: '12px solid transparent', borderTop: '14px solid #b5722b' }} />
           </div>
         </div>
