@@ -92,7 +92,17 @@ Hierarchy comes from **surface color, blur, border, and glow** rather than heavy
 - **Inputs / property panels**: surface background, 1px `border-color`, indigo focus ring; used for the node property editor and auth forms.
 - **LLM provider dropdown**: custom in-node selector on the `llm` node with options OpenAI (`gpt-5.4-mini`), Gemini (`gemini-2.5-flash`), Groq (`llama-3.3-70b`); the selected option shows a check mark and updates the node label.
 - **Scrollbars**: thin (8px), pill-shaped (`9999px`) thumbs — `#CBD5E1` light / `#374151` dark, indigo on hover.
-- **Navigation / routing**: SPA via `react-router-dom` (`/`, `/login`, `/signup`, `/dashboard`, `/workspace/:projectId`); a persistent theme toggle triggers the glitch transition.
+- **Navigation / routing**: SPA via `react-router-dom`. Top-level routes: `/` (landing), `/login`, `/signup`, `/dashboard`, `/workspace/:projectId`. The dashboard tabs are **real nested routes** — `/dashboard` (Quest Map), `/dashboard/learn`, `/dashboard/leaderboard`, `/dashboard/shop`, `/dashboard/achievements` — and `activeTab` is derived from the URL so deep-links and refreshes keep the correct tab. A persistent theme toggle (in the top bar and auth pages) triggers the glitch transition.
+
+### Top Navigation Bar
+The app shell has a persistent top bar (`<header>`) on the dashboard (and a similarly styled bar on landing/auth pages):
+- **Logo**: compact `AIQUEST_` wordmark (indigo→cyan gradient text via `bg-clip-text`) beside a rounded `⚡` badge. Scales down on small screens (`text-lg` → `lg:text-xl`; badge `w-8 h-8` → `lg:w-9 lg:h-9`).
+- **Primary tabs** (center, `hidden lg:flex`): Dashboard, Learn, Leaderboard, Shop, Achievements. Each is a pill button (`h-8`/`h-9`, tight `px`/`gap`, `rounded-lg`) containing a 2D pixel-art icon inside a soft radial-glow container (`tab_dashboard.png`, `tab_learn.png`, `tab_leaderboard.png`, `tab_shop.png`, `tab_achievements.png` from `public/2dassets/`) plus an uppercase label. Labels are visible at `lg`+; the bar is icon-only on the narrow end of `lg`. The active tab gets an indigo gradient fill + glow. The bar lives in a `flex-1` slot (`justify-center`) between logo and HUD, and each tab navigates to its route.
+- **HUD pills** (right, `shrink-0`): coin counter and XP counter (each with its 2D icon), a Guided Tour button (🧭), the theme toggle slider (moon/sun), a notification bell (with a bouncing count badge), and a DISCONNECT button. All pills are `h-8`/`h-9` with tight spacing so the whole row fits one line without overflow. Responsive hiding: Guided Tour hides below `sm`; DISCONNECT shows only a `🔌` icon at `lg` and the full `DISCONNECT` text at `xl`.
+
+### Dashboard Layout
+- The left **Student Profile HUD** (companion avatar, live dialogue, level/XP) — including the `// PLAYER IDENTITY` credential card — renders **only on the Dashboard tab**. On Learn / Leaderboard / Shop / Achievements the left column is hidden and the main content expands to full width (`lg:col-span-4`).
+- The former dashboard footer line (`STREAM COMPILER channels online • system security active`) has been removed.
 
 ## Motion & Effects
 - **Glitch transition** (`.glitch-active`): a ~1.5s shake + RGB-bar + invert/hue flicker fired when switching light/dark themes.
