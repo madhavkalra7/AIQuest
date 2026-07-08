@@ -148,7 +148,7 @@ export default function ProfilePage({ isDark, onToggleTheme }: { isDark: boolean
                 <div className="relative p-2">
                   <div className="absolute inset-0 bg-gradient-to-tr from-primary to-cyber-cyan rounded-full blur-[10px] opacity-30"></div>
                   <div className="w-28 h-28 rounded-full border border-cyber-cyan flex items-center justify-center p-1 bg-black/40 shadow-[0_0_14px_rgba(6,182,212,0.3)] relative z-10">
-                    <RobotCompanion size={92} mood="happy" />
+                    <RobotCompanion size={92} mood="happy" skin={avatar} />
                   </div>
                 </div>
                 <span className={`font-mono text-[9px] font-black uppercase mt-2 ${isDark ? 'text-cyber-cyan' : 'text-primary'}`}>
@@ -209,7 +209,7 @@ export default function ProfilePage({ isDark, onToggleTheme }: { isDark: boolean
                             : (isDark ? 'border-white/5 bg-black/40 hover:bg-black/60' : 'border-slate-200 bg-slate-100/50 hover:bg-slate-200')
                         }`}
                       >
-                        <RobotCompanion size={40} mood="neutral" />
+                        <RobotCompanion size={40} mood="neutral" skin={skin} />
                       </button>
                     );
                   })}

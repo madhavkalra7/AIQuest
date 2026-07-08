@@ -374,7 +374,7 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
     }
   ];
 
-  const isAdminUser = !isGuest && (user?.emailAddresses?.[0]?.emailAddress === 'madhavkalra@gmail.com' || user?.email === 'madhavkalra@gmail.com');
+  const isAdminUser = !isGuest && !!localStorage.getItem('aiquest_admin_session');
   const currentWorldObj = worlds.find(w => w.id === selectedWorld);
   const isSelectedWorldUnlocked = currentWorldObj ? (currentWorldObj.id === 1 || completedQuests.includes(`w${currentWorldObj.id - 1}-m3`) || isAdminUser) : false;
 
@@ -704,7 +704,7 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
               <div className="relative group p-1 w-32 h-32 flex items-center justify-center">
                 {/* Robot Companion inside the frame */}
                 <div className="w-18 h-18 rounded-full overflow-hidden flex items-center justify-center bg-black/50 relative z-10">
-                  <RobotCompanion size={54} mood={companionMood} />
+                  <RobotCompanion size={54} mood={companionMood} skin={profile.avatar} />
                 </div>
                 {/* Avatar Frame Image Overlay */}
                 <img 
@@ -715,13 +715,13 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
               </div>
 
               {/* Gold Name Ribbon Overlay */}
-              <div className="relative w-48 h-12 -mt-4 flex items-center justify-center select-none shrink-0 z-30">
+              <div className="relative w-[230px] h-[58px] -mt-5 flex items-center justify-center select-none shrink-0 z-30">
                 <img 
                   src="/2dassets/gold_ribbon.png" 
                   alt="Player gold ribbon name banner" 
                   className="w-full h-full object-contain absolute inset-0 pointer-events-none" 
                 />
-                <span className="font-headline text-xs lg:text-sm font-black uppercase text-black z-10 mt-0.5 tracking-wider select-text">
+                <span className="font-headline text-[9px] sm:text-[9.5px] lg:text-[10px] font-black uppercase text-black z-10 mt-[2px] tracking-wider select-text truncate max-w-[65%] text-center">
                   {isGuest 
                     ? (user?.username || 'GUEST')
                     : (localStorage.getItem('aiquest_display_name') || user?.username || user?.emailAddresses?.[0]?.emailAddress?.split('@')[0] || user?.email?.split('@')[0] || 'PLAYER')
@@ -1209,6 +1209,7 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
             {activeTab === 'achievements' && (
               <AchievementsTab
                 isDark={isDark}
+                isAdmin={isAdminUser}
                 completedQuests={completedQuests}
                 userXp={profile.xp}
                 userCoins={profile.coins}

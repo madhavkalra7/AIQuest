@@ -333,7 +333,7 @@ export default function AgentCityGame({ quest, isDark, onExit, onComplete }: Age
             {/* robot */}
             <motion.div className="absolute -translate-x-1/2 -translate-y-1/2 z-10" animate={{ left: `${robot.x}%`, top: `${robot.y}%` }} transition={{ duration: 0.7, ease: 'easeInOut' }} style={{ left: `${robot.x}%`, top: `${robot.y}%` }}>
               <div className="rounded-full p-0.5" style={{ background: '#01141c', border: `2px solid ${cyan}`, boxShadow: `0 0 18px rgba(34,211,238,0.6)` }}>
-                <RobotCompanion size={40} mood={result === 'success' ? 'celebrating' : result === 'fail' ? 'error' : running ? 'active' : 'neutral'} />
+                <RobotCompanion size={40} mood={result === 'success' ? 'celebrating' : result === 'fail' ? 'error' : running ? 'active' : 'neutral'} skin={localStorage.getItem('aiquest_user_avatar') || 'CORE-BOT'} />
               </div>
               <AnimatePresence>
                 {thought && (running || result !== 'none') && (
@@ -439,7 +439,7 @@ export default function AgentCityGame({ quest, isDark, onExit, onComplete }: Age
         <aside className="flex flex-col gap-4">
           <div className="rounded-2xl border p-4" style={{ borderColor: panelBorder, background: panelBg }}>
             <div className="flex items-center gap-3 mb-2">
-              <div className="rounded-full p-1" style={{ background: '#01141c', border: `1px solid ${cyan}` }}><RobotCompanion size={46} mood={result === 'success' ? 'celebrating' : running ? 'thinking' : 'explaining'} /></div>
+              <div className="rounded-full p-1" style={{ background: '#01141c', border: `1px solid ${cyan}` }}><RobotCompanion size={46} mood={result === 'success' ? 'celebrating' : running ? 'thinking' : 'explaining'} skin={localStorage.getItem('aiquest_user_avatar') || 'CORE-BOT'} /></div>
               <span className="font-headline text-[11px] font-black uppercase tracking-widest" style={{ color: text }}>Companion</span>
             </div>
             <p className="text-[12px] leading-relaxed min-h-[64px]" style={{ color: text }}>{quest.mentorScript[mentorStep]?.text}</p>
