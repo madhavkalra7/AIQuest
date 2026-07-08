@@ -296,7 +296,7 @@ export default function RagStationGame({ quest, onExit, onComplete }: RagStation
 
           <div className="rounded-2xl border p-4" style={{ borderColor: 'rgba(34,211,238,0.28)', background: 'rgba(4,20,28,0.7)' }}>
             <div className="flex items-center gap-3 mb-2">
-              <div className="rounded-full p-1" style={{ background: '#01141c', border: `1px solid ${cyan}` }}><RobotCompanion size={44} mood={won ? 'celebrating' : 'explaining'} /></div>
+              <div className="rounded-full p-1" style={{ background: '#01141c', border: `1px solid ${cyan}` }}><RobotCompanion size={44} mood={won ? 'celebrating' : 'explaining'} skin={localStorage.getItem('aiquest_user_avatar') || 'CORE-BOT'} /></div>
               <span className="font-headline text-[11px] font-black uppercase tracking-widest text-cyan-100">Companion</span>
             </div>
             <p className="text-[12px] leading-relaxed min-h-[60px] text-cyan-50/90">{quest.mentorScript[mentorStep]?.text}</p>

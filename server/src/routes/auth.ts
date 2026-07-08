@@ -335,4 +335,51 @@ router.get('/me', authenticateToken, async (req: AuthRequest, res: Response): Pr
   }
 });
 
+// Get leaderboard ranks
+router.get('/leaderboard', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const topUsers = await User.find({}, 'username xp level avatar')
+      .sort({ xp: -1 })
+      .limit(50);
+    res.json({ leaderboard: topUsers });
+  } catch (error: any) {
+    res.status(500).json({ error: `LEADERBOARD FETCH ERROR: ${error.message}` });
+  }
+});
+
+// Buy skin / companion upgrade
+router.put('/buy-skin', authenticateToken, async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const { skinId, price } = req.body;
+    const user = await User.findById(req.userId);
+    if (!user) {
+      res.status(404).json({ error: 'USER INSTANCE NOT FOUND IN DATABASE' });
+      return;
+    }
+    if (user.coins < price) {
+      res.status(400).json({ error: 'INSUFFICIENT COINS' });
+      return;
+    }
+    user.coins -= price;
+    user.avatar = skinId;
+    await user.save();
+    res.json({
+      message: 'SKIN PURCHASED AND EQUIPPED SUCCESSFULLY',
+      user: {
+        id: user._id.toString(),
+        email: user.email,
+        username: user.username,
+        role: user.role,
+        xp: user.xp,
+        coins: user.coins,
+        avatar: user.avatar,
+        level: user.level,
+        completedQuests: user.completedQuests || []
+      }
+    });
+  } catch (error: any) {
+    res.status(500).json({ error: `SHOP PURCHASE ERROR: ${error.message}` });
+  }
+});
+
 export default router;
