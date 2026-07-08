@@ -9,7 +9,14 @@ import WorkspacePage from './pages/WorkspacePage';
 
 export default function App() {
   const { isLoaded, isSignedIn } = useAQuestAuth();
-  const [isDark, setIsDark] = useState(true);
+  const [isDark, setIsDark] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('aiquest_theme');
+      return saved ? saved === 'dark' : true;
+    } catch {
+      return true;
+    }
+  });
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -37,7 +44,11 @@ export default function App() {
     if (isGlitching) return;
     setIsGlitching(true);
     setTimeout(() => {
-      setIsDark(prev => !prev);
+      setIsDark(prev => {
+        const next = !prev;
+        try { localStorage.setItem('aiquest_theme', next ? 'dark' : 'light'); } catch {}
+        return next;
+      });
     }, 750);
     setTimeout(() => {
       setIsGlitching(false);
@@ -86,7 +97,7 @@ export default function App() {
           } 
         />
         <Route 
-          path="/dashboard" 
+          path="/dashboard/*" 
           element={
             isSignedIn ? (
               <DashboardPage
