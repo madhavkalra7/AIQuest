@@ -6,18 +6,12 @@ import { synthAudio } from '../utils/synthAudio';
 import { motion } from 'framer-motion';
 import RobotCompanion from '../components/RobotCompanion';
 import GuideCharacter, { type GuideStep } from '../components/GuideCharacter';
+import LearnTab from '../components/LearnTab';
+import LeaderboardTab from '../components/LeaderboardTab';
+import ShopTab from '../components/ShopTab';
+import AchievementsTab from '../components/AchievementsTab';
 
-// First-visit guided tour narrated by Explorer Ellie. Each step can spotlight a
-// dashboard element (matched by its data-tour attribute).
-const DASHBOARD_TOUR: GuideStep[] = [
-  { text: "Hi explorer! I'm Ellie, your guide. Welcome to AIQuest — where you LEARN AI by building real AI. Let me show you around!", pose: 'wave' },
-  { text: 'This is your Quest Map. Each floating island is a WORLD that teaches one big AI idea — start at World 1 and unlock the rest as you go!', pose: 'showing', spotlight: '[data-tour="map"]' },
-  { text: 'Earn XP by finishing missions. Level up from AI Explorer all the way to AI Master — watch this bar climb!', pose: 'telling', spotlight: '[data-tour="xp"]' },
-  { text: 'Coins are your reward money. Spend them in the Shop on robot skins and cool workspace themes.', pose: 'telling', spotlight: '[data-tour="coins"]' },
-  { text: 'This is your player card — your avatar, rank, streak and badges all live here. Keep your streak alive daily!', pose: 'showing', spotlight: '[data-tour="profile"]' },
-  { text: 'Use these tabs to switch between the map, lessons, leaderboard, shop and achievements.', pose: 'showing', spotlight: '[data-tour="tabs"]' },
-  { text: "Ready? Tap a world, pick a mission, and I'll pop in to guide you through each game. Let's build some AI! 🚀", pose: 'cheer' },
-];
+const VALID_TABS = ['dashboard', 'learn', 'leaderboard', 'shop', 'achievements'] as const;
 
 interface DashboardPageProps {
   onSelectProject?: (projectId: string, title: string, configJson: string, questId?: string) => void;
