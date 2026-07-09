@@ -1,0 +1,27 @@
+
+> aiquest-waitlist-backend@1.0.0 dev
+> tsx watch src/index.ts
+
+=========================================
+ AIQUEST WAITLIST SERVER ONLINE          
+ LISTENING ON PORT: 6001              
+=========================================
+[waitlist] MongoDB connected
+11:28:46 am [tsx] change in ./src/email/templates.ts Restarting...
+c=========================================
+ AIQUEST WAITLIST SERVER ONLINE          
+ LISTENING ON PORT: 6001              
+=========================================
+[waitlist] MongoDB connected
+11:29:02 am [tsx] change in ./src/email/templates.ts Restarting...
+c=========================================
+ AIQUEST WAITLIST SERVER ONLINE          
+ LISTENING ON PORT: 6001              
+=========================================
+[waitlist] MongoDB connected
+11:29:41 am [tsx] change in ./src/email/templates.ts Restarting...
+c=========================================
+ AIQUEST WAITLIST SERVER ONLINE          
+ LISTENING ON PORT: 6001              
+=========================================
+[waitlist] MongoDB connected

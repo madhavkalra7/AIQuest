@@ -1,0 +1,462 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:ital,wght@0,400;0,700;1,400;1,700&family=Cinzel:wght@700&display=swap');
+
+@import "tailwindcss";
+@config "../tailwind.config.js";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --text-primary: #2b1e0a;    /* Deep warm brown */
+    --text-secondary: #5a4835;  /* Warm medium brown */
+    --border-color: #3c2f1f;    /* Dark charcoal/brown */
+    --dark-bg: transparent;     /* Transparent to show background.png */
+    --dark-surface: #f7ebd3;    /* Light parchment card color */
+  }
+
+  .dark {
+    --text-primary: #2b1e0a;    /* Deep warm brown */
+    --text-secondary: #5a4835;  /* Warm medium brown */
+    --border-color: #3c2f1f;    /* Dark charcoal/brown */
+    --dark-bg: transparent;     /* Transparent to show background.png */
+    --dark-surface: #f7ebd3;    /* Light parchment card color */
+  }
+
+  * {
+    transition-property: color, background-color, border-color, box-shadow;
+    transition-duration: 90ms;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  body {
+    background-color: var(--dark-bg);
+    color: var(--text-primary);
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    margin: 0;
+    padding: 0;
+  }
+
+  h1 {
+    @apply font-headline text-text-primary;
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  h2 {
+    @apply font-headline text-text-primary;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  h3 {
+    @apply font-headline text-text-primary;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  h4 {
+    @apply font-headline text-text-primary;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  small {
+    @apply font-body;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  code, pre, .font-mono {
+    @apply font-mono;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  a, .link-blue {
+    @apply text-blue dark:text-cyber-cyan underline cursor-pointer;
+  }
+  a:hover, .link-blue:hover {
+    @apply text-hot-pink underline;
+  }
+}
+
+/* Custom Modern Rounded Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: #374151;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #6366F1;
+}
+
+/* Infinite Marquee Animation */
+@keyframes marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee 25s linear infinite;
+}
+
+/* Retro CRT Screen Scanline Effect overlay */
+.crt-effect {
+  position: relative;
+  overflow: hidden;
+}
+.crt-effect::after {
+  content: " ";
+  display: block;
+  position: absolute;
+  top: 0; left: 0; bottom: 0; right: 0;
+  background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.15) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.04), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.04));
+  z-index: 20;
+  background-size: 100% 4px, 3px 100%;
+  pointer-events: none;
+}
+
+/* 1.5-Second Retro Arcade Glitch Transition */
+.glitch-active {
+  position: relative;
+  animation: glitch-shake 0.3s infinite linear, glitch-flicker 1.5s linear;
+}
+
+.glitch-active::before {
+  content: " ";
+  display: block;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  width: 100%;
+  height: 100%;
+  background: repeating-linear-gradient(
+    rgba(0, 0, 0, 0.18) 0px,
+    rgba(0, 0, 0, 0.18) 2px,
+    transparent 2px,
+    transparent 4px
+  );
+  z-index: 99999;
+  pointer-events: none;
+}
+
+.glitch-active::after {
+  content: " ";
+  display: block;
+  position: fixed;
+  left: 0;
+  width: 100%;
+  z-index: 100000;
+  pointer-events: none;
+  mix-blend-mode: difference;
+  animation: glitch-bar 1.5s linear infinite;
+}
+
+@keyframes glitch-shake {
+  0% { transform: translate(0, 0) skew(0deg); }
+  10% { transform: translate(-3px, 2px) skew(-1.5deg); }
+  20% { transform: translate(2px, -1px) skew(1deg); }
+  30% { transform: translate(-2px, 3px) skew(0deg); }
+  40% { transform: translate(3px, -2px) skew(-2.5deg); }
+  50% { transform: translate(-3px, 1px) skew(2.5deg); }
+  60% { transform: translate(2px, 3px) skew(0deg); }
+  70% { transform: translate(-2px, -1px) skew(-1deg); }
+  80% { transform: translate(3px, -2px) skew(1.5deg); }
+  90% { transform: translate(-3px, 3px) skew(0deg); }
+  100% { transform: translate(0, 0) skew(0deg); }
+}
+
+@keyframes glitch-bar {
+  0% { top: -10%; height: 2%; opacity: 0; }
+  10% { top: 15%; height: 8%; opacity: 0.8; background: rgba(0, 240, 255, 0.5); }
+  20% { top: 40%; height: 4%; opacity: 0.4; background: rgba(255, 0, 127, 0.5); }
+  30% { top: 75%; height: 1%; opacity: 0.9; background: rgba(57, 255, 20, 0.5); }
+  40% { top: 20%; height: 12%; opacity: 0.6; background: rgba(255, 0, 127, 0.5); }
+  50% { top: 85%; height: 3%; opacity: 0.3; background: rgba(0, 240, 255, 0.5); }
+  60% { top: 5%; height: 6%; opacity: 0.8; background: rgba(57, 255, 20, 0.5); }
+  70% { top: 60%; height: 2%; opacity: 0.95; background: rgba(255, 255, 255, 0.5); }
+  80% { top: 30%; height: 10%; opacity: 0.5; background: rgba(0, 240, 255, 0.5); }
+  90% { top: 95%; height: 3%; opacity: 0.9; background: rgba(255, 0, 127, 0.5); }
+  100% { top: 110%; height: 0%; opacity: 0; }
+}
+
+@keyframes glitch-flicker {
+  0%, 100% { filter: none; }
+  5% { filter: invert(0.08) contrast(1.3) saturate(1.8); }
+  15% { filter: invert(0) contrast(1.15); }
+  25% { filter: invert(0.12) hue-rotate(90deg) contrast(1.4); }
+  35% { filter: none; }
+  45% { filter: invert(0.18) hue-rotate(180deg) saturate(2.2); }
+  55% { filter: contrast(1.7) brightness(1.3); }
+  65% { filter: none; }
+  75% { filter: invert(0.25) hue-rotate(270deg) contrast(1.5); }
+  85% { filter: none; }
+  95% { filter: brightness(1.5) contrast(1.4); }
+}
+
+/* High-Fidelity Cyber Arcade Game UI Styles */
+.game-card {
+  background: #f7ebd3 !important; /* Lighter aged paper tone */
+  background-image: radial-gradient(rgba(139, 90, 43, 0.04) 1.5px, transparent 1.5px) !important;
+  background-size: 12px 12px !important;
+  border: 2px solid #3c2f1f !important;
+  box-shadow: inset 0 0 20px rgba(139, 90, 43, 0.1), 0 8px 25px rgba(0, 0, 0, 0.2) !important;
+  border-radius: 24px !important;
+  position: relative !important;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  color: #2b1e0a !important;
+}
+
+.dark .game-card {
+  background: #f7ebd3 !important;
+  background-image: radial-gradient(rgba(139, 90, 43, 0.04) 1.5px, transparent 1.5px) !important;
+  background-size: 12px 12px !important;
+  border: 2px solid #3c2f1f !important;
+  box-shadow: inset 0 0 20px rgba(139, 90, 43, 0.1), 0 8px 25px rgba(0, 0, 0, 0.2) !important;
+}
+
+.game-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; width: 14px; height: 14px;
+  border-top: 3px solid #3c2f1f;
+  border-left: 3px solid #3c2f1f;
+  border-top-left-radius: 6px;
+  pointer-events: none;
+}
+.game-card::after {
+  content: '';
+  position: absolute;
+  bottom: 0; right: 0; width: 14px; height: 14px;
+  border-bottom: 3px solid #3c2f1f;
+  border-right: 3px solid #3c2f1f;
+  border-bottom-right-radius: 6px;
+  pointer-events: none;
+}
+
+.game-card:hover {
+  border-color: #563c6d !important;
+  box-shadow: inset 0 0 20px rgba(139, 90, 43, 0.1), 0 12px 30px rgba(90, 60, 30, 0.25) !important;
+  transform: translateY(-3px);
+}
+
+.dark .game-card:hover {
+  border-color: #563c6d !important;
+  box-shadow: inset 0 0 20px rgba(139, 90, 43, 0.1), 0 12px 30px rgba(90, 60, 30, 0.25) !important;
+}
+
+/* Glowing Neon Game Button */
+.game-btn-primary {
+  background: #563c6d !important;
+  color: #fffde6 !important;
+  font-family: 'Cinzel', Georgia, sans-serif !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+  border: 2px solid #3c2f1f !important;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2) !important;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+.game-btn-primary:hover {
+  background: #48325c !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.25) !important;
+}
+
+.game-btn-primary:disabled {
+  opacity: 0.6 !important;
+  cursor: not-allowed !important;
+  transform: none !important;
+}
+
+.game-btn-secondary {
+  background: transparent !important;
+  color: #3c2f1f !important;
+  font-family: 'Cinzel', Georgia, sans-serif !important;
+  font-weight: 700 !important;
+  border: 2px solid #3c2f1f !important;
+  transition: all 0.25s ease !important;
+}
+
+.game-btn-secondary:hover {
+  background: #3c2f1f !important;
+  color: #fffde6 !important;
+  transform: translateY(-2px) !important;
+}
+
+.dark .game-btn-secondary {
+  background: transparent !important;
+  color: #3c2f1f !important;
+  border: 2px solid #3c2f1f !important;
+}
+
+.dark .game-btn-secondary:hover {
+  background: #3c2f1f !important;
+  color: #fffde6 !important;
+}
+
+/* Cosmic starfield + aurora backdrop */
+.cosmic-bg {
+  background:
+    radial-gradient(1200px 600px at 15% -10%, rgba(99,102,241,0.18), transparent 60%),
+    radial-gradient(900px 500px at 90% 10%, rgba(6,182,212,0.16), transparent 55%),
+    radial-gradient(700px 500px at 50% 120%, rgba(244,63,94,0.10), transparent 55%);
+}
+.dark .cosmic-bg {
+  background:
+    radial-gradient(1200px 600px at 15% -10%, rgba(99,102,241,0.22), transparent 60%),
+    radial-gradient(900px 500px at 90% 10%, rgba(6,182,212,0.18), transparent 55%),
+    radial-gradient(700px 500px at 50% 120%, rgba(244,63,94,0.12), transparent 55%),
+    #090d16;
+}
+
+@keyframes floaty {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-12px); }
+}
+.floaty { animation: floaty 6s ease-in-out infinite; }
+
+@keyframes burst {
+  0% { transform: scale(0.2); opacity: 0; }
+  40% { opacity: 0.9; }
+  100% { transform: scale(1.4); opacity: 0; }
+}
+.success-burst {
+  animation: burst 1.2s ease-out forwards;
+}
+
+/* Parchment Header & Scroll Button styles matching user reference image */
+.parchment-header {
+  background: #e8d0a7 !important;
+  background-image: radial-gradient(rgba(139, 90, 43, 0.08) 1.5px, transparent 1.5px),
+                    radial-gradient(rgba(139, 90, 43, 0.08) 1.5px, transparent 1.5px) !important;
+  background-size: 16px 16px !important;
+  background-position: 0 0, 8px 8px !important;
+  box-shadow: inset 0 -4px 20px rgba(90, 60, 30, 0.15), 0 4px 25px rgba(0, 0, 0, 0.25) !important;
+  border-bottom: 3.5px solid #3c2f1f !important;
+}
+
+.parchment-link {
+  font-family: 'Cinzel', Georgia, serif !important;
+  color: #3c2f1f !important;
+  text-shadow: 0.5px 0.5px 0px rgba(255, 253, 230, 0.6);
+  font-weight: 700 !important;
+}
+
+.parchment-link:hover, .parchment-link.active {
+  color: #563c6d !important;
+}
+
+.scroll-banner-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #563c6d !important; /* Deep rich purple center banner */
+  color: #fffde6 !important;
+  font-family: 'Cinzel', Georgia, serif !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  border-top: 2px solid #3c2f1f !important;
+  border-bottom: 2px solid #3c2f1f !important;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2) !important;
+  transition: all 0.2s ease !important;
+  cursor: pointer;
+  text-decoration: none !important;
+}
+
+.scroll-banner-btn:hover {
+  background: #48325c !important;
+  box-shadow: 0 6px 15px rgba(0, 0, 0, 0.3) !important;
+  transform: translateY(-1px) !important;
+}
+
+.scroll-roller-left, .scroll-roller-right {
+  position: absolute;
+  width: 9px;
+  height: calc(100% + 14px);
+  border: 2px solid #3c2f1f;
+  border-radius: 4px;
+  background: linear-gradient(to right, #8c6a3c, #ecdcb9, #8c6a3c);
+  box-shadow: 1px 2px 4px rgba(0, 0, 0, 0.15);
+}
+
+.scroll-roller-left {
+  left: -8px;
+}
+
+.scroll-roller-right {
+  right: -8px;
+}
+
+/* Knob caps on top and bottom of scroll cylinders */
+.scroll-roller-left::before, .scroll-roller-left::after,
+.scroll-roller-right::before, .scroll-roller-right::after {
+  content: '';
+  position: absolute;
+  left: -2.5px;
+  width: 10px;
+  height: 6px;
+  background: linear-gradient(to right, #5a3c2a, #8c6a3c, #5a3c2a);
+  border: 1.5px solid #3c2f1f;
+}
+
+.scroll-roller-left::before, .scroll-roller-right::before {
+  top: -6px;
+  border-radius: 3px 3px 0 0;
+}
+
+.scroll-roller-left::after, .scroll-roller-right::after {
+  bottom: -6px;
+  border-radius: 0 0 3px 3px;
+}
+
+/* Parchment Form & World Card custom styling for the waitlist form and previews */
+.parchment-form-card {
+  background: #f7ebd3 !important; /* Lighter aged paper tone for details */
+  background-image: radial-gradient(rgba(139, 90, 43, 0.05) 1.5px, transparent 1.5px) !important;
+  background-size: 12px 12px !important;
+  border: 3.5px solid #3c2f1f !important;
+  border-radius: 16px !important;
+  box-shadow: inset 0 0 30px rgba(139, 90, 43, 0.12), 0 8px 30px rgba(0, 0, 0, 0.3) !important;
+}
+
+.parchment-world-card {
+  background: #f7ebd3 !important;
+  background-image: radial-gradient(rgba(139, 90, 43, 0.04) 1.5px, transparent 1.5px) !important;
+  background-size: 10px 10px !important;
+  border: 2px solid #3c2f1f !important;
+  border-radius: 12px !important;
+  box-shadow: inset 0 0 15px rgba(139, 90, 43, 0.1), 0 3px 10px rgba(0, 0, 0, 0.15) !important;
+  transition: all 0.2s ease !important;
+}
+
+.parchment-world-card:hover {
+  transform: translateY(-2.5px) !important;
+  border-color: #563c6d !important;
+  box-shadow: inset 0 0 15px rgba(139, 90, 43, 0.1), 0 6px 15px rgba(90, 60, 30, 0.22) !important;
+}
+
+

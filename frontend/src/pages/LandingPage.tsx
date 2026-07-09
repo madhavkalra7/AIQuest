@@ -298,6 +298,14 @@ export default function LandingPage({ isDark = true, onToggleTheme }: LandingPag
           >
             SIGN_UP
           </button>
+          <a
+            href={import.meta.env.VITE_WAITLIST_URL || 'http://localhost:5174'}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="border-3 border-black bg-white dark:bg-black text-black dark:text-cyber-cyan px-sp-3 py-sp-1 font-mono font-bold text-sm uppercase tracking-wider hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-colors"
+          >
+            JOIN WAITLIST
+          </a>
         </div>
       </header>
 
