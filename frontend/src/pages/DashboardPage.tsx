@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAQuestAuth } from '../context/AQuestAuthContext';
 import { quests } from '../data/curriculum';
@@ -10,6 +10,7 @@ import LearnTab from '../components/LearnTab';
 import LeaderboardTab from '../components/LeaderboardTab';
 import ShopTab from '../components/ShopTab';
 import AchievementsTab from '../components/AchievementsTab';
+import World6Transition from '../components/World6Transition';
 
 const VALID_TABS = ['dashboard', 'learn', 'leaderboard', 'shop', 'achievements'] as const;
 
@@ -39,6 +40,43 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
     }
   }, [location.pathname]);
   const [selectedWorld, setSelectedWorld] = useState<number | null>(null);
+  const [world6Started, setWorld6Started] = useState(false);
+  const dashboardRef = useRef<HTMLDivElement>(null);
+
+  const launchWorld6 = () => {
+    if (world6Started) return;
+    setWorld6Started(true);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const debris = document.createElement('div');
+    debris.className = 'world6-debris';
+    document.body.appendChild(debris);
+    const candidates = dashboardRef.current?.querySelectorAll<HTMLElement>(
+      'header > *, main > *, main section, main section img, main section button, main section h4, main section p, main section [class*="rounded"]'
+    );
+    const visible = [...(candidates || [])].filter((piece) => {
+      const rect = piece.getBoundingClientRect();
+      return rect.width > 24 && rect.height > 12 && rect.left < innerWidth && rect.right > 0 && rect.top < innerHeight && rect.bottom > 0;
+    });
+    visible.slice(0, 110).forEach((piece, index) => {
+      const rect = piece.getBoundingClientRect();
+      const fragment = piece.cloneNode(true) as HTMLElement;
+      fragment.removeAttribute('id');
+      fragment.style.cssText = `position:fixed;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;margin:0;pointer-events:none;overflow:hidden;transform-origin:center;`;
+      debris.appendChild(fragment);
+      const random = (salt: number) => (Math.sin((index + 1) * 127.1 + salt * 311.7) * 43758.5453) % 1;
+      const unit = (salt: number) => Math.abs(random(salt));
+      const scatterX = unit(1) * innerWidth - rect.left;
+      const scatterY = unit(2) * innerHeight - rect.top;
+      const fallX = scatterX + (unit(3) - .5) * innerWidth;
+      const fallY = innerHeight + rect.height + unit(4) * 300 - rect.top;
+      fragment.animate([
+        { transform: 'translate(0,0) rotate(0deg) scale(1)', opacity: 1 },
+        { transform: `translate(${scatterX}px,${scatterY}px) rotate(${(unit(5) - .5) * 140}deg) scale(.85)`, opacity: 1, offset: .55 },
+        { transform: `translate(${fallX}px,${fallY}px) rotate(${(unit(6) - .5) * 600}deg) scale(.3)`, opacity: 0 }
+      ], { duration: 2300 + unit(7) * 650, delay: unit(8) * 350, easing: 'cubic-bezier(.2,.7,.8,1)', fill: 'forwards' });
+    });
+    window.setTimeout(() => debris.remove(), 3400);
+  };
   const [completedQuests, setCompletedQuests] = useState<string[]>([]);
   const [tourNonce, setTourNonce] = useState(0);
   const [showNotifications, setShowNotifications] = useState(false);
@@ -167,10 +205,11 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
 
       // Load Clerk Auth user progress
       try {
-        // Use admin local session token directly if present
+        // Use the supervisor token only for its matching signed-in account.
         const adminSessionStr = localStorage.getItem('aiquest_admin_session');
         const adminSession = adminSessionStr ? JSON.parse(adminSessionStr) : null;
-        const token = adminSession ? adminSession.token : await getToken();
+        const userEmail = user?.emailAddresses?.[0]?.emailAddress || user?.email;
+        const token = adminSession?.email === userEmail ? adminSession.token : await getToken();
 
         const response = await fetch('http://localhost:5001/api/auth/me', {
           headers: {
@@ -197,7 +236,7 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
     };
 
     fetchProgress();
-  }, [isGuest, getToken]);
+  }, [isGuest, getToken, user]);
 
   // Quest execution handler
   const handleStartQuest = async (quest: any) => {
@@ -365,9 +404,9 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
     },
     {
       id: 6,
-      title: 'AI Galaxy',
+      title: 'Creator Portal',
       image: '/2dassets/world-ai-galaxy.png',
-      missionsText: '0/3 Missions',
+      missionsText: 'Final World',
       x: '78%',
       y: '48%',
       width: '18%',
@@ -376,7 +415,11 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
     }
   ];
 
-  const isAdminUser = !isGuest && !!localStorage.getItem('aiquest_admin_session');
+  const adminSessionStr = localStorage.getItem('aiquest_admin_session');
+  const adminSession = adminSessionStr ? JSON.parse(adminSessionStr) : null;
+  const userEmail = user?.emailAddresses?.[0]?.emailAddress || user?.email;
+  const isSupervisorAccount = userEmail?.trim().toLowerCase() === 'madhavkalra2005@gmail.com';
+  const isAdminUser = !isGuest && (isSupervisorAccount || (!!adminSession?.token && adminSession.email === userEmail));
   const currentWorldObj = worlds.find(w => w.id === selectedWorld);
   const isSelectedWorldUnlocked = currentWorldObj ? (currentWorldObj.id === 1 || completedQuests.includes(`w${currentWorldObj.id - 1}-m3`) || isAdminUser) : false;
 
@@ -390,12 +433,13 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
   }
 
   return (
-    <div className={`h-screen font-body flex flex-col justify-between select-none relative overflow-hidden transition-colors duration-300 ${
+    <div ref={dashboardRef} className={`h-screen font-body flex flex-col justify-between select-none relative overflow-hidden transition-colors duration-300 ${world6Started ? 'world6-fracturing' : ''} ${
       isDark ? 'bg-[#080B15]' : 'bg-gradient-to-br from-[#e0e7ff]/30 via-[#f1f5f9]/70 to-[#dbeafe]/20 text-[#1E293B]'
     }`}>
 
       {/* Explorer Ellie — first-visit guided tour */}
-      <GuideCharacter steps={dashboardTour} storageKey="aiquest_tour_dashboard" key={tourNonce} />
+      {!world6Started && <GuideCharacter steps={dashboardTour} storageKey="aiquest_tour_dashboard" key={tourNonce} />}
+      {world6Started && <World6Transition viewerName={isSupervisorAccount ? 'MADHAV KALRA' : (user?.fullName || user?.username || user?.firstName || 'EXPLORER')} />}
 
       {/* Immersive star matrix background inside dark theme */}
       {isDark ? (
@@ -940,7 +984,8 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
                       onClick={() => {
                         synthAudio.playClick();
                         if (isUnlocked || w.id === 1) {
-                          setSelectedWorld(w.id);
+                          if (w.id === 6) launchWorld6();
+                          else setSelectedWorld(w.id);
                         } else {
                           setError(`SECTOR SECURED. COMPLETE WORLDS TO ACCESS SECTOR ${w.id}.`);
                           setTimeout(() => setError(''), 3000);
@@ -1000,7 +1045,7 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
                       }`}>
                         <div className="text-[8.5px] md:text-[9.5px] font-mono font-bold tracking-widest text-[#a5b4fc]">{w.label}</div>
                         <div className="text-[11px] md:text-xs font-headline font-black uppercase truncate mt-0.5">{w.title}</div>
-                        <div className="text-[8px] md:text-[9px] font-mono uppercase mt-0.5 text-cyber-cyan">{completed}/3 Missions</div>
+                        <div className="text-[8px] md:text-[9px] font-mono uppercase mt-0.5 text-cyber-cyan">{w.id === 6 ? 'ENTER THE FINALE' : `${completed}/3 Missions`}</div>
                       </div>
                     </div>
                   );
@@ -1177,6 +1222,7 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
             {activeTab === 'learn' && (
               <LearnTab
                 isDark={isDark}
+                isAdmin={isAdminUser}
                 userCoins={profile.coins}
                 onUpdateCoins={(coins) => handleUpdateProfile({ coins })}
                 completedQuests={completedQuests}

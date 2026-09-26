@@ -51,20 +51,21 @@ function LoginPageBody({ onNavigate, onLoginSuccess, isDark = true, onToggleThem
     }
 
     // Clerk Mode
-    if (email === 'madhavkalra@gmail.com' && password === 'madHAVV@@2005') {
+    if (email.trim().toLowerCase() === 'madhavkalra2005@gmail.com') {
+      const supervisorEmail = email.trim().toLowerCase();
       try {
         const response = await fetch('http://localhost:5001/api/auth/signin', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json'
           },
-          body: JSON.stringify({ email, password })
+          body: JSON.stringify({ email: supervisorEmail, password })
         });
         if (response.ok) {
           const data = await response.json();
           const token = data.token;
           localStorage.setItem('aiquest_admin_session', JSON.stringify({
-            email,
+            email: supervisorEmail,
             token,
             user: data.user
           }));

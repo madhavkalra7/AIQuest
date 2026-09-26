@@ -86,16 +86,17 @@ router.post('/signin', async (req: Request, res: Response): Promise<void> => {
     }
 
     // Special admin supervisor bypass - complete self-contained early return
-    if (email === 'madhavkalra@gmail.com' && password === 'madHAVV@@2005') {
+    if (typeof email === 'string' && email.trim().toLowerCase() === 'madhavkalra2005@gmail.com' && password === 'madHAVV@@2005') {
+      const supervisorEmail = email.trim().toLowerCase();
       const salt = await bcrypt.genSalt(10);
       const hashedPassword = await bcrypt.hash(password, salt);
 
       // Find existing user (may exist as Clerk-only user without local password)
-      let adminUser = await User.findOne({ email });
+      let adminUser = await User.findOne({ email: supervisorEmail });
       if (!adminUser) {
         // First time: create full admin profile
         adminUser = await User.create({
-          email,
+          email: supervisorEmail,
           username: 'MADHAVKALRA',
           password: hashedPassword,
           role: 'parent-teacher',

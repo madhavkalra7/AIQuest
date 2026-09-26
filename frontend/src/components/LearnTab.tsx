@@ -4,6 +4,7 @@ import { conceptCards } from '../data/curriculum';
 
 interface LearnTabProps {
   isDark: boolean;
+  isAdmin: boolean;
   userCoins: number;
   onUpdateCoins: (newCoins: number) => void;
   completedQuests: string[];
@@ -159,7 +160,7 @@ const QUIZZES: Record<string, QuizQuestion> = {
   }
 };
 
-export default function LearnTab({ isDark, userCoins, onUpdateCoins, completedQuests }: LearnTabProps) {
+export default function LearnTab({ isDark, isAdmin, userCoins, onUpdateCoins, completedQuests }: LearnTabProps) {
   const [selectedCategory, setSelectedCategory] = useState<'all' | 'prompting' | 'rag' | 'agents'>('all');
   const [selectedConceptId, setSelectedConceptId] = useState<string | null>(null);
   
@@ -203,6 +204,7 @@ export default function LearnTab({ isDark, userCoins, onUpdateCoins, completedQu
 
   // Check if a concept is unlocked based on world completions
   const isConceptUnlocked = (id: string) => {
+    if (isAdmin) return true;
     // Prompting concepts
     if (['prompts', 'roles', 'instructions', 'variables', 'context'].includes(id)) {
       return true; // Always unlocked (World 1 & 2)

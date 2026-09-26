@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { synthAudio } from '../utils/synthAudio';
 import { speak, stopVoice, isVoiceMuted, setVoiceMuted } from '../utils/voice';
 
-export type GuidePose = 'first' | 'telling' | 'thinking' | 'showing' | 'wave' | 'cheer';
+export type GuidePose = 'first' | 'telling' | 'thinking' | 'showing' | 'wave' | 'cheer' | 'scared';
 
 export interface GuideStep {
   text: string;
@@ -35,6 +35,7 @@ const POSE_SRC: Record<GuidePose, string> = {
   showing: '/guider/guider pose 4-showing.png',
   wave: '/guider/pose-wave.png',
   cheer: '/guider/pose-cheer.png',
+  scared: '/guider/pose-scared.png',
 };
 
 /** Map a game DialogueStep mood to a guide pose. */

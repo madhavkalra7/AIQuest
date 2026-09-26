@@ -8,7 +8,7 @@ import { MsEdgeTTS, OUTPUT_FORMAT, ProsodyOptions } from 'msedge-tts';
 import { createWriteStream, existsSync, mkdirSync, readdirSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { DASHBOARD_TOUR_TEXT } from '../src/data/voiceLines';
+import { DASHBOARD_TOUR_TEXT, WORLD6_FINALE_TEXT } from '../src/data/voiceLines';
 import { quests } from '../src/data/curriculum';
 
 // ---- keep this hash IN SYNC with src/utils/voice.ts ----
@@ -27,8 +27,10 @@ const OUT_DIR = join(__dirname, '..', 'public', 'voice');
 const clean = (t: string) => t.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2190}-\u{21FF}\u{2B00}-\u{2BFF}️]/gu, '').replace(/\s+/g, ' ').trim();
 
 function collectLines(): string[] {
+  if (process.argv.includes('--world6-only')) return [...WORLD6_FINALE_TEXT];
   const set = new Set<string>();
   DASHBOARD_TOUR_TEXT.forEach((t) => set.add(t));
+  WORLD6_FINALE_TEXT.forEach((t) => set.add(t));
   quests.forEach((q) => q.mentorScript.forEach((s) => set.add(s.text)));
   return [...set].filter(Boolean);
 }
