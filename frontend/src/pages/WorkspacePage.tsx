@@ -272,6 +272,7 @@ import RobotCompanion from '../components/RobotCompanion';
 import LibrarianGame from '../components/games/LibrarianGame';
 import AgentCityGame from '../components/games/AgentCityGame';
 import RagStationGame from '../components/games/RagStationGame';
+import GalaxyFinaleGame from '../components/games/GalaxyFinaleGame';
 import { completeQuest } from '../utils/progress';
 
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
@@ -928,6 +929,25 @@ export default function WorkspacePage({
   if (activeQuest && activeQuest.kind === 'ragstation') {
     return (
       <RagStationGame
+        quest={activeQuest}
+        isDark={isDark}
+        onExit={() => { if (onNavigate) onNavigate('dashboard'); else navigate('/dashboard'); }}
+        onComplete={() =>
+          completeQuest({
+            questId: activeQuest.id,
+            rewardXp: activeQuest.rewardXp,
+            rewardCoins: activeQuest.rewardCoins,
+            isGuest,
+            getToken,
+          }).then(() => undefined)
+        }
+      />
+    );
+  }
+
+  if (activeQuest && activeQuest.kind === 'galaxy') {
+    return (
+      <GalaxyFinaleGame
         quest={activeQuest}
         isDark={isDark}
         onExit={() => { if (onNavigate) onNavigate('dashboard'); else navigate('/dashboard'); }}

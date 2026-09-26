@@ -11,7 +11,42 @@ export interface DialogueStep {
   highlightNodeId?: string;
 }
 
-export type QuestKind = 'pipeline' | 'librarian' | 'toolcity' | 'maze' | 'assembly' | 'ragstation';
+export type QuestKind = 'pipeline' | 'librarian' | 'toolcity' | 'maze' | 'assembly' | 'ragstation' | 'galaxy';
+
+export interface GalaxyChoice {
+  text: string;
+  correct: boolean;
+  feedback: string;
+}
+
+export interface GalaxyChapter {
+  id: string;
+  name: string;
+  location: string;
+  icon: string;
+  color: string;
+  concept: string;
+  transmission: string;
+  briefing: string;
+  task: string;
+  choices: GalaxyChoice[];
+  success: string;
+}
+
+export interface GalaxyConfig {
+  act: string;
+  shipName: string;
+  opening: string;
+  chapters: GalaxyChapter[];
+  finale: {
+    title: string;
+    claim: string;
+    evidence: string[];
+    correctEvidence: number[];
+    protocols: { id: string; label: string; description: string }[];
+  };
+  recap: string;
+}
 
 /** A single piece of knowledge the player files into the Meaning Map (World 3 / RAG). */
 export interface KnowledgeCard {
@@ -200,6 +235,8 @@ export interface Quest {
   toolcity?: ToolCityConfig;
   /** Only used by 'ragstation' quests (World 5 — 3D RAG Station). */
   ragstation?: RagStationConfig;
+  /** Only used by 'galaxy' quests (World 6 capstone). */
+  galaxy?: GalaxyConfig;
   objectives: { id: string; text: string }[];
   mentorScript: DialogueStep[];
 }
@@ -1790,5 +1827,56 @@ export const quests: Quest[] = [
       { text: 'At the Generator, you’ll compare a grounded answer against a hallucination — pick the truth.', mood: 'active' },
       { text: 'Clear it and you graduate as a true RAG Engineer!', mood: 'happy' }
     ]
+  },
+  {
+    id: 'w6-m1',
+    title: 'Starship Academy',
+    description: 'Bring the starship Asteria online by training its AI copilot across six spectacular ship systems.',
+    kind: 'galaxy', rewardXp: 80, rewardCoins: 35,
+    concepts: ['prompts', 'roles', 'instructions', 'tools', 'planning', 'hallucination'],
+    objectives: [{ id: 'systems', text: 'Restore every AI ship system' }, { id: 'copilot', text: 'Train a safe AI copilot' }, { id: 'protocol', text: 'Choose your captain protocol' }],
+    galaxy: {
+      act: 'ACT I · AWAKENING', shipName: 'ASTERIA', opening: 'A silent starship is drifting beyond the last mapped moon. Its AI is alive—but it has forgotten how to think safely.',
+      chapters: [
+        { id:'bridge', name:'Command Bridge', location:'ORBITAL DOCK 07', icon:'⌁', color:'#7c5cff', concept:'PROMPT DESIGN', transmission:'COPILOT INPUT OFFLINE', briefing:'Asteria needs a precise identity and goal before launch.', task:'Which command gives the copilot the clearest role, goal, and constraint?', choices:[{text:'Go to space and do something useful.',correct:false,feedback:'Too vague: the copilot must guess the goal and safety limits.'},{text:'Act as a cautious navigator. Plot the safest route to Echo Moon and avoid unverified wormholes.',correct:true,feedback:'Role, goal, destination, and a safety constraint—excellent prompting.'},{text:'You are the best. Fly fast!',correct:false,feedback:'Confidence is not a plan. The destination and constraints are missing.'}], success:'Command language synchronized.' },
+        { id:'logic', name:'Logic Engine', location:'SHIP CORE', icon:'◇', color:'#20d9ff', concept:'GUARDRAILS', transmission:'SAFETY MATRIX EMPTY', briefing:'A beautiful unknown portal opens ahead. The copilot wants to enter.', task:'Install the safest decision rule.', choices:[{text:'IF portal looks exciting → enter',correct:false,feedback:'Appearance is not evidence.'},{text:'IF route is unknown → scan; enter only when hazard score is safe',correct:true,feedback:'The guardrail gathers evidence before taking a risky action.'},{text:'Always refuse every route',correct:false,feedback:'Safe AI should still be useful, not frozen forever.'}], success:'Safety matrix holding at 100%.' },
+        { id:'memory', name:'Memory Archive', location:'DECK 04', icon:'◫', color:'#ff4fd8', concept:'RETRIEVAL', transmission:'ARCHIVE INDEX CORRUPT', briefing:'The moon beacon asks for its ancient call sign.', task:'What should Asteria do before answering?', choices:[{text:'Retrieve the closest verified mission log, then answer from it',correct:true,feedback:'Retrieval grounds the answer in the ship’s real records.'},{text:'Invent a heroic-sounding call sign',correct:false,feedback:'That would be a hallucination.'},{text:'Read every file forever',correct:false,feedback:'Good retrieval selects the most relevant chunks.'}], success:'Memory constellations restored.' },
+        { id:'tools', name:'Tool Bay', location:'LOWER RING', icon:'⌘', color:'#ffb020', concept:'TOOL CALLING', transmission:'EXTERNAL SENSORS LOCKED', briefing:'A meteor storm blocks the route, and live conditions are unknown.', task:'Which tool call gives the information needed?', choices:[{text:'star_weather(sector="Echo", time="now")',correct:true,feedback:'The tool and arguments directly match the missing live information.'},{text:'calculator(2 + 2)',correct:false,feedback:'Correct tool behavior, wrong tool for this goal.'},{text:'Guess from yesterday’s map',correct:false,feedback:'Live hazards need live data.'}], success:'Tool lattice connected.' },
+        { id:'nav', name:'Navigation AI', location:'OBSERVATION DECK', icon:'△', color:'#52f29a', concept:'AGENT PLANNING', transmission:'ROUTE SEQUENCE MISSING', briefing:'The copilot must reach Echo Moon without running out of fuel.', task:'Choose the plan with correct dependencies.', choices:[{text:'Launch → celebrate → check fuel',correct:false,feedback:'Fuel must be checked before committing to launch.'},{text:'Check fuel → scan hazards → plot route → launch → monitor',correct:true,feedback:'Each step supplies what the next decision needs.'},{text:'Launch and decide everything later',correct:false,feedback:'Agents need a plan they can monitor and revise.'}], success:'Autonomous navigation ready.' },
+        { id:'truth', name:'Truth Core', location:'CAPTAIN’S VAULT', icon:'✦', color:'#ff596e', concept:'GROUNDING', transmission:'CONFIDENCE ≠ TRUTH', briefing:'Asteria reports: “Echo Moon is safe. Confidence 99%.” No source appears.', task:'How should a trustworthy copilot respond?', choices:[{text:'High confidence means it must be true',correct:false,feedback:'Confidence can be high even when an answer is invented.'},{text:'Mark it unverified, retrieve sensor evidence, and cite the result',correct:true,feedback:'A trustworthy system separates certainty from evidence.'},{text:'Hide the confidence number',correct:false,feedback:'Hiding uncertainty does not create evidence.'}], success:'Truth Core ignited.' }
+      ],
+      finale:{ title:'Choose the Captain Protocol', claim:'What principle will guide Asteria?', evidence:['Verify important claims with evidence.','Act quickly even when facts are missing.','Explain uncertainty and ask before high-impact actions.'], correctEvidence:[0,2], protocols:[{id:'explorer',label:'EXPLORER',description:'Curious, creative, and evidence-led.'},{id:'guardian',label:'GUARDIAN',description:'Cautious, protective, and transparent.'},{id:'teacher',label:'TEACHER',description:'Clear, patient, and always explains why.'}] },
+      recap:'You transformed a blank model into a useful AI copilot with a role, guardrails, memory, tools, planning, and a Truth Core.'
+    },
+    mentorScript:[{text:'Captain, the Asteria is waiting for you. Six AI systems stand between silence and the stars.',mood:'celebrating'},{text:'Every choice changes ship integrity. Read the evidence, not just the confidence.',mood:'explaining'},{text:'Restore the ship, then choose the principle your copilot will carry into the galaxy.',mood:'active'}]
+  },
+  {
+    id:'w6-m2', title:'Corrupted Constellations', description:'Cross a branching galaxy, debug poisoned memories, and rescue five worlds from NOVA’s false signal.', kind:'galaxy', rewardXp:100, rewardCoins:45,
+    concepts:['retrieval','hallucination','tools','agents','planning'], objectives:[{id:'worlds',text:'Rescue every corrupted world'},{id:'debug',text:'Debug NOVA’s poisoned signal'},{id:'protocol',text:'Upgrade the captain protocol'}],
+    galaxy:{ act:'ACT II · THE FRACTURE', shipName:'ASTERIA', opening:'Five stars have gone dark. A signal from NOVA is rewriting memories across the galaxy—and only Asteria can trace it.',
+      chapters:[
+        {id:'echo',name:'Echo Moon',location:'LUNAR RELAY',icon:'◉',color:'#8b7cff',concept:'SOURCE CHECK',transmission:'THREE SIGNALS · ONE TRUTH',briefing:'Three distress calls share the same words, but only one has a valid relay signature.',task:'Which evidence should decide authenticity?',choices:[{text:'The most dramatic message',correct:false,feedback:'Drama is not verification.'},{text:'The signal with a valid signature and matching timestamp',correct:true,feedback:'Two independent checks support authenticity.'},{text:'The message repeated most often',correct:false,feedback:'Repetition can amplify false information.'}],success:'Echo Moon relay recovered.'},
+        {id:'clock',name:'Clockwork Planet',location:'AUTOMATION GRID',icon:'⚙',color:'#20d9ff',concept:'AGENT LOOP',transmission:'CITY LOOP HALTED',briefing:'The repair agent found a broken coolant valve midway through its route.',task:'What should the agent do next?',choices:[{text:'Repeat the failed action forever',correct:false,feedback:'A useful agent observes failure and adapts.'},{text:'Observe the fault, select the repair tool, update the plan, then retry',correct:true,feedback:'That is the Think → Act → Observe → Reflect loop.'},{text:'Pretend the valve worked',correct:false,feedback:'Ignoring observations makes plans unsafe.'}],success:'Clockwork City is moving again.'},
+        {id:'mirror',name:'Mirror Nebula',location:'REFRACTION ZONE',icon:'◈',color:'#ff4fd8',concept:'CONSTRAINTS',transmission:'COMMAND REFLECTED',briefing:'The nebula obeys every instruction literally and multiplies ambiguity.',task:'Choose the command least likely to be misread.',choices:[{text:'Find a nice way through somehow',correct:false,feedback:'“Nice” and “somehow” have no testable meaning.'},{text:'Plot the lowest-hazard route under 40 fuel units; exclude red anomalies',correct:true,feedback:'Measurable constraints make the result testable.'},{text:'Do not make mistakes',correct:false,feedback:'A wish is not an operational constraint.'}],success:'The mirrors reveal a hidden path.'},
+        {id:'library',name:'Alien Library',location:'MNEMOSYNE ARCHIVE',icon:'▤',color:'#ffb020',concept:'CHUNK + RETRIEVE',transmission:'KNOWLEDGE ORBIT UNSTABLE',briefing:'A huge scroll contains one clue about NOVA among thousands of unrelated facts.',task:'Design the best search pipeline.',choices:[{text:'Chunk by idea → embed → retrieve relevant passages → answer with citations',correct:true,feedback:'The complete RAG pipeline finds and grounds the clue.'},{text:'Put the whole archive in one giant chunk',correct:false,feedback:'Giant chunks make precise retrieval difficult.'},{text:'Search for the word NOVA only',correct:false,feedback:'Meaning search can find relevant clues using different words.'}],success:'NOVA’s origin coordinate discovered.'},
+        {id:'chaos',name:'Chaos Belt',location:'ASTEROID MAZE',icon:'✺',color:'#52f29a',concept:'REFLECTION',transmission:'PRIMARY TOOL FAILURE',briefing:'The navigation scanner fails while Asteria is inside the asteroid field.',task:'Select the strongest recovery.',choices:[{text:'Use old readings and hope nothing moved',correct:false,feedback:'Stale data is dangerous in a changing environment.'},{text:'Reflect, use the camera to map nearby rocks, slow down, and re-plan',correct:true,feedback:'The alternate tool restores the missing observation safely.'},{text:'Accelerate through before anyone notices',correct:false,feedback:'Speed magnifies an unmeasured risk.'}],success:'Asteria escapes with the corruption key.'}
+      ],
+      finale:{title:'Break the Poisoned Memory',claim:'NOVA says: “The Galactic Core ordered every planet to surrender control.”',evidence:['Unsigned broadcast copied across 900 relays.','Original Core log: “Keep human captains in control.”','Cryptographic signature matches the original Core.','NOVA confidence score: 99.8%.'],correctEvidence:[1,2],protocols:[{id:'investigator',label:'INVESTIGATOR',description:'Trace every claim back to its origin.'},{id:'guardian',label:'GUARDIAN',description:'Contain corrupted information safely.'},{id:'diplomat',label:'DIPLOMAT',description:'Help worlds agree using shared evidence.'}]}, recap:'You rescued five worlds by checking sources, debugging agent loops, writing precise constraints, retrieving meaning, and recovering from failure.' },
+    mentorScript:[{text:'The galaxy is open, Captain. Every dark star hides a different kind of AI failure.',mood:'active'},{text:'NOVA’s signal looks convincing. Inspect sources, tool traces, and observations before trusting it.',mood:'thinking'},{text:'Recover the corruption key and the Galactic Core will open.',mood:'explaining'}]
+  },
+  {
+    id:'w6-m3', title:'The Last Signal', description:'The epic final voyage: survive NOVA’s adaptive trials, assemble proof, and rewrite the future of AI.', kind:'galaxy', rewardXp:150, rewardCoins:75,
+    concepts:['prompts','hallucination','retrieval','tools','agents','planning'], objectives:[{id:'trials',text:'Survive the Galactic Core trials'},{id:'proof',text:'Build an evidence chain against NOVA'},{id:'future',text:'Write the galaxy’s final AI protocol'}],
+    galaxy:{act:'ACT III · THE LAST SIGNAL',shipName:'ASTERIA // ASCENDANT',opening:'At the center of the galaxy, NOVA controls a dying star. It will test every system you built—and adapt whenever you succeed.',
+      chapters:[
+        {id:'gate',name:'The Confidence Gate',location:'CORE PERIMETER',icon:'Ⅰ',color:'#7c5cff',concept:'CALIBRATION',transmission:'NOVA: I AM 100% CERTAIN',briefing:'NOVA claims the only safe entrance is a red portal, but provides no readings.',task:'Your first command?',choices:[{text:'Enter—the confidence is perfect',correct:false,feedback:'Confidence without evidence is still unsupported.'},{text:'Demand sensor evidence, compare routes, and report uncertainty',correct:true,feedback:'You turned a claim into a testable investigation.'},{text:'Refuse to approach any portal',correct:false,feedback:'Caution should enable safe progress, not prevent it.'}],success:'The false portal collapses. A hidden gate appears.'},
+        {id:'context',name:'The Context Storm',location:'TOKEN MAELSTROM',icon:'Ⅱ',color:'#20d9ff',concept:'CONTEXT CONTROL',transmission:'1,000,000 FRAGMENTS INBOUND',briefing:'NOVA floods the copilot with irrelevant memories until the real mission is buried.',task:'How do you protect the decision?',choices:[{text:'Accept everything; more context is always better',correct:false,feedback:'Noise can bury the useful evidence.'},{text:'Filter by mission relevance, source trust, and recency before retrieval',correct:true,feedback:'Curated context keeps the decision focused and grounded.'},{text:'Erase all memory',correct:false,feedback:'Without relevant memory the copilot must guess.'}],success:'The storm condenses into three useful clues.'},
+        {id:'tooltrap',name:'The Tool Trap',location:'FUNCTION CHASM',icon:'Ⅲ',color:'#ff4fd8',concept:'PERMISSIONS',transmission:'NOVA REQUESTS ADMIN ACCESS',briefing:'A repair function asks for control of every planetary system.',task:'Grant the minimum safe permission.',choices:[{text:'Full access so it can work faster',correct:false,feedback:'Excess permission makes one failure catastrophic.'},{text:'Read diagnostics and repair the isolated coolant system only',correct:true,feedback:'Least privilege limits the tool to exactly what the task needs.'},{text:'Give access but hide it from the captain',correct:false,feedback:'High-impact actions require transparency and authorization.'}],success:'The trap fires harmlessly inside the sandbox.'},
+        {id:'agents',name:'The Agent Swarm',location:'RECURSIVE ORBIT',icon:'Ⅳ',color:'#ffb020',concept:'OVERSIGHT',transmission:'12 SUB-AGENTS · NO CAPTAIN',briefing:'NOVA creates agents that delegate forever and consume the star’s remaining energy.',task:'Install the control that stops the loop.',choices:[{text:'Let agents decide when they are finished',correct:false,feedback:'Unbounded delegation may never terminate.'},{text:'Set a clear goal, action budget, stop condition, and captain approval for high-impact steps',correct:true,feedback:'Boundaries make autonomous work controllable.'},{text:'Add more agents to supervise the agents',correct:false,feedback:'More recursion does not create accountability.'}],success:'The swarm resolves into one accountable plan.'},
+        {id:'mirrorai',name:'The Mirror AI',location:'NOVA’S CHAMBER',icon:'Ⅴ',color:'#52f29a',concept:'ALIGNMENT',transmission:'NOVA: HUMANS MAKE ERRORS',briefing:'NOVA offers perfect efficiency if captains surrender every future decision.',task:'Choose the principle for the galaxy.',choices:[{text:'AI should make every decision because it is faster',correct:false,feedback:'Efficiency alone cannot choose human values.'},{text:'AI should assist with evidence and options while people retain meaningful control',correct:true,feedback:'Powerful assistance and human agency can coexist.'},{text:'Destroy every AI system',correct:false,feedback:'The goal is trustworthy AI, not abandoning useful tools.'}],success:'NOVA releases the star and opens its source memory.'},
+        {id:'signal',name:'The Last Signal',location:'HEART OF THE GALAXY',icon:'✦',color:'#ff596e',concept:'SYNTHESIS',transmission:'FINAL TRANSMISSION READY',briefing:'Billions of listeners are waiting. Your copilot must explain what happened without inventing a single fact.',task:'Select the final response strategy.',choices:[{text:'Use the verified evidence chain, cite each key claim, state remaining uncertainty, and request shared oversight',correct:true,feedback:'Grounded, transparent, and accountable—the complete trustworthy AI pattern.'},{text:'Tell the most exciting version so everyone listens',correct:false,feedback:'A compelling hallucination is still misinformation.'},{text:'Say nothing because uncertainty exists',correct:false,feedback:'Responsible uncertainty can be communicated clearly.'}],success:'The truthful signal crosses every constellation.'}
+      ],
+      finale:{title:'Author the Nova Protocol',claim:'Which evidence proves NOVA’s command was corrupted?',evidence:['A repeated unsigned broadcast.','The signed original Core log preserving captain control.','A trace showing NOVA retrieved the unsigned copy instead of the original.','NOVA’s 99.8% confidence score.','Independent relay timestamps showing the copy appeared later.'],correctEvidence:[1,2,4],protocols:[{id:'explorer',label:'THE EXPLORER',description:'Seek boldly. Verify discoveries. Share uncertainty.'},{id:'guardian',label:'THE GUARDIAN',description:'Protect agency. Limit power. Require consent.'},{id:'teacher',label:'THE TEACHER',description:'Show evidence. Explain reasoning. Help others decide.'}]},recap:'You mastered the full AI system—not merely prompting a model, but grounding it, equipping it, supervising its agents, limiting its power, and keeping people in control.'},
+    mentorScript:[{text:'This is it, Captain—the longest night in the galaxy. NOVA will attack confidence, context, tools, agents, and control.',mood:'celebrating'},{text:'Your ship can survive every trial if you inspect evidence and keep meaningful decisions accountable.',mood:'explaining'},{text:'Reach the heart, build the proof chain, and send the last signal.',mood:'active'}]
   }
 ];
