@@ -53,7 +53,8 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
     const candidates = dashboardRef.current?.querySelectorAll<HTMLElement>(
       'header > *, main > *, main section, main section img, main section button, main section h4, main section p, main section [class*="rounded"]'
     );
-    const visible = [...(candidates || [])].filter((piece) => {
+    const candidateList = candidates ? Array.from(candidates) : [];
+    const visible = candidateList.filter((piece) => {
       const rect = piece.getBoundingClientRect();
       return rect.width > 24 && rect.height > 12 && rect.left < innerWidth && rect.right > 0 && rect.top < innerHeight && rect.bottom > 0;
     });
@@ -439,7 +440,7 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
 
       {/* Explorer Ellie — first-visit guided tour */}
       {!world6Started && <GuideCharacter steps={dashboardTour} storageKey="aiquest_tour_dashboard" key={tourNonce} />}
-      {world6Started && <World6Transition viewerName={isSupervisorAccount ? 'MADHAV KALRA' : (user?.fullName || user?.username || user?.firstName || 'EXPLORER')} />}
+      {world6Started && <World6Transition getToken={getToken} viewerName={isSupervisorAccount ? 'MADHAV KALRA' : (user?.fullName || user?.username || user?.firstName || 'EXPLORER')} />}
 
       {/* Immersive star matrix background inside dark theme */}
       {isDark ? (

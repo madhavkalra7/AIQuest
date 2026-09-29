@@ -17,6 +17,9 @@
 .world6-live-stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
 .world6-shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #030307; transition: opacity 1.35s ease, transform 1.35s ease; }
 .world6-shot--missing { opacity: 0; }
+.world6-photo-mask { position: fixed; z-index: 1; display: block; pointer-events: none; }
+.world6-photo-mask--nav { background: #030307; }
+.world6-photo-mask--panel { background: linear-gradient(110deg, #1c101d, #10101e); border-radius: 14px; }
 .world6-photo-name { position: fixed; z-index: 1; display: flex; align-items: center; overflow: hidden; white-space: nowrap; background: #030307; font-weight: 800; line-height: 1; }
 .world6-photo-name--welcome { justify-content: center; color: #00d985; font-size: clamp(9px, 1.05vw, 19px); letter-spacing: .25em; text-shadow: 0 0 15px #00d985; }
 .world6-photo-name--nav { color: #fff; font-size: clamp(8px, .75vw, 13px); }
@@ -26,6 +29,8 @@
 .world6-tour-target { position: fixed; z-index: 2; pointer-events: none; }
 .world6-transition--tour .world6-skip { z-index: 4; }
 .world6-transition--handoff .world6-skip { opacity: 0; pointer-events: none; }
+.world6-handoff-error { position: fixed; z-index: 10; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 2rem; background: rgba(2,3,9,.96); text-align: center; font-size: 1rem; }
+.world6-handoff-error button { padding: .7rem 1.3rem; border-radius: .7rem; background: #6366f1; color: white; font-weight: 800; }
 @keyframes world6-base-collapse { 0%, 15% { opacity: 1; filter: blur(0); } 100% { opacity: 0; filter: blur(12px); } }
 @keyframes world6-close-portal { to { clip-path: circle(150% at 50% 50%); } }
 @keyframes world6-open-portal { from { clip-path: circle(0% at 50% 50%); } to { clip-path: circle(150% at 50% 50%); } }

@@ -4,12 +4,15 @@ import WebSocket from 'ws';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import dotenv from 'dotenv';
+import path from 'path';
 
 // Load environmental variables
+dotenv.config({ path: path.resolve(__dirname, '../.env.local') });
 dotenv.config();
 
 import authRoutes from './routes/auth';
 import projectRoutes from './routes/projects';
+import genetixRoutes from './routes/genetix';
 import { handleCompilerConnection } from './ws/compiler';
 import { connectDB } from './db';
 
@@ -31,6 +34,7 @@ app.use(cookieParser());
 // REST API endpoints
 app.use('/api/auth', authRoutes);
 app.use('/api/projects', projectRoutes);
+app.use('/api/genetix', genetixRoutes);
 
 // Simple diagnostic route
 app.get('/health', (req, res) => {
