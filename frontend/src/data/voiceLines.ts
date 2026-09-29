@@ -11,3 +11,11 @@ export const DASHBOARD_TOUR_TEXT: string[] = [
   "When you tap a world, your missions appear here. Pick one and hit Launch to start a game — I'll pop in to guide you!",
   "That's the tour! Tap a world, pick a mission, and let's build some real AI together. You've got this! 🚀",
 ];
+
+export const WORLD6_FINALE_TEXT = [
+  'Wait... the world is coming apart. The map is gone. What is happening?',
+  'Oh! I see it now. This is the final world. You get to create your own imaginative website or game. Let us open Genetix and build something only you could dream up!',
+  'This is your prompt box. Write what you want your website or game to be. Be as creative and specific as you like.',
+  'When your prompt is ready, click Launch to start creating it.',
+  'Or click Browse Templates. You can start from a pre-built template and make it your own.'
+] as const;
