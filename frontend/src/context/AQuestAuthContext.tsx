@@ -1,3 +1,4 @@
+import { API_URL } from '../utils/api';
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useAuth, useUser } from '@clerk/clerk-react';
 
@@ -80,7 +81,7 @@ const ClerkAuthLoader = ({ children }: { children: React.ReactNode }) => {
           const selectedAvatar = localStorage.getItem('aiquest_user_avatar') || 'BOT-X11';
           const selectedParentEmail = localStorage.getItem('aiquest_user_parent_email') || '';
 
-          const response = await fetch('http://localhost:5001/api/auth/sync', {
+          const response = await fetch(`${API_URL}/api/auth/sync`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json'

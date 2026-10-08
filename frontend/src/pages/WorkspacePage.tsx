@@ -1,3 +1,4 @@
+import { API_URL, WS_URL } from '../utils/api';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useAQuestAuth } from '../context/AQuestAuthContext';
 import {
@@ -349,7 +350,7 @@ export default function WorkspacePage({
 
       try {
         const token = await getToken();
-        const response = await fetch(`http://localhost:5001/api/projects/${projectId}`, {
+        const response = await fetch(`${API_URL}/api/projects/${projectId}`, {
           headers: {
             'Authorization': `Bearer ${token}`
           }
@@ -586,7 +587,7 @@ export default function WorkspacePage({
     try {
       const token = await getToken();
       const configJson = JSON.stringify({ nodes, edges });
-      const response = await fetch('http://localhost:5001/api/projects', {
+      const response = await fetch(`${API_URL}/api/projects`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -679,7 +680,7 @@ export default function WorkspacePage({
       } : n));
     }
 
-    const ws = new WebSocket('ws://localhost:5001/ws/execute');
+    const ws = new WebSocket(`${WS_URL}/ws/execute`);
     socketRef.current = ws;
 
     ws.onopen = () => {
@@ -771,7 +772,7 @@ export default function WorkspacePage({
           const syncProgress = async () => {
             try {
               const token = await getToken();
-              const response = await fetch('http://localhost:5001/api/auth/progress', {
+              const response = await fetch(`${API_URL}/api/auth/progress`, {
                 method: 'PUT',
                 headers: {
                   'Content-Type': 'application/json',

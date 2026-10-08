@@ -1,3 +1,4 @@
+import { API_URL } from '../utils/api';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSignIn } from '@clerk/clerk-react';
@@ -54,7 +55,7 @@ function LoginPageBody({ onNavigate, onLoginSuccess, isDark = true, onToggleThem
     if (email.trim().toLowerCase() === 'madhavkalra2005@gmail.com') {
       const supervisorEmail = email.trim().toLowerCase();
       try {
-        const response = await fetch('http://localhost:5001/api/auth/signin', {
+        const response = await fetch(`${API_URL}/api/auth/signin`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json'

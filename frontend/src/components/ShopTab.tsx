@@ -1,3 +1,4 @@
+import { API_URL } from '../utils/api';
 import { useState, useEffect } from 'react';
 
 interface ShopItem {
@@ -102,7 +103,7 @@ export default function ShopTab({
     // Live Clerk user purchase
     try {
       const token = await getToken();
-      const response = await fetch('http://localhost:5001/api/auth/buy-skin', {
+      const response = await fetch(`${API_URL}/api/auth/buy-skin`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -144,7 +145,7 @@ export default function ShopTab({
       // If live backend user, we could sync avatar changes by calling /api/auth/progress
       if (!isGuest) {
         getToken().then(token => {
-          fetch('http://localhost:5001/api/auth/progress', {
+          fetch(`${API_URL}/api/auth/progress`, {
             method: 'PUT',
             headers: {
               'Content-Type': 'application/json',

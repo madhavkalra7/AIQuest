@@ -1,3 +1,4 @@
+import { API_URL } from './api';
 // Shared quest-completion + progression persistence.
 // Mirrors the inline logic in WorkspacePage's pipeline flow so that the new
 // mini-game worlds (Librarian, etc.) award XP/coins and unlock the next world
@@ -48,7 +49,7 @@ export async function completeQuest({
 
   try {
     const token = await getToken();
-    const response = await fetch('http://localhost:5001/api/auth/progress', {
+    const response = await fetch(`${API_URL}/api/auth/progress`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',

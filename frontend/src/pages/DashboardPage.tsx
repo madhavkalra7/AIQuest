@@ -1,3 +1,4 @@
+import { API_URL } from '../utils/api';
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAQuestAuth } from '../context/AQuestAuthContext';
@@ -167,7 +168,7 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
           const xpToAdd = updates.xp !== undefined ? (updates.xp - profile.xp) : 0;
           const coinsToAdd = updates.coins !== undefined ? (updates.coins - profile.coins) : 0;
 
-          await fetch('http://localhost:5001/api/auth/progress', {
+          await fetch(`${API_URL}/api/auth/progress`, {
             method: 'PUT',
             headers: {
               'Content-Type': 'application/json',
@@ -212,7 +213,7 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
         const userEmail = user?.emailAddresses?.[0]?.emailAddress || user?.email;
         const token = adminSession?.email === userEmail ? adminSession.token : await getToken();
 
-        const response = await fetch('http://localhost:5001/api/auth/me', {
+        const response = await fetch(`${API_URL}/api/auth/me`, {
           headers: {
             'Authorization': `Bearer ${token}`
           }
@@ -280,7 +281,7 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
       const token = await getToken();
       
       // Fetch projects to find if it exists
-      const responseList = await fetch('http://localhost:5001/api/projects', {
+      const responseList = await fetch(`${API_URL}/api/projects`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -307,7 +308,7 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
         return;
       }
 
-      const response = await fetch('http://localhost:5001/api/projects', {
+      const response = await fetch(`${API_URL}/api/projects`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

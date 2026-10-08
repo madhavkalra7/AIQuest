@@ -1,3 +1,4 @@
+import { API_URL } from '../utils/api';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAQuestAuth } from '../context/AQuestAuthContext';
@@ -38,7 +39,7 @@ export default function ProfilePage({ isDark, onToggleTheme }: { isDark: boolean
       } else {
         try {
           const token = await getToken();
-          const res = await fetch('http://localhost:5001/api/auth/me', {
+          const res = await fetch(`${API_URL}/api/auth/me`, {
             headers: { Authorization: `Bearer ${token}` },
           });
           if (res.ok) {

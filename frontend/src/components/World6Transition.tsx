@@ -1,3 +1,4 @@
+import { API_URL } from '../utils/api';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import GuideCharacter, { type GuideStep } from './GuideCharacter';
@@ -5,7 +6,6 @@ import { WORLD6_FINALE_TEXT } from '../data/voiceLines';
 import './World6Transition.css';
 
 const GENETIX_URL = 'https://genetix-ai-website-builder.vercel.app/';
-const AIQUEST_API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001';
 type Scene = 'quake' | 'blackout' | 'story' | 'portal' | 'tour' | 'handoff';
 
 const storySteps: GuideStep[] = [
@@ -64,7 +64,7 @@ export default function World6Transition({ viewerName, getToken }: { viewerName:
       try {
         const token = await getTokenRef.current();
         if (!token) throw new Error('Sign in to AIQuest to enter World 6.');
-        const response = await fetch(`${AIQUEST_API_URL}/api/genetix/handoff`, {
+        const response = await fetch(`${API_URL}/api/genetix/handoff`, {
           method: 'POST', headers: { Authorization: `Bearer ${token}` },
         });
         const data = await response.json();

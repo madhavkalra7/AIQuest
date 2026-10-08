@@ -1,3 +1,4 @@
+import { API_URL } from '../utils/api';
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 
@@ -54,7 +55,7 @@ export default function LeaderboardTab({ isDark, currentUser, getToken, isGuest 
 
       try {
         const token = await getToken();
-        const response = await fetch('http://localhost:5001/api/auth/leaderboard', {
+        const response = await fetch(`${API_URL}/api/auth/leaderboard`, {
           headers: {
             'Authorization': token ? `Bearer ${token}` : ''
           }

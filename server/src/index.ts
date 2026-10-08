@@ -24,7 +24,7 @@ connectDB();
 
 // Set up CORS with support for cookie sessions
 app.use(cors({
-  origin: ['http://localhost:5173', 'http://127.0.0.1:5173'],
+  origin: ['http://localhost:5173', 'http://127.0.0.1:5173', 'https://ai-quest7.vercel.app', ...(process.env.FRONTEND_ORIGIN ? [process.env.FRONTEND_ORIGIN] : [])],
   credentials: true
 }));
 
