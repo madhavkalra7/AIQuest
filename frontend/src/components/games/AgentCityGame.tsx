@@ -277,7 +277,7 @@ export default function AgentCityGame({ quest, isDark, onExit, onComplete }: Age
   return (
     <div className="min-h-screen w-full font-body relative overflow-hidden select-none"
       style={{ background: isDark ? 'radial-gradient(1200px 800px at 50% -10%, #073445 0%, #04202c 50%, #010a10 100%)' : 'radial-gradient(1200px 800px at 50% -10%, #e7fbff 0%, #cdeef6 55%, #b6e2ee 100%)' }}>
-      <GameGuide questId={quest.id} script={quest.mentorScript} />
+
       <div className="absolute inset-0 pointer-events-none opacity-[0.08]" style={{ backgroundImage: 'repeating-linear-gradient(90deg,#22d3ee 0 1px,transparent 1px 48px),repeating-linear-gradient(0deg,#22d3ee 0 1px,transparent 1px 48px)' }} />
 
       {/* Header */}
@@ -287,7 +287,10 @@ export default function AgentCityGame({ quest, isDark, onExit, onComplete }: Age
           <div className="font-mono text-[9px] uppercase tracking-[0.3em]" style={{ color: dim }}>Agent City · World 4</div>
           <div className="font-headline text-lg md:text-xl font-black uppercase tracking-wide" style={{ color: cyan, textShadow: isDark ? '0 0 12px rgba(34,211,238,0.6)' : 'none' }}>🤖 {quest.title}</div>
         </div>
-        <div className="w-[110px] text-right font-mono text-[10px]" style={{ color: dim }}>+{quest.rewardXp} XP</div>
+        <div className="flex items-center justify-end gap-3">
+        <div className="text-right font-mono text-[10px]" style={{ color: dim }}>+{quest.rewardXp} XP</div>
+          <GameGuide key={quest.id} questId={quest.id} script={quest.mentorScript} />
+        </div>
       </header>
 
       {/* Round dots */}

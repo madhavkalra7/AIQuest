@@ -161,7 +161,7 @@ export default function RagStationGame({ quest, onExit, onComplete }: RagStation
   return (
     <div className="min-h-screen w-full font-body relative overflow-hidden select-none" style={{ background: 'linear-gradient(180deg,#05131c,#020a11)' }}>
       <style>{CREW_CSS}</style>
-      <GameGuide questId={quest.id} script={quest.mentorScript} />
+
 
       {/* Header */}
       <header className="relative z-30 flex items-center justify-between px-6 py-3 border-b" style={{ borderColor: 'rgba(34,211,238,0.22)' }}>
@@ -170,7 +170,10 @@ export default function RagStationGame({ quest, onExit, onComplete }: RagStation
           <div className="font-mono text-[9px] uppercase tracking-[0.3em] text-cyan-500/80">RAG Station · World 5</div>
           <div className="font-headline text-lg md:text-xl font-black uppercase tracking-wide" style={{ color: cyan, textShadow: '0 0 12px rgba(34,211,238,0.6)' }}>🛰️ {quest.title}</div>
         </div>
-        <div className="w-[110px] text-right font-mono text-[10px] text-cyan-500/80">+{quest.rewardXp} XP</div>
+        <div className="flex items-center justify-end gap-3">
+        <div className="text-right font-mono text-[10px] text-cyan-500/80">+{quest.rewardXp} XP</div>
+          <GameGuide key={quest.id} questId={quest.id} script={quest.mentorScript} />
+        </div>
       </header>
 
       <div className="relative z-10 grid grid-cols-1 lg:grid-cols-[1fr_310px] gap-4 px-4 md:px-6 py-4 max-w-[1500px] mx-auto">

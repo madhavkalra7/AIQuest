@@ -1,0 +1,9 @@
+.game-guide-replay{position:relative;display:block;width:44px;height:44px;padding:0;border:2px solid #e8b968;border-radius:50%;background:linear-gradient(145deg,#6853ba,#282448);box-shadow:0 3px 12px #00000035,0 0 0 3px #e8b96815;cursor:pointer;flex-shrink:0;transition:box-shadow .18s,transform .18s}
+.game-guide-face{position:absolute;inset:1px;overflow:hidden;border-radius:50%;background:radial-gradient(circle at center,#a18bd1,#51417d)}
+.game-guide-face img{position:absolute;width:125px;max-width:none;height:auto;left:50%;top:-10px;transform:translateX(-50%);pointer-events:none;user-select:none}
+.game-guide-help{position:absolute;bottom:-3px;right:-3px;width:17px;height:17px;border-radius:50%;display:grid;place-items:center;background:#ffe7b5;border:2px solid #6e4c29;color:#61411d;font:700 11px/1 Inter,sans-serif}
+.game-guide-replay:hover{box-shadow:0 4px 18px #00000040,0 0 0 4px #e8b96825;transform:translateY(-1px)}
+.game-guide-replay:focus-visible{outline:3px solid #b5abff;outline-offset:4px}
+.game-guide-tooltip{position:absolute;top:calc(100% + 10px);right:0;padding:7px 10px;border-radius:8px;background:#fff0d0;border:1px solid #d4a358;color:#65401b;white-space:nowrap;font:600 11px/1.4 Inter,sans-serif;pointer-events:none;opacity:0;transform:translateY(-3px);transition:opacity .15s,transform .15s;z-index:60;box-shadow:0 3px 12px #0003}
+.game-guide-replay:hover .game-guide-tooltip,.game-guide-replay:focus-visible .game-guide-tooltip{opacity:1;transform:translateY(0)}
+@media(prefers-reduced-motion:reduce){.game-guide-replay,.game-guide-tooltip{transition:none;transform:none}}

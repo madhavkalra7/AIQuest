@@ -1,4 +1,5 @@
 import { API_URL, WS_URL } from '../utils/api';
+import { GameGuide } from '../components/GuideCharacter';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { useAQuestAuth } from '../context/AQuestAuthContext';
 import {
@@ -964,6 +965,8 @@ export default function WorkspacePage({
         </div>
 
         <div className="flex items-center space-x-sp-3">
+          {activeQuest && /^w[1-5]-/.test(activeQuest.id) && <GameGuide key={activeQuest.id} questId={activeQuest.id} script={activeQuest.mentorScript} />}
+
           {saveStatus && (
             <span className="font-mono text-[10px] font-bold bg-[#ff007f] text-white px-2 py-0.5 animate-pulse uppercase rounded-[2px]">
               {saveStatus}

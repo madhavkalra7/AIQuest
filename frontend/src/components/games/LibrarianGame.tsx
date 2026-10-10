@@ -261,7 +261,7 @@ export default function LibrarianGame({ quest, isDark, onExit, onComplete }: Lib
       style={{ background: isDark
         ? 'radial-gradient(1200px 800px at 50% -10%, #4a3418 0%, #211405 55%, #140b02 100%)'
         : 'radial-gradient(1200px 800px at 50% -10%, #fbf2dc 0%, #f3e6c4 55%, #e9d6a8 100%)' }}>
-      <GameGuide questId={quest.id} script={quest.mentorScript} />
+
       <div className="absolute inset-0 pointer-events-none opacity-[0.08]"
         style={{ backgroundImage: 'repeating-linear-gradient(90deg,#000 0 2px,transparent 2px 64px),repeating-linear-gradient(0deg,#000 0 2px,transparent 2px 120px)' }} />
 
@@ -274,8 +274,9 @@ export default function LibrarianGame({ quest, isDark, onExit, onComplete }: Lib
           <div className="font-mono text-[9px] uppercase tracking-[0.3em]" style={{ color: goldDim }}>Memory Castle · World 3</div>
           <div className="font-headline text-lg md:text-xl font-black uppercase tracking-wide" style={{ color: parchment }}>📜 {quest.title}</div>
         </div>
-        <div className="w-[120px] text-right">
+        <div className="flex items-center justify-end gap-3">
           <div className="font-mono text-[10px]" style={{ color: goldDim }}>+{quest.rewardXp} XP</div>
+          <GameGuide key={quest.id} questId={quest.id} script={quest.mentorScript} />
         </div>
       </header>
 

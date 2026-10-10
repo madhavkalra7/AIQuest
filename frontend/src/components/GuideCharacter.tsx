@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { createPortal } from 'react-dom';
+import './GameGuide.css';
 import { synthAudio } from '../utils/synthAudio';
 import { speak, stopVoice, isVoiceMuted, setVoiceMuted } from '../utils/voice';
 
@@ -324,6 +326,23 @@ export default function GuideCharacter({ steps, onFinish, storageKey, name = 'Ex
  * (mood-tagged) through Explorer Ellie the first time that quest is opened.
  */
 export function GameGuide({ questId, script, name }: { questId: string; script: { text: string; mood: string }[]; name?: string }) {
-  const steps: GuideStep[] = script.map((s) => ({ text: s.text, pose: moodToPose(s.mood) }));
-  return <GuideCharacter steps={steps} storageKey={`aiquest_guide_${questId}`} name={name} />;
+  const [replay, setReplay] = useState(0);
+  const [guideOpen, setGuideOpen] = useState(() => localStorage.getItem(`aiquest_guide_${questId}`) !== '1');
+  const steps = useMemo<GuideStep[]>(() => script.map((s) => ({ text: s.text, pose: moodToPose(s.mood) })), [script]);
+
+  // The Creator Portal has its own cinematic guide and must not get this control.
+  if (/^w6(?:-|$)/.test(questId) || steps.length === 0) return null;
+
+  return <>
+    <button type="button" className="game-guide-replay" aria-label="Replay game guide" aria-expanded={guideOpen} title="Ask Ellie to explain this game again" onClick={() => {
+      synthAudio.playClick();
+      setGuideOpen(true);
+      setReplay(value => value + 1);
+    }}>
+      <span className="game-guide-face"><img src={POSE_SRC.first} alt="" draggable={false} /></span>
+      <span className="game-guide-help" aria-hidden="true">?</span>
+      <span className="game-guide-tooltip" aria-hidden="true">Replay game guide</span>
+    </button>
+    {createPortal(<GuideCharacter key={`${questId}:${replay}`} steps={steps} storageKey={replay === 0 ? `aiquest_guide_${questId}` : undefined} name={name} onFinish={() => setGuideOpen(false)} />, document.body)}
+  </>;
 }
