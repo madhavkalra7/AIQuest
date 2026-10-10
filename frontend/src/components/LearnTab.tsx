@@ -1,6 +1,11 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { conceptCards } from '../data/curriculum';
+import { BookOpen, Search, ArrowUpRight, Check, LockKeyhole, Coins, ChevronRight, MessageSquare, UserRound, ListChecks, Braces, FileText, Network, ScanSearch, Layers, Database, ShieldAlert, Wrench, Code2, Bot, Route } from 'lucide-react';
+import './LearnTab.css';
+const CONCEPT_ICONS = { prompts: MessageSquare, roles: UserRound, instructions: ListChecks, variables: Braces, context: FileText, embeddings: Network, similarity: ScanSearch, chunking: Layers, retrieval: Database, hallucination: ShieldAlert, tools: Wrench, 'function-calling': Code2, agents: Bot, planning: Route };
+const CATEGORY_NAMES = { all: 'All concepts', prompting: 'Prompting', rag: 'RAG & data', agents: 'Agents' };
+
 
 interface LearnTabProps {
   isDark: boolean;
@@ -162,8 +167,10 @@ const QUIZZES: Record<string, QuizQuestion> = {
 
 export default function LearnTab({ isDark, isAdmin, userCoins, onUpdateCoins, completedQuests }: LearnTabProps) {
   const [selectedCategory, setSelectedCategory] = useState<'all' | 'prompting' | 'rag' | 'agents'>('all');
-  const [selectedConceptId, setSelectedConceptId] = useState<string | null>(null);
+  const [selectedConceptId, setSelectedConceptId] = useState<string>('prompts');
   
+  const [searchQuery, setSearchQuery] = useState('');
+
   // Solved quizzes list
   const [solvedQuizzes, setSolvedQuizzes] = useState<string[]>([]);
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
@@ -226,244 +233,86 @@ export default function LearnTab({ isDark, isAdmin, userCoins, onUpdateCoins, co
     return 'agents';
   };
 
-  const filteredConcepts = Object.values(conceptCards).filter(c => {
-    const cat = getCategory(c.id);
-    if (selectedCategory === 'all') return true;
-    return cat === selectedCategory;
-  });
+  const allConcepts = Object.values(conceptCards);
+  const masteredCount = allConcepts.filter(c => solvedQuizzes.includes(c.id)).length;
+  const filteredConcepts = allConcepts.filter(c =>
+    (selectedCategory === 'all' || getCategory(c.id) === selectedCategory) &&
+    `${c.title} ${c.definition}`.toLowerCase().includes(searchQuery.trim().toLowerCase())
+  );
+  const concept = conceptCards[selectedConceptId];
+  const quiz = QUIZZES[selectedConceptId];
+  const isSolved = solvedQuizzes.includes(selectedConceptId);
+  const category = getCategory(selectedConceptId);
+  const ConceptIcon = CONCEPT_ICONS[selectedConceptId as keyof typeof CONCEPT_ICONS] || BookOpen;
+  const nextConcept = filteredConcepts.find((c, i) => i > filteredConcepts.findIndex(c => c.id === selectedConceptId) && isConceptUnlocked(c.id));
 
   return (
-    <div className="h-full flex flex-col min-h-0 relative z-10">
-      
-      {/* Filters Header */}
-      <div className="flex items-center justify-between pb-3 shrink-0 border-b border-white/5">
-        <div>
-          <h3 className={`font-headline text-sm font-black uppercase ${isDark ? 'text-white' : 'text-black'}`}>
-            📖 CONCEPT CODEX
-          </h3>
-          <p className={`font-mono text-[10px] uppercase mt-0.5 ${isDark ? 'text-cyber-cyan' : 'text-primary'}`}>
-            Master the spells of AI engineering
-          </p>
+    <div className={`learn-codex ${isDark ? 'learn-codex--dark' : 'learn-codex--light'}`}>
+      <header className="learn-heading">
+        <div className="learn-heading-copy">
+          <div className="learn-book-icon"><BookOpen size={25} /></div>
+          <div><span className="learn-eyebrow">CONCEPT CODEX</span><h2>Your AI field guide</h2><p>Discover the ideas behind every quest. Learn it, then try it.</p></div>
         </div>
+        <div className="learn-progress" aria-label={`${masteredCount} of ${allConcepts.length} concepts mastered`}>
+          <div><span><Check size={14} /> Concepts mastered</span><strong>{masteredCount}<small> / {allConcepts.length}</small></strong></div>
+          <div className="learn-progress-track"><span style={{ width: `${masteredCount / allConcepts.length * 100}%` }} /></div>
+        </div>
+      </header>
 
-        <div className="flex items-center gap-1.5 bg-black/20 p-1 rounded-xl border border-white/5">
-          {(['all', 'prompting', 'rag', 'agents'] as const).map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setSelectedCategory(cat)}
-              className={`px-3 py-1 font-headline text-[9.5px] font-black uppercase rounded-lg transition-all ${
-                selectedCategory === cat
-                  ? 'bg-primary text-white shadow-[0_0_10px_rgba(99,102,241,0.45)]'
-                  : 'text-text-secondary hover:text-white hover:bg-white/5'
-              }`}
-            >
-              {cat === 'rag' ? 'RAG / Data' : cat}
-            </button>
-          ))}
-        </div>
+      <div className="learn-filters" aria-label="Concept categories">
+        {(['all', 'prompting', 'rag', 'agents'] as const).map(cat => (
+          <button key={cat} aria-pressed={selectedCategory === cat} className={selectedCategory === cat ? 'is-active' : ''} onClick={() => {
+            setSelectedCategory(cat);
+            const first = allConcepts.find(c => (cat === 'all' || getCategory(c.id) === cat) && isConceptUnlocked(c.id));
+            if (first && cat !== 'all' && getCategory(selectedConceptId) !== cat) selectConcept(first.id);
+          }}>{CATEGORY_NAMES[cat]}<span>{allConcepts.filter(c => cat === 'all' || getCategory(c.id) === cat).length}</span></button>
+        ))}
       </div>
 
-      {/* Main split display */}
-      <div className="flex-grow flex gap-5 mt-4 min-h-0 overflow-hidden">
-        
-        {/* Left Side: Cards Grid */}
-        <div className="w-1/2 overflow-y-auto pr-1 grid grid-cols-1 md:grid-cols-2 gap-3 min-h-0 h-full">
-          {filteredConcepts.map((concept) => {
-            const unlocked = isConceptUnlocked(concept.id);
-            const isSolved = solvedQuizzes.includes(concept.id);
-            const isSelected = selectedConceptId === concept.id;
+      <div className="learn-layout">
+        <aside className="learn-library" aria-label="Concept library">
+          <label className="learn-search"><Search size={17} /><input type="search" aria-label="Search concepts" placeholder="Find a concept…" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} /><span>{filteredConcepts.length}</span></label>
+          <div className="learn-card-grid">
+            {filteredConcepts.map(c => {
+              const cat = getCategory(c.id);
+              const unlocked = isConceptUnlocked(c.id);
+              const solved = solvedQuizzes.includes(c.id);
+              const Icon = CONCEPT_ICONS[c.id as keyof typeof CONCEPT_ICONS] || BookOpen;
+              return <button key={c.id} type="button" disabled={!unlocked} aria-pressed={selectedConceptId === c.id} className={`learn-concept-card category-${cat} ${selectedConceptId === c.id ? 'is-selected' : ''} ${!unlocked ? 'is-locked' : ''}`} onClick={() => selectConcept(c.id)}>
+                <div className="learn-card-top"><span className="learn-concept-icon"><Icon size={19} /></span><span className="learn-card-category">{CATEGORY_NAMES[cat]}</span>{solved ? <Check size={16} className="learn-solved-icon" aria-label="Mastered" /> : !unlocked ? <LockKeyhole size={14} aria-label="Locked" /> : <ArrowUpRight size={16} className="learn-card-arrow" />}</div>
+                <h3>{c.title}</h3><p>{c.definition}</p>
+                <div className="learn-card-bottom">{!unlocked ? <span>Complete World {cat === 'rag' ? '2' : '3'} to unlock</span> : solved ? <span className="learn-mastered"><Check size={12} /> Mastered</span> : <><span>Read & practice</span><span className="learn-coin-reward"><Coins size={12} /> +5</span></>}</div>
+              </button>;
+            })}
+            {filteredConcepts.length === 0 && <div className="learn-no-results"><Search size={28} /><h3>No concepts found</h3><p>Try another word or explore all concepts.</p><button onClick={() => { setSearchQuery(''); setSelectedCategory('all'); }}>Clear search</button></div>}
+          </div>
+          <div className="learn-library-hint"><BookOpen size={13} /><span>Choose a concept to start exploring</span></div>
+        </aside>
 
-            return (
-              <div
-                key={concept.id}
-                onClick={() => unlocked && selectConcept(concept.id)}
-                className={`border p-4.5 rounded-2xl flex flex-col justify-between transition-all relative overflow-hidden select-none ${
-                  !unlocked
-                    ? 'opacity-40 bg-black/10 border-white/5 cursor-not-allowed'
-                    : isSelected
-                      ? 'border-primary bg-primary/10 shadow-[0_0_15px_rgba(99,102,241,0.25)] scale-[0.98] cursor-pointer'
-                      : isDark
-                        ? 'bg-dark-surface/80 border-white/5 hover:border-primary/45 hover:shadow-[0_0_12px_rgba(99,102,241,0.15)] cursor-pointer'
-                        : 'bg-white border-[#e0e7ff] shadow hover:border-primary/45 hover:shadow-md cursor-pointer'
-                }`}
-              >
-                {/* Corner Glow Tick */}
-                {unlocked && isSolved && (
-                  <div className="absolute top-2 right-2 text-success text-[10px] font-bold bg-success/10 border border-success/30 px-1.5 py-0.5 rounded-md font-mono">
-                    ✓ MASTERED
-                  </div>
-                )}
-                
-                {/* Unlocked status */}
-                {!unlocked && (
-                  <div className="absolute top-2 right-2 text-gray-500 text-[10px] font-bold font-mono">
-                    🔒 LOCKED
-                  </div>
-                )}
-
-                <div>
-                  <div className={`font-mono text-[8px] tracking-widest uppercase ${
-                    getCategory(concept.id) === 'prompting' ? 'text-amber-400' : getCategory(concept.id) === 'rag' ? 'text-cyber-cyan' : 'text-hot-pink'
-                  }`}>
-                    // {getCategory(concept.id)}
-                  </div>
-                  <h4 className={`font-headline text-[13px] font-black uppercase mt-1 ${isDark ? 'text-white' : 'text-black'}`}>
-                    {concept.title}
-                  </h4>
-                  <p className={`font-body text-xs mt-2 leading-relaxed line-clamp-2 ${isDark ? 'text-text-secondary' : 'text-slate-500'}`}>
-                    {concept.definition}
-                  </p>
-                </div>
-
-                {unlocked && (
-                  <div className="mt-3.5 pt-2.5 border-t border-white/5 flex items-center justify-between font-mono text-[9px] text-[#6366F1] dark:text-cyber-cyan font-bold">
-                    <span>EXPLORE SPELL →</span>
-                    {!isSolved && <span className="text-yellow-500 bg-yellow-500/10 px-1 rounded">+5 Coins</span>}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Right Side: Detail & Quiz Board */}
-        <div className="w-1/2 h-full">
+        <section className={`learn-reader category-${category}`} aria-label="Concept details">
           <AnimatePresence mode="wait">
-            {selectedConceptId ? (
-              (() => {
-                const concept = conceptCards[selectedConceptId];
-                const quiz = QUIZZES[selectedConceptId];
-                const isSolved = solvedQuizzes.includes(selectedConceptId);
-
-                return (
-                  <motion.div
-                    key={selectedConceptId}
-                    initial={{ opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -20 }}
-                    transition={{ duration: 0.2 }}
-                    className={`h-full p-5 border rounded-2xl flex flex-col justify-between overflow-y-auto game-card ${
-                      isDark ? 'bg-[#0b101c]/90 border-white/5 shadow-2xl' : 'bg-white border-[#e0e7ff] shadow-xl'
-                    }`}
-                  >
-                    <div className="space-y-4">
-                      {/* Spell Details */}
-                      <div>
-                        <div className="flex items-center justify-between">
-                          <span className="font-mono text-[9px] text-primary uppercase font-bold">// SPELL REFERENCE</span>
-                          {isSolved && (
-                            <span className="font-mono text-[9px] text-success bg-success/10 border border-success/30 px-2 py-0.5 rounded-lg font-black">
-                              ✓ SOLVED (+5 COINS CLAIMED)
-                            </span>
-                          )}
-                        </div>
-                        <h2 className={`font-headline text-lg font-black uppercase mt-1 ${isDark ? 'text-white' : 'text-black'}`}>
-                          {concept.title}
-                        </h2>
-                      </div>
-
-                      {/* Explanation card */}
-                      <div className={`p-4 rounded-xl border ${isDark ? 'bg-black/30 border-white/5' : 'bg-slate-100/50 border-slate-200'}`}>
-                        <h4 className="font-mono text-[9px] uppercase text-text-secondary tracking-wider font-bold">DEFINITION</h4>
-                        <p className={`font-body text-xs mt-1 leading-relaxed ${isDark ? 'text-text-primary' : 'text-slate-700'}`}>
-                          {concept.definition}
-                        </p>
-                      </div>
-
-                      {/* Example card */}
-                      <div className={`p-4 rounded-xl border ${isDark ? 'bg-black/40 border-white/5' : 'bg-[#e0e7ff]/10 border-indigo-100'}`}>
-                        <h4 className="font-mono text-[9px] uppercase text-text-secondary tracking-wider font-bold">EXAMPLE SCENARIO</h4>
-                        <pre className={`font-mono text-xs mt-1.5 p-2 bg-black/40 rounded-lg text-cyber-cyan border border-white/5 overflow-x-auto whitespace-pre-wrap`}>
-                          {concept.example}
-                        </pre>
-                      </div>
-
-                      {/* Interactive Quiz section */}
-                      {quiz && (
-                        <div className={`p-4 rounded-xl border transition-all ${
-                          isSolved 
-                            ? 'bg-success/5 border-success/20' 
-                            : (isDark ? 'bg-black/50 border-primary/20' : 'bg-slate-100/60 border-[#e0e7ff]')
-                        }`}>
-                          <h4 className="font-headline text-[9.5px] font-black uppercase text-yellow-500 tracking-wider flex items-center gap-1.5">
-                            ⚡ CONCEPT TEST {!isSolved && <span className="animate-pulse text-xs">🎁</span>}
-                          </h4>
-                          
-                          <p className={`font-body text-xs font-bold mt-2 ${isDark ? 'text-white' : 'text-slate-800'}`}>
-                            {quiz.question}
-                          </p>
-
-                          <div className="space-y-2 mt-3.5">
-                            {quiz.options.map((opt, i) => (
-                              <button
-                                key={i}
-                                disabled={isSolved}
-                                onClick={() => { setSelectedAnswer(i); setQuizFeedback(null); }}
-                                className={`w-full text-left p-3 rounded-lg border font-body text-xs transition-all flex items-start gap-2.5 ${
-                                  selectedAnswer === i
-                                    ? 'bg-primary/20 border-primary text-primary'
-                                    : isDark
-                                      ? 'bg-black/30 border-white/5 text-text-secondary hover:border-white/20'
-                                      : 'bg-white border-[#e2e8f0] text-slate-700 hover:border-slate-350 shadow-sm'
-                                }`}
-                              >
-                                <span className={`w-4 h-4 rounded-full border flex items-center justify-center font-mono text-[9px] mt-0.5 shrink-0 ${
-                                  selectedAnswer === i ? 'bg-primary border-primary text-white font-bold' : 'border-gray-500'
-                                }`}>
-                                  {String.fromCharCode(65 + i)}
-                                </span>
-                                <span>{opt}</span>
-                              </button>
-                            ))}
-                          </div>
-
-                          {/* Submit Action */}
-                          {!isSolved && (
-                            <button
-                              onClick={() => submitAnswer(concept.id, quiz.correctIndex)}
-                              disabled={selectedAnswer === null}
-                              className={`w-full mt-4 py-2 font-headline text-[10px] font-black uppercase rounded-lg border tracking-wider transition-all ${
-                                selectedAnswer !== null
-                                  ? 'bg-gradient-to-r from-primary to-[#4f46e5] border-[#818cf8] text-white hover:shadow-[0_0_12px_rgba(99,102,241,0.5)]'
-                                  : 'bg-black/20 border-white/5 text-gray-500 cursor-not-allowed'
-                              }`}
-                            >
-                              SUBMIT ANSWER
-                            </button>
-                          )}
-
-                          {/* Feedback text */}
-                          {quizFeedback && (
-                            <div className={`mt-3 p-3 rounded-lg border text-xs font-mono leading-relaxed ${
-                              quizFeedback.isCorrect
-                                ? 'bg-success/15 border-success/35 text-success'
-                                : 'bg-error/15 border-error/35 text-error animate-shake'
-                            }`}>
-                              {quizFeedback.isCorrect ? '✅ ' : '❌ '} {quizFeedback.text}
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </motion.div>
-                );
-              })()
-            ) : (
-              <div className={`h-full border rounded-2xl flex flex-col items-center justify-center text-center p-6 select-none ${
-                isDark ? 'bg-[#0b101c]/40 border-white/5' : 'bg-slate-100/30 border-slate-200'
-              }`}>
-                <span className="text-4xl mb-3">🔮</span>
-                <h4 className="font-headline text-xs font-black uppercase text-text-secondary tracking-widest">[ SPELL BOOK IDLE ]</h4>
-                <p className="font-mono text-[9.5px] text-text-secondary uppercase mt-2.5 max-w-xs leading-relaxed">
-                  Select an unlocked concept card from the left panel to inspect its definition, example scenario, and clear the concept test challenge!
-                </p>
+            <motion.div className="learn-reader-content" key={selectedConceptId} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
+              <header className="learn-reader-heading">
+                <div className="learn-reader-meta"><span>{CATEGORY_NAMES[category]} <span className="learn-meta-dot">/</span> Concept {String(allConcepts.findIndex(c => c.id === concept.id) + 1).padStart(2, '0')}</span>{isSolved && <span className="learn-mastered"><Check size={13} /> Mastered</span>}</div>
+                <div className="learn-reader-title"><div><h2>{concept.title}</h2><p>A small idea. A new skill for your next quest.</p></div><span className="learn-reader-icon"><ConceptIcon size={34} strokeWidth={1.5} /></span></div>
+              </header>
+              <div className="learn-reader-body">
+                <section className="learn-definition"><h3><BookOpen size={15} /> The idea</h3><p>{concept.definition}</p></section>
+                <section className="learn-example"><h3><Code2 size={15} /> See it in action</h3><pre>{concept.example}</pre></section>
+                {quiz && <section className={`learn-quiz ${isSolved ? 'is-complete' : ''}`}>
+                  <div className="learn-quiz-heading"><h3><ListChecks size={16} /> Quick check</h3><span className={isSolved ? 'learn-mastered' : 'learn-coin-reward'}>{isSolved ? <><Check size={13} /> Reward earned</> : <><Coins size={13} /> Earn 5 coins</>}</span></div>
+                  <p className="learn-question">{quiz.question}</p>
+                  <div className="learn-answers" role="group" aria-label="Answer options">
+                    {quiz.options.map((opt, i) => <button key={i} disabled={isSolved} aria-pressed={selectedAnswer === i || (isSolved && i === quiz.correctIndex)} className={`learn-answer ${selectedAnswer === i ? 'is-chosen' : ''} ${isSolved && i === quiz.correctIndex ? 'is-correct' : ''}`} onClick={() => { setSelectedAnswer(i); setQuizFeedback(null); }}><span className="learn-answer-letter">{isSolved && i === quiz.correctIndex ? <Check size={14} /> : String.fromCharCode(65 + i)}</span><span>{opt}</span></button>)}
+                  </div>
+                  {quizFeedback && <div role="status" className={`learn-feedback ${quizFeedback.isCorrect ? 'is-success' : 'is-error'}`}>{quizFeedback.isCorrect && <Check size={16} />}<span>{quizFeedback.text}</span></div>}
+                  <div className="learn-quiz-actions">{!isSolved ? <><span>One correct answer. Give it a try!</span><button className="learn-submit" disabled={selectedAnswer === null} onClick={() => submitAnswer(concept.id, quiz.correctIndex)}>Check answer <ChevronRight size={15} /></button></> : <><span className="learn-mastered"><Check size={15} /> You’ve got this concept.</span>{nextConcept && <button className="learn-submit" onClick={() => selectConcept(nextConcept.id)}>Next concept <ChevronRight size={15} /></button>}</>}</div>
+                </section>}
               </div>
-            )}
+            </motion.div>
           </AnimatePresence>
-        </div>
-
+        </section>
       </div>
-
     </div>
   );
 }
