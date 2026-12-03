@@ -11,9 +11,11 @@ import LearnTab from '../components/LearnTab';
 import LeaderboardTab from '../components/LeaderboardTab';
 import ShopTab from '../components/ShopTab';
 import AchievementsTab from '../components/AchievementsTab';
+import AskEllieTab from '../components/AskEllieTab';
+import GameStudioTab from '../components/GameStudioTab';
 import World6Transition from '../components/World6Transition';
 
-const VALID_TABS = ['dashboard', 'learn', 'leaderboard', 'shop', 'achievements'] as const;
+const VALID_TABS = ['dashboard', 'learn', 'ellie', 'studio', 'leaderboard', 'shop', 'achievements'] as const;
 
 interface DashboardPageProps {
   onSelectProject?: (projectId: string, title: string, configJson: string, questId?: string) => void;
@@ -30,7 +32,7 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
   const [error, setError] = useState('');
   
   // Tab states — synced with the URL so each tab is a real route
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'learn' | 'leaderboard' | 'shop' | 'achievements'>('dashboard');
+  const [activeTab, setActiveTab] = useState<(typeof VALID_TABS)[number]>('dashboard');
 
   useEffect(() => {
     const seg = location.pathname.split('/')[2];
@@ -507,7 +509,7 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
               className="w-full h-full object-contain relative z-10 filter drop-shadow-[0_0_8px_rgba(99,102,241,0.5)]" 
             />
           </div>
-          <span className={`font-headline text-lg lg:text-xl font-black tracking-widest uppercase text-transparent bg-clip-text bg-gradient-to-r ${
+          <span className={`lg:hidden xl:inline font-headline text-lg lg:text-xl font-black tracking-widest uppercase text-transparent bg-clip-text bg-gradient-to-r ${
             isDark ? 'from-white via-indigo-100 to-cyber-cyan' : 'from-[#0A0E17] via-indigo-950 to-primary'
           }`}>
             AIQUEST<span className="text-primary">_</span>
@@ -516,10 +518,12 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
 
         {/* Navigation Tabs */}
         <div className="hidden lg:flex flex-1 min-w-0 items-center justify-center">
-          <nav className="flex items-center gap-1.5 lg:gap-2.5 min-w-0" data-tour="tabs">
+          <nav className="flex items-center gap-1 xl:gap-1.5 min-[1700px]:gap-2.5 min-w-0" data-tour="tabs">
             {[
               { id: 'dashboard', label: 'Dashboard', icon: '/2dassets/tab_dashboard.png', glow: 'rgba(6,182,212,0.45)' },
               { id: 'learn', label: 'Learn', icon: '/2dassets/tab_learn.png', glow: 'rgba(168,85,247,0.45)' },
+              { id: 'ellie', label: 'Ask Ellie', icon: '/guider/pose-wave.png', glow: 'rgba(6,182,212,0.5)' },
+              { id: 'studio', label: 'Studio', icon: '/2dassets/icon-spellbook.png', glow: 'rgba(16,185,129,0.45)' },
               { id: 'leaderboard', label: 'Leaderboard', icon: '/2dassets/tab_leaderboard.png', glow: 'rgba(236,72,153,0.45)' },
               { id: 'shop', label: 'Shop', icon: '/2dassets/tab_shop.png', glow: 'rgba(245,158,11,0.45)' },
               { id: 'achievements', label: 'Achievements', icon: '/2dassets/tab_achievements.png', glow: 'rgba(99,102,241,0.45)' }
@@ -530,14 +534,14 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
                   key={tab.id}
                   onClick={() => { synthAudio.playClick(); navigate(tab.id === 'dashboard' ? '/dashboard' : `/dashboard/${tab.id}`); }}
                   title={tab.label}
-                  className={`h-8 lg:h-9 px-2 lg:px-3 xl:px-3.5 font-headline text-[9.5px] lg:text-[10px] font-black uppercase tracking-wide rounded-lg transition-all border flex items-center gap-1.5 lg:gap-2 relative shrink-0 ${
+                  className={`h-8 lg:h-9 px-1.5 xl:px-2 min-[1700px]:px-3.5 font-headline text-[9.5px] xl:text-[10px] font-black uppercase tracking-normal min-[1700px]:tracking-wide rounded-lg transition-all border flex items-center gap-1.5 min-[1700px]:gap-2 relative shrink-0 ${
                     isActive
                       ? 'bg-gradient-to-r from-primary to-[#4f46e5] border-[#818cf8] text-white shadow-[0_0_15px_rgba(99,102,241,0.45)]'
                       : (isDark ? 'bg-black/40 border-white/5 text-text-secondary hover:text-white hover:bg-black/60' : 'bg-slate-200/50 border-black/5 text-gray-500 hover:bg-slate-200 text-black hover:shadow-sm')
                   }`}
                 >
                   {/* Glowing background container for tab icon */}
-                  <div className="relative w-5 h-5 lg:w-6 lg:h-6 flex items-center justify-center shrink-0">
+                  <div className="relative w-5 h-5 min-[1700px]:w-6 min-[1700px]:h-6 hidden xl:flex items-center justify-center shrink-0">
                     <div 
                       className="absolute inset-0 rounded-full blur-[6px] opacity-75"
                       style={{
@@ -550,7 +554,7 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
                       className="w-4.5 h-4.5 lg:w-5.5 lg:h-5.5 object-contain relative z-10 filter drop-shadow-[0_2px_8px_rgba(0,0,0,0.15)]" 
                     />
                   </div>
-                  <span className="hidden lg:inline whitespace-nowrap">{tab.label}</span>
+                  <span className="whitespace-nowrap">{tab.label}</span>
                 </button>
               );
             })}
@@ -558,29 +562,29 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
         </div>
         
         {/* Right HUD Pills */}
-        <div className="flex items-center gap-1.5 sm:gap-2 lg:gap-2.5 shrink-0 min-w-0" data-tour="hud">
+        <div className="flex items-center gap-1.5 sm:gap-2 lg:gap-1.5 min-[1700px]:gap-2.5 shrink-0 min-w-0" data-tour="hud">
           {/* Coin Counter Pill */}
           <motion.div
             whileHover={{ scale: 1.04 }}
             data-tour="coins"
-            className={`inline-flex items-center gap-1.5 px-2 lg:px-3 h-8 lg:h-9 border rounded-lg font-headline text-[10px] font-black uppercase transition-all shadow-[0_4px_12px_rgba(0,0,0,0.1)] shrink-0 ${
+            className={`inline-flex items-center gap-1.5 px-2 min-[1700px]:px-3 h-8 lg:h-9 border rounded-lg font-headline text-[10px] font-black uppercase transition-all shadow-[0_4px_12px_rgba(0,0,0,0.1)] shrink-0 ${
               isDark ? 'bg-black/50 border-yellow-500/35 text-yellow-400 shadow-[0_0_15px_rgba(245,158,11,0.25)]' : 'bg-yellow-500/10 border-yellow-500/40 text-yellow-600'
             }`}
           >
             <img src="/2dassets/coin-stack.png" alt="coins" className="w-4.5 h-4.5 lg:w-5 lg:h-5 object-contain shrink-0" />
-            <span>{profile.coins} <span className="hidden xl:inline">Coins</span></span>
+            <span>{profile.coins} <span className="hidden min-[1700px]:inline">Coins</span></span>
           </motion.div>
 
           {/* XP Counter Pill */}
           <motion.div
             whileHover={{ scale: 1.04 }}
             data-tour="xp"
-            className={`inline-flex items-center gap-1.5 px-2 lg:px-3 h-8 lg:h-9 border rounded-lg font-headline text-[10px] font-black uppercase transition-all shadow-[0_4px_12px_rgba(0,0,0,0.1)] shrink-0 ${
+            className={`inline-flex items-center gap-1.5 px-2 min-[1700px]:px-3 h-8 lg:h-9 border rounded-lg font-headline text-[10px] font-black uppercase transition-all shadow-[0_4px_12px_rgba(0,0,0,0.1)] shrink-0 ${
               isDark ? 'bg-black/50 border-primary/30 text-cyber-cyan shadow-[0_0_15px_rgba(99,102,241,0.25)]' : 'bg-indigo-50 border-primary/40 text-primary'
             }`}
           >
             <img src="/2dassets/xp-badge-purple-blue.png" alt="xp" className="w-4.5 h-4.5 lg:w-5 lg:h-5 object-contain shrink-0" />
-            <span>{profile.xp} <span className="hidden xl:inline">XP</span></span>
+            <span>{profile.xp} <span className="hidden min-[1700px]:inline">XP</span></span>
           </motion.div>
 
           {/* Guided Tour button */}
@@ -596,7 +600,7 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
             title="Meet Explorer Ellie and tour the dashboard"
           >
             <span className="text-sm">🧭</span>
-            <span className="hidden xl:inline">Guided Tour</span>
+            <span className="hidden min-[1700px]:inline">Guided Tour</span>
           </motion.button>
 
           {/* Theme Switcher slider */}
@@ -702,8 +706,8 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
             onClick={() => signOut()}
                   className="hidden lg:inline-flex h-8 lg:h-9 px-2 lg:px-3 font-headline font-bold text-[10px] tracking-wide uppercase rounded-lg border border-error/60 text-error hover:bg-error hover:text-white transition-all hover:shadow-[0_0_18px_rgba(239,68,68,0.45)] bg-transparent shrink-0 items-center justify-center gap-1.5"
           >
-            <span className="lg:inline xl:hidden">🔌</span>
-            <span className="hidden xl:inline">DISCONNECT</span>
+            <span className="min-[1700px]:hidden">🔌</span>
+            <span className="hidden min-[1700px]:inline">DISCONNECT</span>
           </button>
         </div>
       </header>
@@ -1228,6 +1232,15 @@ export default function DashboardPage({ onSelectProject, isDark, onToggleTheme }
                 userCoins={profile.coins}
                 onUpdateCoins={(coins) => handleUpdateProfile({ coins })}
                 completedQuests={completedQuests}
+              />
+            )}
+            {activeTab === 'ellie' && <AskEllieTab isDark={isDark} userKey={String(user?.id || user?.username || 'guest')} />}
+            {activeTab === 'studio' && (
+              <GameStudioTab
+                isDark={isDark}
+                userXp={profile.xp}
+                userCoins={profile.coins}
+                onAward={(xp, coins) => handleUpdateProfile({ xp, coins })}
               />
             )}
             {activeTab === 'leaderboard' && (

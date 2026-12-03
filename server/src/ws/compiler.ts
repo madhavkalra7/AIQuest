@@ -35,13 +35,14 @@ async function streamOpenAICompatible(
   const bodyPayload: any = {
     model,
     messages: [{ role: 'user', content: promptText }],
-    temperature: 0.7,
     stream: true
   };
 
   if (isOpenAI) {
+    // Newer OpenAI models (gpt-6-luna) only accept the default temperature.
     bodyPayload.max_completion_tokens = 1024;
   } else {
+    bodyPayload.temperature = 0.7;
     bodyPayload.max_tokens = 1024;
   }
 
@@ -298,16 +299,18 @@ export const handleCompilerConnection = (socket: WebSocket) => {
       const provider = llmNode?.data?.provider || 'openai'; // default to openai
 
       try {
-        if (provider === 'openai') {
+        if (provider === 'openai' || provider === 'openai-luna') {
           const openaiApiKey = process.env.OPENAI_API_KEY;
           if (!openaiApiKey) {
             throw new Error('OPENAI_API_KEY is not defined in server environment.');
           }
-          socket.send(JSON.stringify({ type: 'log', content: '> CALLING OPENAI COMPILER INFRASTRUCTURE (gpt-5.4-mini)...' }));
+          const openaiModel = provider === 'openai-luna' ? 'gpt-6-luna' : 'gpt-5.4-mini-2026-03-17';
+          const openaiLabel = provider === 'openai-luna' ? 'gpt-6-luna' : 'gpt-5.4-mini';
+          socket.send(JSON.stringify({ type: 'log', content: `> CALLING OPENAI COMPILER INFRASTRUCTURE (${openaiLabel})...` }));
           await streamOpenAICompatible(
             'https://api.openai.com/v1/chat/completions',
             openaiApiKey,
-            'gpt-5.4-mini-2026-03-17',
+            openaiModel,
             promptText,
             true,
             (token) => {
@@ -321,11 +324,11 @@ export const handleCompilerConnection = (socket: WebSocket) => {
           if (!groqApiKey) {
             throw new Error('GROQ_API_KEY is not defined in server environment.');
           }
-          socket.send(JSON.stringify({ type: 'log', content: '> CALLING GROQ CHIP DECK CORE (llama-3.3-70b)...' }));
+          socket.send(JSON.stringify({ type: 'log', content: '> CALLING GROQ CHIP DECK CORE (qwen3.8-27b)...' }));
           await streamOpenAICompatible(
             'https://api.groq.com/openai/v1/chat/completions',
             groqApiKey,
-            'llama-3.3-70b-versatile',
+            'qwen/qwen3.8-27b',
             promptText,
             false,
             (token) => {
@@ -339,8 +342,8 @@ export const handleCompilerConnection = (socket: WebSocket) => {
           if (!ai) {
             throw new Error('GEMINI_API_KEY is not defined in server environment.');
           }
-          socket.send(JSON.stringify({ type: 'log', content: '> CALLING GEMINI COGNITIVE INTERFACE (gemini-2.5-flash)...' }));
-          const modelName = 'gemini-2.5-flash';
+          const modelName = provider === 'gemini-flash' ? 'gemini-2.5-flash' : 'gemini-3.5-flash-lite';
+          socket.send(JSON.stringify({ type: 'log', content: `> CALLING GEMINI COGNITIVE INTERFACE (${modelName})...` }));
           const responseStream = await ai.models.generateContentStream({
             model: modelName,
             contents: [promptText],

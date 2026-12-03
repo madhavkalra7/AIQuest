@@ -134,8 +134,10 @@ const LlmNode = ({ data, selected }: any) => {
 
   const options = [
     { value: 'openai', label: 'OpenAI (gpt-5.4-mini)' },
-    { value: 'gemini', label: 'Gemini (gemini-2.5-flash)' },
-    { value: 'groq', label: 'Groq (llama-3.3-70b)' }
+    { value: 'openai-luna', label: 'OpenAI (gpt-6-luna)' },
+    { value: 'gemini', label: 'Gemini (gemini-3.5-flash-lite)' },
+    { value: 'gemini-flash', label: 'Gemini (gemini-2.5-flash)' },
+    { value: 'groq', label: 'Groq (qwen3.8-27b)' }
   ];
 
   const currentOption = options.find(opt => opt.value === provider) || options[0];
@@ -274,6 +276,7 @@ import RobotCompanion from '../components/RobotCompanion';
 import LibrarianGame from '../components/games/LibrarianGame';
 import AgentCityGame from '../components/games/AgentCityGame';
 import RagStationGame from '../components/games/RagStationGame';
+import PromptCoachPanel from '../components/PromptCoachPanel';
 import { completeQuest } from '../utils/progress';
 
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
@@ -436,7 +439,7 @@ export default function WorkspacePage({
   const [sidebarOpen, setSidebarOpen] = useState(true); // Open by default for guided tasks
 
   // Quest UI States
-  const [activeSidebarTab, setActiveSidebarTab] = useState<'mentor' | 'properties' | 'concepts' | 'output'>(questId ? 'mentor' : 'properties');
+  const [activeSidebarTab, setActiveSidebarTab] = useState<'mentor' | 'properties' | 'concepts' | 'output' | 'coach'>(questId ? 'mentor' : 'properties');
   const [currentStep, setCurrentStep] = useState(0);
   const [mascotMood, setMascotMood] = useState<'neutral' | 'happy' | 'active' | 'thinking' | 'celebrating' | 'error' | 'explaining'>('neutral');
   const [questCompleteModal, setQuestCompleteModal] = useState(false);
@@ -1011,10 +1014,14 @@ export default function WorkspacePage({
                   onDelete: () => deleteNode(n.id),
                   onProviderChange: (provider: string) => {
                     let label = 'LLM: OpenAI (gpt-5.4-mini)';
-                    if (provider === 'gemini') {
+                    if (provider === 'openai-luna') {
+                      label = 'LLM: OpenAI (gpt-6-luna)';
+                    } else if (provider === 'gemini') {
+                      label = 'LLM: Gemini (gemini-3.5-flash-lite)';
+                    } else if (provider === 'gemini-flash') {
                       label = 'LLM: Gemini (gemini-2.5-flash)';
                     } else if (provider === 'groq') {
-                      label = 'LLM: Groq (llama-3.3-70b)';
+                      label = 'LLM: Groq (qwen3.8-27b)';
                     }
                     
                     setNodes(nds => nds.map(node => {
@@ -1110,6 +1117,12 @@ export default function WorkspacePage({
                 >
                   OUTPUT
                 </button>
+                <button
+                  onClick={() => { synthAudio.playClick(); setActiveSidebarTab('coach'); }}
+                  className={`flex-grow py-1.5 font-headline text-[9px] uppercase tracking-wider rounded-[4px] border text-center transition-colors ${activeSidebarTab === 'coach' ? 'bg-primary border-transparent text-white font-bold' : (isDark ? 'bg-dark-bg border-border-color text-text-secondary hover:text-text-primary' : 'bg-gray-100 border-gray-200 text-gray-500 hover:text-black')}`}
+                >
+                  COACH
+                </button>
               </div>
             ) : (
               <div className={`flex space-x-2 border-b pb-3 shrink-0 ${isDark ? 'border-border-color' : 'border-gray-200'}`}>
@@ -1125,12 +1138,23 @@ export default function WorkspacePage({
                 >
                   OUTPUT
                 </button>
+                <button
+                  onClick={() => { synthAudio.playClick(); setActiveSidebarTab('coach'); }}
+                  className={`flex-grow py-1.5 font-headline text-[9px] uppercase tracking-wider rounded-[4px] border text-center transition-colors ${activeSidebarTab === 'coach' ? 'bg-primary border-transparent text-white font-bold' : (isDark ? 'bg-dark-bg border-border-color text-text-secondary hover:text-text-primary' : 'bg-gray-100 border-gray-200 text-gray-500 hover:text-black')}`}
+                >
+                  COACH
+                </button>
               </div>
             )}
 
             {/* Tab Contents */}
             <div className="flex-grow overflow-y-auto min-h-[220px]">
-              
+
+              {/* AI Prompt Coach: LLM-as-judge feedback on the learner's prompt */}
+              {activeSidebarTab === 'coach' && (
+                <PromptCoachPanel isDark={isDark} questId={activeQuest?.id} nodes={nodes} />
+              )}
+
               {/* Tab 1: AI Mentor Guide */}
               {activeSidebarTab === 'mentor' && activeQuest && (
                 <div className="space-y-sp-3 flex flex-col h-full justify-between">
@@ -1327,7 +1351,7 @@ export default function WorkspacePage({
                     ) : (
                       <div className="h-full flex items-center justify-center text-center font-mono text-[10px] text-text-secondary uppercase">
                         {isRunning ? (
-                          <span className="animate-pulse">🔄 Streaming from Gemini Core...</span>
+                          <span className="animate-pulse">🔄 Streaming from {String(nodes.find(n => n.type === 'llm')?.data?.label || 'LLM').replace(/^LLM:\s*/, '')}...</span>
                         ) : (
                           "No output generated yet. Click Run Pipeline to compile."
                         )}

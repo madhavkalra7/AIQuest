@@ -9,6 +9,16 @@ import type { Node, Edge } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { useNavigate } from 'react-router-dom';
 import RetroWorldMap from '../components/RetroWorldMap';
+import { quests, conceptCards } from '../data/curriculum';
+
+// Same world names as the in-game dashboard map.
+const LANDING_WORLDS = [
+  { title: 'Prompt Village', style: 'PIPELINE BUILDER' },
+  { title: 'Logic Forest', style: 'PIPELINE BUILDER' },
+  { title: 'Memory Castle', style: 'RETRIEVAL GAMES' },
+  { title: 'Agent City', style: 'AGENT SIMULATION' },
+  { title: 'RAG Station', style: 'RAG PIPELINE' },
+];
 
 interface LandingPageProps {
   isDark?: boolean;
@@ -54,7 +64,7 @@ export default function LandingPage({ isDark = true, onToggleTheme }: LandingPag
       },
       {
         id: '3',
-        data: { label: 'LLM_INFERENCE\nModel: Gemini Flash\nTemp: 0.7' },
+        data: { label: 'LLM_INFERENCE\nModel: Gemini Flash-Lite\nTemp: 0.7' },
         position: { x: 550, y: 120 },
         style: {
           background: isDark ? '#000000' : '#dcfce7',
@@ -191,78 +201,38 @@ export default function LandingPage({ isDark = true, onToggleTheme }: LandingPag
     }
   };
 
+  // World cards are built from the real curriculum so the landing page always
+  // matches the game (names, missions, concepts and XP bounty).
   const worlds = [
-    {
-      id: 'WORLD 1',
-      title: 'PROMPT VILLAGE',
-      concepts: ['Prompts', 'Roles', 'Context', 'Variables'],
-      projects: ['Story Bot', 'Joke Generator', 'Homework Helper'],
-      xp: '+50 XP',
-      level: 'AI Explorer',
-      borderClass: 'border-lime-green text-lime-green hover:bg-lime-green hover:text-black',
-    },
-    {
-      id: 'WORLD 2',
-      title: 'CHATBOT FOREST',
-      concepts: ['Conversations', 'System Prompts', 'History', 'Personality'],
-      projects: ['AI Friend', 'Study Buddy', 'Interview Coach'],
-      xp: '+100 XP',
-      level: 'Prompt Wizard',
-      borderClass: 'border-neon-purple text-neon-purple hover:bg-neon-purple hover:text-black',
-    },
-    {
-      id: 'WORLD 3',
-      title: 'MEMORY CASTLE',
-      concepts: ['Embeddings', 'Vector Search', 'Chunking', 'First RAG App'],
-      projects: ['PDF Chat', 'Notes Assistant', 'Book Assistant'],
-      xp: '+200 XP',
-      level: 'Memory Engineer',
-      borderClass: 'border-cyber-cyan text-cyber-cyan hover:bg-cyber-cyan hover:text-black',
-    },
-    {
-      id: 'WORLD 4',
-      title: 'TOOL CITY',
-      concepts: ['APIs', 'Tool Calling', 'Function Calling', 'MCP Protocol'],
-      projects: ['Weather Bot', 'Calendar Sync', 'Calculator Bot'],
-      xp: '+300 XP',
-      level: 'Tool Wizard',
-      borderClass: 'border-hot-pink text-hot-pink hover:bg-hot-pink hover:text-black',
-    },
-    {
-      id: 'WORLD 5',
-      title: 'AGENT ISLAND',
-      concepts: ['Planning', 'Tasks', 'Goals', 'Reflection Loops'],
-      projects: ['Travel Planner', 'Task Agent', 'Shopping Companion'],
-      xp: '+400 XP',
-      level: 'Agent Builder',
-      borderClass: 'border-lime-green text-lime-green hover:bg-lime-green hover:text-black',
-    },
+    ...LANDING_WORLDS.map((w, i) => {
+      const worldQuests = quests.filter(q => q.id.startsWith(`w${i + 1}-`));
+      const conceptIds = Array.from(new Set(worldQuests.flatMap(q => q.concepts)));
+      return {
+        id: `WORLD ${i + 1}`,
+        title: w.title.toUpperCase(),
+        concepts: conceptIds.map(c => conceptCards[c]?.title || c),
+        projects: worldQuests.map(q => q.title.replace(/^RAG Station:\s*/, '')),
+        xp: `+${worldQuests.reduce((sum, q) => sum + q.rewardXp, 0)} XP`,
+        level: `${worldQuests.length} MISSIONS · ${w.style}`,
+      };
+    }),
     {
       id: 'WORLD 6',
-      title: 'AI FACTORY',
-      concepts: ['Multi-Agent Systems', 'Collaboration Dynamics', 'Routing'],
-      projects: ['CEO-Dev-Tester Simulator', 'Interactive Chat Room'],
-      xp: '+500 XP',
-      level: 'AI Architect',
-      borderClass: 'border-neon-purple text-neon-purple hover:bg-neon-purple hover:text-black',
-    },
-    {
-      id: 'WORLD 7',
-      title: 'AI STARTUP',
-      concepts: ['Capstone Project Showcase', 'Production Architectures'],
-      projects: ['AI Tutor Academy', 'Medical Assistant MVP'],
-      xp: '+1000 XP',
-      level: 'AI Master',
-      borderClass: 'border-cyber-cyan text-cyber-cyan hover:bg-cyber-cyan hover:text-black',
+      title: 'CREATOR PORTAL',
+      concepts: ['Prompting to build', 'Creative capstone', 'Apply all 5 worlds'],
+      projects: ['Your own website or game (via Genetix)'],
+      xp: 'FINAL WORLD',
+      level: 'CAPSTONE',
     },
   ];
+  const totalMissions = worlds.slice(0, 5).reduce((n, w) => n + w.projects.length, 0);
 
   const leaderboardPlayers = [
-    { rank: '#1', username: 'PROMPT_WIZARD_99', level: 'AI Architect', xp: '12,450 XP', coins: '1,450 🪙', avatar: 'AGENT-BOSS', color: 'text-hot-pink' },
-    { rank: '#2', username: 'MADHAV_NINJA', level: 'Memory Engineer', xp: '9,820 XP', coins: '890 🪙', avatar: 'BOT-X11', color: 'text-blue dark:text-cyber-cyan font-bold' },
-    { rank: '#3', username: 'MCP_RUNNER', level: 'Tool Wizard', xp: '8,150 XP', coins: '620 🪙', avatar: 'PROMPT-COMPILER', color: 'text-success dark:text-lime-green' },
-    { rank: '#4', username: 'KID_COGNITIVE', level: 'Prompt Wizard', xp: '6,400 XP', coins: '510 🪙', avatar: 'NEURAL-SHIELD', color: 'text-black dark:text-white' },
-    { rank: '#5', username: 'ALGO_EXPLORER', level: 'AI Explorer', xp: '4,200 XP', coins: '300 🪙', avatar: 'BOT-X11', color: 'text-black dark:text-white' },
+    { rank: '#1', username: 'PROMPT_WIZARD_99', level: 'AI Architect', xp: '760 XP', coins: '540 🪙', avatar: 'AGENT-BOSS', color: 'text-hot-pink' },
+    { rank: '#2', username: 'MEMORY_KNIGHT', level: 'AI Architect', xp: '610 XP', coins: '410 🪙', avatar: 'BOT-X11', color: 'text-blue dark:text-cyber-cyan font-bold' },
+    { rank: '#3', username: 'RAG_RUNNER', level: 'AI Architect', xp: '450 XP', coins: '320 🪙', avatar: 'PROMPT-COMPILER', color: 'text-success dark:text-lime-green' },
+    { rank: '#4', username: 'KID_COGNITIVE', level: 'Agent Builder', xp: '260 XP', coins: '210 🪙', avatar: 'NEURAL-SHIELD', color: 'text-black dark:text-white' },
+    { rank: '#5', username: 'ALGO_EXPLORER', level: 'Prompt Wizard', xp: '100 XP', coins: '160 🪙', avatar: 'BOT-X11', color: 'text-black dark:text-white' },
   ];
 
   return (
@@ -470,7 +440,7 @@ export default function LandingPage({ isDark = true, onToggleTheme }: LandingPag
         <div className="max-w-6xl mx-auto space-y-sp-4">
           <div className="border-b-3 border-black pb-sp-2">
             <h2 className="text-3xl font-headline uppercase leading-none">Map checkpoints</h2>
-            <p className="font-mono text-sm uppercase text-purple-700 dark:text-neon-purple mt-1">7 STAGES FROM LOGIC PROMPTS TO FULL AI CONSOLE APPS</p>
+            <p className="font-mono text-sm uppercase text-purple-700 dark:text-neon-purple mt-1">{worlds.length} WORLDS · {totalMissions} MISSIONS · FROM FIRST PROMPTS TO A FULL RAG PIPELINE</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-sp-4 pt-sp-2">
@@ -530,7 +500,7 @@ export default function LandingPage({ isDark = true, onToggleTheme }: LandingPag
         <div className="max-w-6xl mx-auto space-y-sp-4">
           <div className="border-b-3 border-black pb-sp-2">
             <h2 className="text-3xl font-headline uppercase leading-none">Supervisor deck</h2>
-            <p className="font-mono text-sm uppercase text-rose-600 dark:text-hot-pink mt-1">SAFETY MONITORING & CLASSROOM COMPILERS</p>
+            <p className="font-mono text-sm uppercase text-rose-600 dark:text-hot-pink mt-1">COMING SOON · SAFETY MONITORING & CLASSROOM PROGRESS</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-sp-5 pt-sp-2">

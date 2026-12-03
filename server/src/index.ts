@@ -13,6 +13,9 @@ dotenv.config();
 import authRoutes from './routes/auth';
 import projectRoutes from './routes/projects';
 import genetixRoutes from './routes/genetix';
+import coachRoutes from './routes/coach';
+import tutorRoutes from './routes/tutor';
+import studioRoutes from './routes/studio';
 import { handleCompilerConnection } from './ws/compiler';
 import { connectDB } from './db';
 
@@ -28,13 +31,18 @@ app.use(cors({
   credentials: true
 }));
 
-app.use(express.json());
+// Render/Vercel sit behind one proxy hop; needed so req.ip is the real client (coach rate limit).
+app.set('trust proxy', 1);
+app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
 
 // REST API endpoints
 app.use('/api/auth', authRoutes);
 app.use('/api/projects', projectRoutes);
 app.use('/api/genetix', genetixRoutes);
+app.use('/api/coach', coachRoutes);
+app.use('/api/tutor', tutorRoutes);
+app.use('/api/studio', studioRoutes);
 
 // Simple diagnostic route
 app.get('/health', (req, res) => {

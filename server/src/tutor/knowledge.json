@@ -1,0 +1,497 @@
+{
+ "builtAt": "2026-12-03T16:40:33.539Z",
+ "chunks": [
+  {
+   "id": "concept-prompts",
+   "kind": "concept",
+   "title": "Concept: Prompts",
+   "source": "Concept cards",
+   "text": "Prompts: Instructions given to an AI model to guide its response behavior, formatting, and content. Example: Write a poem about space."
+  },
+  {
+   "id": "concept-roles",
+   "kind": "concept",
+   "title": "Concept: Roles",
+   "source": "Concept cards",
+   "text": "Roles: Assigning a specific persona (e.g., writer, tutor, scientist) to focus the AI's domain expertise and tone. Example: You are a master storyteller who writes science fiction stories for kids."
+  },
+  {
+   "id": "concept-instructions",
+   "kind": "concept",
+   "title": "Concept: Instructions",
+   "source": "Concept cards",
+   "text": "Instructions: Direct rules for the AI to follow, such as formatting constraints, length limits, or tone guidance. Example: Write it in exactly 3 short bullet points. Do not use any emojis."
+  },
+  {
+   "id": "concept-variables",
+   "kind": "concept",
+   "title": "Concept: Variables",
+   "source": "Concept cards",
+   "text": "Variables: Dynamic placeholders written in curly braces {like_this} that are replaced by user inputs before running. Example: Prompt: \"Tell a joke about {topic}.\" If input is \"cats\", AI gets: \"Tell a joke about cats.\""
+  },
+  {
+   "id": "concept-context",
+   "kind": "concept",
+   "title": "Concept: Context",
+   "source": "Concept cards",
+   "text": "Context: Extra facts, references, or text files provided to the AI so it doesn't have to guess or hallucinate details. Example: Context: \"Gravity on Mars is 3.7 m/s².\" Prompt: \"Using the Context, calculate my weight on Mars...\""
+  },
+  {
+   "id": "concept-embeddings",
+   "kind": "concept",
+   "title": "Concept: Embeddings",
+   "source": "Concept cards",
+   "text": "Embeddings: A way to turn the MEANING of text into a location in space, so similar ideas sit close together — even if they use different words. Example: \"puppy\" and \"young dog\" land right next to each other; \"puppy\" and \"toaster\" land far apart."
+  },
+  {
+   "id": "concept-similarity",
+   "kind": "concept",
+   "title": "Concept: Similarity Search",
+   "source": "Concept cards",
+   "text": "Similarity Search: Finding the stored notes whose meaning is closest to your question — measured by distance, not by matching words. Example: Question: \"What do baby cats drink?\" → closest note: \"Kittens feed on their mother's milk.\""
+  },
+  {
+   "id": "concept-chunking",
+   "kind": "concept",
+   "title": "Concept: Chunking",
+   "source": "Concept cards",
+   "text": "Chunking: Splitting a big document into small bite-sized pieces so the AI can fetch only the exact part it needs. Example: A 10-page report becomes 40 small note-cards; only the 3 relevant cards get pulled."
+  },
+  {
+   "id": "concept-retrieval",
+   "kind": "concept",
+   "title": "Concept: Retrieval (RAG)",
+   "source": "Concept cards",
+   "text": "Retrieval (RAG): Before answering, the AI RETRIEVES the most relevant notes and reads them, so its answer is based on real facts instead of guesses. Example: ChatGPT reading YOUR PDF: it finds the matching pages first, then answers from them."
+  },
+  {
+   "id": "concept-hallucination",
+   "kind": "concept",
+   "title": "Concept: Hallucination",
+   "source": "Concept cards",
+   "text": "Hallucination: When an AI confidently makes up an answer because it had no real information to rely on. Example: Ask an AI about a made-up book and it may invent a fake author and plot."
+  },
+  {
+   "id": "concept-tools",
+   "kind": "concept",
+   "title": "Concept: Tools",
+   "source": "Concept cards",
+   "text": "Tools: Extra abilities an AI can call — like weather, a calculator, or a clock — to do things its own brain cannot. Example: An AI can’t feel today’s weather, so it calls a Weather tool to fetch it."
+  },
+  {
+   "id": "concept-function-calling",
+   "kind": "concept",
+   "title": "Concept: Function Calling",
+   "source": "Concept cards",
+   "text": "Function Calling: The AI decides WHICH tool to use and fills in the right inputs (arguments), like filling a form. Example: weather(city = \"Paris\", when = \"tomorrow\")"
+  },
+  {
+   "id": "concept-agents",
+   "kind": "concept",
+   "title": "Concept: Agents",
+   "source": "Concept cards",
+   "text": "Agents: An AI that doesn’t just answer once — it makes a plan, uses tools step by step, and works toward a goal. Example: To plan a picnic: check weather → find a park → set a reminder."
+  },
+  {
+   "id": "concept-planning",
+   "kind": "concept",
+   "title": "Concept: Planning",
+   "source": "Concept cards",
+   "text": "Planning: Breaking a big goal into an ordered list of smaller steps the agent can carry out one by one. Example: Goal: bake cookies → find recipe → measure amounts → set a timer."
+  },
+  {
+   "id": "w1-m1-overview",
+   "kind": "mission",
+   "title": "Story Bot (World 1): overview",
+   "source": "World 1: Prompt Village",
+   "questId": "w1-m1",
+   "text": "World 1: Prompt Village, mission \"Story Bot\". Teach your AI to write sci-fi stories by giving it a Storyteller Persona / Role. Concepts: prompts, roles. Goals: Connect Input -> Prompt -> LLM; Prompt contains a Role (e.g. \"writer\" or \"storyteller\"); Pipeline runs successfully with non-empty output."
+  },
+  {
+   "id": "w1-m1-lesson-1",
+   "kind": "lesson",
+   "title": "Story Bot (World 1): lesson",
+   "source": "World 1: Prompt Village",
+   "questId": "w1-m1",
+   "text": "Greetings, Builder! Welcome to Prompt Village. I'm your AI Companion, and I'm here to guide you! Our first task is to build a Story Bot. Look at the visual canvas. We have an Input node, a Prompt node, and an LLM (Large Language Model) node. Notice that our AI doesn't write very specialized stories yet. We can improve this by assigning a ROLE. A role tells the AI who it should pretend to be. Click on the PROMPT node. In the property box, add a role like: \"You are a creative sci-fi writer. Write a short story about the topic.\" Let's try it!"
+  },
+  {
+   "id": "w1-m1-lesson-2",
+   "kind": "lesson",
+   "title": "Story Bot (World 1): lesson",
+   "source": "World 1: Prompt Village",
+   "questId": "w1-m1",
+   "text": "Once you've updated the prompt, make sure the nodes are connected, type a topic in the INPUT node, and click \"RUN PIPELINE\" to test it!"
+  },
+  {
+   "id": "w1-m2-overview",
+   "kind": "mission",
+   "title": "Joke Generator (World 1): overview",
+   "source": "World 1: Prompt Village",
+   "questId": "w1-m2",
+   "text": "World 1: Prompt Village, mission \"Joke Generator\". Learn how to pass inputs dynamically into templates using variables. Concepts: instructions, variables. Goals: Connect Input -> Prompt -> LLM; Prompt contains {topic} or {subject} variable; Prompt instructs to tell a joke; Pipeline runs successfully."
+  },
+  {
+   "id": "w1-m2-lesson-1",
+   "kind": "lesson",
+   "title": "Joke Generator (World 1): lesson",
+   "source": "World 1: Prompt Village",
+   "questId": "w1-m2",
+   "text": "Awesome job on the Story Bot! Now, let's look at Mission 2: Joke Generator. Right now, our Prompt node says \"Tell a joke about the topic.\" But it doesn't know what the topic is. To make it dynamic, we use a Variable. A variable is a placeholder in curly braces, like `{topic}`. When we run, the system replaces `{topic}` with the text inside your INPUT node! Click the PROMPT node. Change the template text to: \"Tell a funny, clean joke about {topic}.\" Yes, with the curly brackets! Now change the INPUT node text to something fun like \"cats\", \"bananas\", or \"video games\", and hit RUN PIPELINE!"
+  },
+  {
+   "id": "w1-m3-overview",
+   "kind": "mission",
+   "title": "Homework Helper (World 1): overview",
+   "source": "World 1: Prompt Village",
+   "questId": "w1-m3",
+   "text": "World 1: Prompt Village, mission \"Homework Helper\". Combine inputs, variables, roles, and facts context into a single RAG assistant. Concepts: roles, instructions, variables, context. Goals: Connect Question & Context to Prompt, and Prompt to LLM; Prompt uses variables {question} and {context}; Prompt assigns tutor role; Pipeline runs successfully."
+  },
+  {
+   "id": "w1-m3-lesson-1",
+   "kind": "lesson",
+   "title": "Homework Helper (World 1): lesson",
+   "source": "World 1: Prompt Village",
+   "questId": "w1-m3",
+   "text": "This is the final boss of Prompt Village: the Homework Helper! We are going to build a simple RAG (Retrieval-Augmented Generation) assistant. Look at the canvas. We have a new node type: a Orange CONTEXT node! This represents a source of true facts. We want our AI to use this context so it doesn't lie. To do this, we need to feed both the user's Homework Question and the Facts Context into our Prompt template. Let's wire them up! Click the PROMPT node. Set the template text: \"You are a helpful science tutor. Using the Context: {context}, answer the Question: {question} simply.\""
+  },
+  {
+   "id": "w1-m3-lesson-2",
+   "kind": "lesson",
+   "title": "Homework Helper (World 1): lesson",
+   "source": "World 1: Prompt Village",
+   "questId": "w1-m3",
+   "text": "Make sure both inputs connect to the Prompt node, and that the Prompt connects to the LLM. When ready, click RUN PIPELINE!"
+  },
+  {
+   "id": "w2-m1-overview",
+   "kind": "mission",
+   "title": "Mood Tracker (World 2): overview",
+   "source": "World 2: Logic Forest",
+   "questId": "w2-m1",
+   "text": "World 2: Logic Forest, mission \"Mood Tracker\". Teach your AI to analyze input text mood and label it as happy, sad, or angry. Concepts: prompts, instructions, variables. Goals: Connect Input -> Prompt -> LLM; Prompt uses dynamic {text} or {message} variable; Prompt instructs to output only mood label; Pipeline runs successfully."
+  },
+  {
+   "id": "w2-m1-lesson-1",
+   "kind": "lesson",
+   "title": "Mood Tracker (World 2): lesson",
+   "source": "World 2: Logic Forest",
+   "questId": "w2-m1",
+   "text": "Welcome to Logic Forest, Builder! Here we learn how to make our AI smarter by using conditional structures. In our first quest, we want to build a Mood Tracker. It should classify text strictly into categories. Click on the PROMPT node. Set the template text: \"Analyze the mood of this text: '{text}'. Respond with only one word: HAPPY, SAD, or ANGRY.\" Connect the nodes, set a text in the INPUT node, and run the pipeline to see if the AI classifies it correctly!"
+  },
+  {
+   "id": "w2-m2-overview",
+   "kind": "mission",
+   "title": "Emoji Translator (World 2): overview",
+   "source": "World 2: Logic Forest",
+   "questId": "w2-m2",
+   "text": "World 2: Logic Forest, mission \"Emoji Translator\". Convert messages into pure emoji expressions to communicate with visual blocks. Concepts: instructions, variables. Goals: Connect Input -> Prompt -> LLM; Prompt uses dynamic variable {sentence}; Prompt instructs to translate into emojis only; Pipeline runs successfully."
+  },
+  {
+   "id": "w2-m2-lesson-1",
+   "kind": "lesson",
+   "title": "Emoji Translator (World 2): lesson",
+   "source": "World 2: Logic Forest",
+   "questId": "w2-m2",
+   "text": "Awesome classification! Now, let's create an Emoji Translator. The goal is to force the AI to respond using only emojis. This teaches it strict output constraints! Click on the PROMPT node. Set the template text: \"Translate this sentence: '{sentence}' into pure emojis. Do not output any normal words or letters.\" Type a message in the INPUT node and run the pipeline. Watch the AI generate visual icons!"
+  },
+  {
+   "id": "w2-m3-overview",
+   "kind": "mission",
+   "title": "Logic Guardrail (World 2): overview",
+   "source": "World 2: Logic Forest",
+   "questId": "w2-m3",
+   "text": "World 2: Logic Forest, mission \"Logic Guardrail\". Build a safety validator to filter out bad words and protect the platform. Concepts: roles, instructions, variables. Goals: Connect Input -> Prompt -> LLM; Prompt uses variable {input_text}; Prompt instructs to return SAFE or UNSAFE; Pipeline runs successfully."
+  },
+  {
+   "id": "w2-m3-lesson-1",
+   "kind": "lesson",
+   "title": "Logic Guardrail (World 2): lesson",
+   "source": "World 2: Logic Forest",
+   "questId": "w2-m3",
+   "text": "This is the ultimate trial of the Logic Forest: the Logic Guardrail! We want to write a prompt that evaluates if a input contains toxic text. Click on the PROMPT node. Set the template text: \"You are a content filter moderator. Check if this input text contains mean or toxic words: '{input_text}'. Respond with only SAFE or UNSAFE.\" Run the pipeline with safe and unsafe sentences to test your Logic Guard!"
+  },
+  {
+   "id": "w3-m1-overview",
+   "kind": "mission",
+   "title": "The Reading Room (World 3): overview",
+   "source": "World 3: Memory Castle",
+   "questId": "w3-m1",
+   "text": "World 3: Memory Castle, mission \"The Reading Room\". Drag real notes into the AI so it stops guessing. Your first Retrieval (RAG) app — 5 rounds. Concepts: retrieval, hallucination, context. Goals: Ask once with an EMPTY zone and watch the AI hallucinate; Clear 3 rounds by retrieving the right notes; Clear all 5 rounds."
+  },
+  {
+   "id": "w3-m1-lesson-1",
+   "kind": "lesson",
+   "title": "The Reading Room (World 3): lesson",
+   "source": "World 3: Memory Castle",
+   "questId": "w3-m1",
+   "text": "Welcome to the Memory Castle, Keeper! Here we teach AIs to READ before they speak. First, an experiment: the zone is EMPTY. Press \"Ask AI\" and watch it guess wildly — a hallucination! Now DRAG the notes that truly answer the question into the glowing Retrieval Zone. Ask again — it retrieves your notes and answers from real facts. Clear all 5 rounds!"
+  },
+  {
+   "id": "w3-m1-recap",
+   "kind": "recap",
+   "title": "The Reading Room (World 3): recap",
+   "source": "World 3: Memory Castle",
+   "questId": "w3-m1",
+   "text": "You built a mini RAG app! The AI RETRIEVED real notes before answering — exactly how ChatGPT reads your PDF instead of guessing. Check question: Why did the AI make up a silly answer when the zone was empty? Answer: It had no real notes to read, so it guessed. Right! With nothing to retrieve, an AI fills the gap by guessing — a hallucination. Give it notes and it answers from facts."
+  },
+  {
+   "id": "w3-m2-overview",
+   "kind": "mission",
+   "title": "The Meaning Map (World 3): overview",
+   "source": "World 3: Memory Castle",
+   "questId": "w3-m2",
+   "text": "World 3: Memory Castle, mission \"The Meaning Map\". A totally different game: DRAG notes near or far from the question on a 2D map. Closeness = meaning. 5 rounds. Concepts: embeddings, similarity, retrieval. Goals: Place notes on the Meaning Map by dragging them; Clear 3 rounds — put close-meaning notes near the question; Clear all 5 rounds and dodge the word-traps."
+  },
+  {
+   "id": "w3-m2-lesson-1",
+   "kind": "lesson",
+   "title": "The Meaning Map (World 3): lesson",
+   "source": "World 3: Memory Castle",
+   "questId": "w3-m2",
+   "text": "New game, same castle! This is the Meaning Map. Notes near the question get RETRIEVED. DRAG each note onto the map. Put close-meaning notes NEAR the glowing question, others far away. Beware traps: a note may share a WORD but mean something totally different. Its meter is low — keep it far! Press \"Ask AI\" to pull the nearest notes. Clear all 5 rounds to master embeddings!"
+  },
+  {
+   "id": "w3-m2-recap",
+   "kind": "recap",
+   "title": "The Meaning Map (World 3): recap",
+   "source": "World 3: Memory Castle",
+   "questId": "w3-m2",
+   "text": "You saw EMBEDDINGS in action: meaning becomes a place in space. Similar ideas sit close, so the AI grabs the nearest ones — traps with the same word but different meaning stay far away. Check question: On the map, why does a \"blue whale\" note sit FAR from \"why is the sky blue\"? Answer: Same word \"blue\", but a totally different MEANING. Exactly! Embeddings place notes by MEANING, not shared letters. So \"blue whale\" lands far from \"blue sky\"."
+  },
+  {
+   "id": "w3-m3-overview",
+   "kind": "mission",
+   "title": "The Ranking Desk (World 3): overview",
+   "source": "World 3: Memory Castle",
+   "questId": "w3-m3",
+   "text": "World 3: Memory Castle, mission \"The Ranking Desk\". The final RAG game: DRAG chunks into a relevance ranking. Only the top few get retrieved. 5 rounds. Concepts: chunking, similarity, retrieval, hallucination. Goals: Reorder chunks by dragging them up or down; Clear 3 rounds — rank the right chunks to the top; Clear all 5 rounds of the chunked report."
+  },
+  {
+   "id": "w3-m3-lesson-1",
+   "kind": "lesson",
+   "title": "The Ranking Desk (World 3): lesson",
+   "source": "World 3: Memory Castle",
+   "questId": "w3-m3",
+   "text": "Final trial, Keeper! This report was CHUNKED into small pieces. Rank the useful ones to the top. DRAG chunks up or down. The top few (highlighted) are what the AI RETRIEVES. Trap chunks are close-ish but off-topic — keep them below the retrieval line. Watch the meters. Ask AI for the grounded answer. Clear all 5 and you are a true RAG Engineer!"
+  },
+  {
+   "id": "w3-m3-recap",
+   "kind": "recap",
+   "title": "The Ranking Desk (World 3): recap",
+   "source": "World 3: Memory Castle",
+   "questId": "w3-m3",
+   "text": "You ran the full RAG loop: chunk → embed → rank by meaning → retrieve top-k → answer. This is exactly how AI assistants read long PDFs and books. Check question: The report was cut into small chunks before ranking. Why? Answer: So the AI can fetch just the exact pieces it needs. Yes — that’s CHUNKING. Big documents are split into small cards so retrieval grabs only the top few relevant pieces."
+  },
+  {
+   "id": "w4-m1-overview",
+   "kind": "mission",
+   "title": "Equip the Agent (World 4): overview",
+   "source": "World 4: Agent City",
+   "questId": "w4-m1",
+   "text": "World 4: Agent City, mission \"Equip the Agent\". Give your AI robot the right tools, then watch it think, walk the city, and solve the goal on its own. 5 missions. Concepts: agents, tools, function-calling. Goals: Equip the agent with the tools its goal needs; Leave out tools the goal does NOT need; Watch the agent complete all 5 goals."
+  },
+  {
+   "id": "w4-m1-lesson-1",
+   "kind": "lesson",
+   "title": "Equip the Agent (World 4): lesson",
+   "source": "World 4: Agent City",
+   "questId": "w4-m1",
+   "text": "Welcome to Agent City! This robot is an AGENT — give it a goal and it works on its own, using tools around the city. From the Tool Shed, EQUIP the agent with the tools its goal needs. Drag them onto the toolbelt. Don’t over-equip! Leave out tools the goal doesn’t need — a smart agent only carries what it uses. Press Run. Watch it Think, walk to each tool-station, Act, and Observe — the agent loop in action!"
+  },
+  {
+   "id": "w4-m1-recap",
+   "kind": "recap",
+   "title": "Equip the Agent (World 4): recap",
+   "source": "World 4: Agent City",
+   "questId": "w4-m1",
+   "text": "You built an AGENT! It doesn’t answer in one shot — it makes a plan and uses tools step by step (Think → Act → Observe) until the goal is done. Equip only the tools the job needs. Check question: What is the agent doing when it \"Thinks → Acts → Observes\" over and over? Answer: Running its agent loop: plan a step, use a tool, read the result. Right! That repeating loop is what makes an AGENT. It reasons, calls a tool, reads the result, then decides the next step."
+  },
+  {
+   "id": "w4-m2-overview",
+   "kind": "mission",
+   "title": "Plan the Route (World 4): overview",
+   "source": "World 4: Agent City",
+   "questId": "w4-m2",
+   "text": "World 4: Agent City, mission \"Plan the Route\". The agent is equipped — now YOU plan the order it visits stations. Later steps need earlier results. 5 missions. Concepts: planning, agents, function-calling. Goals: Drag the plan steps into the right order; Put steps that depend on others AFTER them; Complete all 5 city routes."
+  },
+  {
+   "id": "w4-m2-lesson-1",
+   "kind": "lesson",
+   "title": "Plan the Route (World 4): lesson",
+   "source": "World 4: Agent City",
+   "questId": "w4-m2",
+   "text": "The agent has its tools — now YOU are the planner. Decide the ORDER it visits the city stations. Drag the step cards up or down. Ask: does this step need something an earlier step produces? Press Run Plan. The robot follows your route across the map, step by step. Get the order right and the goal completes. Wrong order breaks the plan — try again!"
+  },
+  {
+   "id": "w4-m2-recap",
+   "kind": "recap",
+   "title": "Plan the Route (World 4): recap",
+   "source": "World 4: Agent City",
+   "questId": "w4-m2",
+   "text": "You learned PLANNING! An agent lines up its tool steps in an order where each step can use the results of the ones before it. Wrong order = broken plan. Check question: Why must an agent order its steps carefully? Answer: A later step often needs the result of an earlier step. Exactly! You must find the park BEFORE you can set a reminder to meet there. Steps depend on earlier results."
+  },
+  {
+   "id": "w4-m3-overview",
+   "kind": "mission",
+   "title": "When Things Break (World 4): overview",
+   "source": "World 4: Agent City",
+   "questId": "w4-m3",
+   "text": "World 4: Agent City, mission \"When Things Break\". The final trial: the agent hits problems mid-mission. Help it REFLECT and re-plan to still reach the goal. 5 missions. Concepts: agents, planning, tools. Goals: Run the agent and watch its live loop; Solve each breakdown by choosing a smart recovery; Recover through all 5 missions."
+  },
+  {
+   "id": "w4-m3-lesson-1",
+   "kind": "lesson",
+   "title": "When Things Break (World 4): lesson",
+   "source": "World 4: Agent City",
+   "questId": "w4-m3",
+   "text": "Final trial, Agent Builder! Out in the real world, tools fail, places close, plans break. Run the agent and watch. When a step FAILS (❌), the mission pauses and asks you what to do. A great agent REFLECTS: it reads the failure, rethinks, and picks a smarter next action. Choose the smart recovery each time. Get the agent to its goal in all 5 — you’ll be a true Agent Master!"
+  },
+  {
+   "id": "w4-m3-recap",
+   "kind": "recap",
+   "title": "When Things Break (World 4): recap",
+   "source": "World 4: Agent City",
+   "questId": "w4-m3",
+   "text": "You saw REFLECTION! Real agents don’t give up when a step fails — they notice the problem, rethink, and pick a new action. Loop + reflection is what makes an agent robust. Check question: When a tool fails, what should a good agent do? Answer: Notice the failure, reflect, and try a different action. Exactly! Reflection means the agent reads the failed result, rethinks its plan, and chooses a better next step."
+  },
+  {
+   "id": "w5-m1-overview",
+   "kind": "mission",
+   "title": "RAG Station: First Boot (World 5): overview",
+   "source": "World 5: RAG Station",
+   "questId": "w5-m1",
+   "text": "World 5: RAG Station, mission \"RAG Station: First Boot\". Walk the 3D station and run the full RAG pipeline — document to grounded answer — one room at a time. Concepts: retrieval, chunking, embeddings, hallucination. Goals: Complete every station of the RAG pipeline; Produce a grounded answer at the Generator; Pass the RAG concept check."
+  },
+  {
+   "id": "w5-m1-lesson-1",
+   "kind": "lesson",
+   "title": "RAG Station: First Boot (World 5): lesson",
+   "source": "World 5: RAG Station",
+   "questId": "w5-m1",
+   "text": "Welcome aboard RAG Station! Walk your robot room to room — each room is one step of RAG. Move with WASD or the arrow pad, and step onto a glowing pad to start that room’s task. Intake → Chunk → Embed → Store → Retrieve → Generate. Do them in order to answer the question! Finish all six rooms to see a grounded answer light up the Generator Core."
+  },
+  {
+   "id": "w5-m1-recap",
+   "kind": "recap",
+   "title": "RAG Station: First Boot (World 5): recap",
+   "source": "World 5: RAG Station",
+   "questId": "w5-m1",
+   "text": "You ran a full RAG pipeline! Load a document → chunk it → embed the meaning → store it → retrieve the closest chunks → generate a grounded answer. This is exactly how an AI reads a document to answer you. Check question: Put the RAG steps in the right order. Answer: Load → Chunk → Embed → Store → Retrieve → Generate. Right! RAG loads and splits a document, turns chunks into meaning-coordinates, stores them, retrieves the closest to your question, and only then generates the answer."
+  },
+  {
+   "id": "w5-m1-stations",
+   "kind": "lesson",
+   "title": "RAG Station: First Boot (World 5): RAG stations",
+   "source": "World 5: RAG Station",
+   "questId": "w5-m1",
+   "text": "Intake Bay (intake): RAG starts with a SOURCE. The AI can only answer from documents you actually give it. Chunking Bay (chunk): Big documents are CHUNKED into small pieces so the AI can fetch only the exact bit it needs. Embedding Lab (embed): EMBEDDING turns a chunk’s MEANING into a coordinate. Similar meanings land close together. Vector Vault (store): The embedded chunks are STORED in a vector database, ready to be searched later. Retrieval Deck (retrieve): RETRIEVAL pulls the chunks whose meaning is CLOSEST to your question. Generator Core (generate): GENERATION writes the answer using ONLY the retrieved chunks — grounded, not guessed."
+  },
+  {
+   "id": "w5-m2-overview",
+   "kind": "mission",
+   "title": "RAG Station: Trap Sector (World 5): overview",
+   "source": "World 5: RAG Station",
+   "questId": "w5-m2",
+   "text": "World 5: RAG Station, mission \"RAG Station: Trap Sector\". Run the pipeline again — but this sector is full of traps: wrong sources, bad chunks and lookalike vectors. Concepts: chunking, embeddings, similarity, retrieval. Goals: Clear every station without falling for a trap; Generate the correct grounded answer; Pass the concept check."
+  },
+  {
+   "id": "w5-m2-lesson-1",
+   "kind": "lesson",
+   "title": "RAG Station: Trap Sector (World 5): lesson",
+   "source": "World 5: RAG Station",
+   "questId": "w5-m2",
+   "text": "Trap Sector online! Same six rooms, but decoys are hiding among the sources, chunks and vectors. Judge everything by MEANING, not matching words. A word-trap looks right but sits far away in vector space. Clear each room carefully and keep the traps out of your vault. Reach the Generator with clean chunks for a perfectly grounded answer!"
+  },
+  {
+   "id": "w5-m2-recap",
+   "kind": "recap",
+   "title": "RAG Station: Trap Sector (World 5): recap",
+   "source": "World 5: RAG Station",
+   "questId": "w5-m2",
+   "text": "Even with traps, RAG works because it ranks by MEANING. Clean chunks + correct embeddings + top-k retrieval keep the answer grounded. Check question: A chunk shares the word “rock” but is about music. Why is it wrong for a volcano question? Answer: Same word, but different MEANING — embeddings place it far away. Right! Embeddings compare meaning, not spelling. “Rock music” sits far from “molten rock”, so retrieval skips it."
+  },
+  {
+   "id": "w5-m2-stations",
+   "kind": "lesson",
+   "title": "RAG Station: Trap Sector (World 5): RAG stations",
+   "source": "World 5: RAG Station",
+   "questId": "w5-m2",
+   "text": "Intake Bay (intake): Pick the source that truly matches the question — topic overlap by WORDS can fool you. Chunking Bay (chunk): Chunk by idea. Cutting mid-idea or making giant chunks hurts retrieval. Embedding Lab (embed): Embed by MEANING. Watch for word-traps that look similar but mean different things. Vector Vault (store): Store all good chunks. A trap chunk stored here would pollute later searches. Retrieval Deck (retrieve): Retrieve top-k by meaning and IGNORE the sneaky lookalike. Generator Core (generate): Generate strictly from retrieved chunks so the answer stays grounded."
+  },
+  {
+   "id": "w5-m3-overview",
+   "kind": "mission",
+   "title": "RAG Station: Core Reactor (World 5): overview",
+   "source": "World 5: RAG Station",
+   "questId": "w5-m3",
+   "text": "World 5: RAG Station, mission \"RAG Station: Core Reactor\". The final run: a longer document, tighter chunking, top-3 retrieval and a hallucination test at the core. Concepts: chunking, embeddings, similarity, retrieval, hallucination. Goals: Complete the advanced pipeline end to end; Beat the hallucination test at the Generator; Pass the final concept check."
+  },
+  {
+   "id": "w5-m3-lesson-1",
+   "kind": "lesson",
+   "title": "RAG Station: Core Reactor (World 5): lesson",
+   "source": "World 5: RAG Station",
+   "questId": "w5-m3",
+   "text": "Core Reactor: the final run! Bigger document, tighter chunks, top-3 retrieval — the real deal. Walk the full pipeline once more and keep every step grounded in meaning. At the Generator, you’ll compare a grounded answer against a hallucination — pick the truth. Clear it and you graduate as a true RAG Engineer!"
+  },
+  {
+   "id": "w5-m3-recap",
+   "kind": "recap",
+   "title": "RAG Station: Core Reactor (World 5): recap",
+   "source": "World 5: RAG Station",
+   "questId": "w5-m3",
+   "text": "You’re a RAG Engineer! You handled a bigger document, tighter chunks, top-3 retrieval, and proved you know grounded vs hallucinated answers. This is real production RAG, kid-sized. Check question: Why does RAG give better answers than asking the AI with no documents? Answer: It grounds the answer in retrieved real chunks, cutting hallucination. Exactly! Retrieval gives the AI real facts to base its answer on, so it stops making things up."
+  },
+  {
+   "id": "w5-m3-stations",
+   "kind": "lesson",
+   "title": "RAG Station: Core Reactor (World 5): RAG stations",
+   "source": "World 5: RAG Station",
+   "questId": "w5-m3",
+   "text": "Intake Bay (intake): Choose the best-matching source for a water-cycle question. Chunking Bay (chunk): Tighter chunking: split this into 3 stages of the cycle. Embedding Lab (embed): Embed this stage by meaning. Vector Vault (store): Store the three cycle chunks. Retrieval Deck (retrieve): Top-3 retrieval: pull all three stages, skip the trap. Generator Core (generate): Final test: grounded answer vs hallucination."
+  },
+  {
+   "id": "help-xp",
+   "kind": "help",
+   "title": "How XP, coins and levels work",
+   "source": "AIQuest guide",
+   "text": "You earn XP and coins by finishing missions. Each mission shows its reward before you start. XP raises your level and your place on the Leaderboard. Coins can be spent in the Shop on new robot avatars."
+  },
+  {
+   "id": "help-worlds",
+   "kind": "help",
+   "title": "The six AIQuest worlds",
+   "source": "AIQuest guide",
+   "text": "AIQuest has six worlds. World 1 Prompt Village teaches prompts and roles. World 2 Logic Forest teaches classifying and decision making. World 3 Memory Castle teaches how AI finds facts using embeddings and retrieval. World 4 Agent City teaches AI agents that use tools. World 5 RAG Station puts it all together into a full Retrieval-Augmented Generation pipeline. World 6 Creator Portal is the final capstone where you build your own AI."
+  },
+  {
+   "id": "help-coach",
+   "kind": "help",
+   "title": "The AI Prompt Coach",
+   "source": "AIQuest guide",
+   "text": "In the mission workspace, open the COACH tab and press Review My Prompt. The Prompt Coach grades your prompt out of 10 on five things: role, clear task, inputs, output format and kid-safety, then gives you one tip to improve it."
+  },
+  {
+   "id": "help-workspace",
+   "kind": "help",
+   "title": "The mission workspace",
+   "source": "AIQuest guide",
+   "text": "In pipeline missions you connect blocks: an Input block, a Prompt block and an LLM block. Edit the prompt, choose a model from the LLM list, then press Run to watch the AI answer live."
+  },
+  {
+   "id": "help-safety",
+   "kind": "help",
+   "title": "Staying safe with AI",
+   "source": "AIQuest guide",
+   "text": "Never share personal information like your full name, address, phone number, school or passwords with an AI or online. AI can make mistakes, so check important facts with a teacher or a trusted adult."
+  },
+  {
+   "id": "help-hallucination",
+   "kind": "help",
+   "title": "Why AI sometimes makes things up",
+   "source": "AIQuest guide",
+   "text": "Language models predict likely words, so without real facts they can confidently invent answers. This is called a hallucination. Giving the AI trusted documents to read first, which is what RAG does, keeps its answers grounded."
+  }
+ ]
+}

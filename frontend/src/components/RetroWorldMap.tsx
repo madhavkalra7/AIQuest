@@ -19,7 +19,6 @@ export default function RetroWorldMap({ className = '', activeWorld = 1, isDark 
     4: { x: 460, y: 140 },
     5: { x: 580, y: 220 },
     6: { x: 680, y: 120 },
-    7: { x: 720, y: 250 },
   };
 
   const activeCoord = nodeCoordinates[activeWorld] || nodeCoordinates[1];
@@ -157,13 +156,6 @@ export default function RetroWorldMap({ className = '', activeWorld = 1, isDark 
         strokeWidth="4" 
         className={activeWorld >= 6 ? "animated-track-dash" : ""} 
       />
-      {/* Path 6 -> 7 */}
-      <path 
-        d="M 680 120 L 720 250" 
-        stroke={activeWorld >= 7 ? '#00f0ff' : (isDark ? '#1f293d' : '#cbd5e1')} 
-        strokeWidth="4" 
-        className={activeWorld >= 7 ? "animated-track-dash" : ""} 
-      />
 
       {/* Level Nodes */}
       
@@ -198,7 +190,7 @@ export default function RetroWorldMap({ className = '', activeWorld = 1, isDark 
         />
         <rect x="-24" y="-24" width="48" height="48" fill="#9d4edd" opacity={activeWorld >= 2 ? '0.2' : '0.05'} />
         <text x="0" y="5" fill={labelColor} fontSize="14" fontFamily="Space Mono" textAnchor="middle" fontWeight="bold">W2</text>
-        <text x="0" y="45" fill="#9d4edd" fontSize="10" fontFamily="Space Mono" textAnchor="middle">CHATS</text>
+        <text x="0" y="45" fill="#9d4edd" fontSize="10" fontFamily="Space Mono" textAnchor="middle">LOGIC</text>
       </g>
 
       {/* World 3 Node */}
@@ -232,7 +224,7 @@ export default function RetroWorldMap({ className = '', activeWorld = 1, isDark 
         />
         <rect x="-24" y="-24" width="48" height="48" fill="#ff007f" opacity={activeWorld >= 4 ? '0.2' : '0.05'} />
         <text x="0" y="5" fill={labelColor} fontSize="14" fontFamily="Space Mono" textAnchor="middle" fontWeight="bold">W4</text>
-        <text x="0" y="45" fill="#ff007f" fontSize="10" fontFamily="Space Mono" textAnchor="middle">TOOLS</text>
+        <text x="0" y="45" fill="#ff007f" fontSize="10" fontFamily="Space Mono" textAnchor="middle">AGENTS</text>
       </g>
 
       {/* World 5 Node */}
@@ -249,7 +241,7 @@ export default function RetroWorldMap({ className = '', activeWorld = 1, isDark 
         />
         <rect x="-24" y="-24" width="48" height="48" fill="#39ff14" opacity={activeWorld >= 5 ? '0.2' : '0.05'} />
         <text x="0" y="5" fill={labelColor} fontSize="14" fontFamily="Space Mono" textAnchor="middle" fontWeight="bold">W5</text>
-        <text x="0" y="45" fill="#39ff14" fontSize="10" fontFamily="Space Mono" textAnchor="middle">AGENTS</text>
+        <text x="0" y="45" fill="#39ff14" fontSize="10" fontFamily="Space Mono" textAnchor="middle">RAG</text>
       </g>
 
       {/* World 6 Node */}
@@ -266,25 +258,9 @@ export default function RetroWorldMap({ className = '', activeWorld = 1, isDark 
         />
         <rect x="-24" y="-24" width="48" height="48" fill="#9d4edd" opacity={activeWorld >= 6 ? '0.2' : '0.05'} />
         <text x="0" y="5" fill={labelColor} fontSize="14" fontFamily="Space Mono" textAnchor="middle" fontWeight="bold">W6</text>
-        <text x="0" y="45" fill="#9d4edd" fontSize="10" fontFamily="Space Mono" textAnchor="middle">FACTORY</text>
+        <text x="0" y="45" fill="#9d4edd" fontSize="10" fontFamily="Space Mono" textAnchor="middle">CREATE</text>
       </g>
 
-      {/* World 7 Node */}
-      <g transform="translate(720, 250)" className="map-node" onClick={() => onSelectWorld?.(7)}>
-        <rect 
-          x="-30" 
-          y="-30" 
-          width="60" 
-          height="60" 
-          fill={activeWorld >= 7 ? bgFill : inactiveNodeFill} 
-          stroke={activeWorld >= 7 ? '#00f0ff' : '#000000'} 
-          strokeWidth="3" 
-          className={activeWorld === 7 ? "pulse-cyan" : ""}
-        />
-        <rect x="-24" y="-24" width="48" height="48" fill="#00f0ff" opacity={activeWorld >= 7 ? '0.2' : '0.05'} />
-        <text x="0" y="5" fill={labelColor} fontSize="14" fontFamily="Space Mono" textAnchor="middle" fontWeight="bold">W7</text>
-        <text x="0" y="45" fill="#00f0ff" fontSize="10" fontFamily="Space Mono" textAnchor="middle">STARTUP</text>
-      </g>
 
       {/* Player Marker (bobbing diamond) above the active node */}
       <g transform={`translate(${activeCoord.x}, ${activeCoord.y})`}>

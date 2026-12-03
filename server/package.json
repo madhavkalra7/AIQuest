@@ -9,7 +9,12 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "prisma:generate": "prisma generate",
-    "prisma:migrate": "prisma migrate dev"
+    "prisma:migrate": "prisma migrate dev",
+    "test": "tsx --test src/ws/compiler.test.ts src/coach/promptCoach.test.ts src/tutor/ellie.test.ts src/studio/studio.test.ts",
+    "tutor:build": "tsx scripts/build-knowledge.ts",
+    "tutor:eval": "tsx scripts/tutor-eval.ts",
+    "studio:eval": "tsx scripts/studio-eval.ts",
+    "coach:eval": "tsx scripts/coach-eval.ts"
   },
   "dependencies": {
     "@clerk/clerk-sdk-node": "^4.13.23",
@@ -21,6 +26,7 @@
     "express": "^4.21.2",
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^9.7.3",
+    "msedge-tts": "^2.1.1",
     "ws": "^8.18.0"
   },
   "devDependencies": {
